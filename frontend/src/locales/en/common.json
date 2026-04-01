@@ -1,0 +1,64 @@
+{
+  "appName": "StockPilot AI",
+  "nav": {
+    "home": "Home",
+    "stocks": "Stocks",
+    "trading": "Trading",
+    "backtest": "Backtest",
+    "settings": "Settings",
+    "advisor": "Advisor"
+  },
+  "status": {
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "loading": "Loading...",
+    "error": "Failed to load",
+    "noData": "No data available",
+    "preMarket": "Pre-Market",
+    "open": "Market Open",
+    "afterHours": "After Hours",
+    "closed": "Market Closed"
+  },
+  "actions": {
+    "refresh": "Refresh",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "reset": "Reset",
+    "search": "Search",
+    "execute": "Execute",
+    "pause": "Pause",
+    "resume": "Resume",
+    "buy": "Buy",
+    "sell": "Sell",
+    "hold": "Hold",
+    "back": "Back",
+    "viewMore": "View More",
+    "collapse": "Collapse",
+    "expand": "Expand"
+  },
+  "time": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{{count}}d ago",
+    "hoursAgo": "{{count}}h ago",
+    "minutesAgo": "{{count}}m ago",
+    "justNow": "Just now"
+  },
+  "market": {
+    "bull": "Bull",
+    "neutral": "Neutral",
+    "bear": "Bear",
+    "panic": "Panic",
+    "riskOn": "Risk On",
+    "cautious": "Cautious",
+    "riskOff": "Risk Off"
+  },
+  "errors": {
+    "networkError": "Network error",
+    "serverError": "Server error",
+    "notFound": "Not found",
+    "unauthorized": "Unauthorized"
+  }
+}

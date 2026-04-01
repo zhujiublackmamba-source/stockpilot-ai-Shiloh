@@ -1,0 +1,15 @@
+app = "stockpilot-ai"
+primary_region = "lax"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+
+[mounts]
+  source = "stockpilot_data"
+  destination = "/app/data"

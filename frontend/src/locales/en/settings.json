@@ -1,0 +1,42 @@
+{
+  "title": "Settings",
+  "apiKeys": {
+    "title": "API Key Configuration",
+    "groq": "Groq API Key",
+    "gemini": "Gemini API Key",
+    "finnhub": "Finnhub API Key",
+    "fred": "FRED API Key",
+    "fmp": "Financial Modeling Prep Key",
+    "twelveData": "Twelve Data API Key",
+    "reddit": "Reddit API",
+    "redditClientId": "Client ID",
+    "redditSecret": "Client Secret",
+    "getKey": "Get Key",
+    "configured": "Configured",
+    "notConfigured": "Not Configured",
+    "saved": "Saved"
+  },
+  "trading": {
+    "title": "Trading Settings",
+    "tradingMode": "Trading Mode",
+    "advisorMode": "Advisor Mode",
+    "autoMode": "Full Auto Mode",
+    "riskLevel": "Risk Level",
+    "conservative": "Conservative",
+    "aggressive": "Aggressive"
+  },
+  "display": {
+    "title": "Display Settings",
+    "language": "Language",
+    "chinese": "中文",
+    "english": "English",
+    "theme": "Theme",
+    "dark": "Dark",
+    "light": "Light"
+  },
+  "about": {
+    "title": "About",
+    "version": "Version",
+    "dataDisclaimer": "Data is for reference only, not investment advice"
+  }
+}

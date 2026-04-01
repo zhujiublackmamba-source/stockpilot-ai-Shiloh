@@ -1,0 +1,42 @@
+{
+  "title": "设置",
+  "apiKeys": {
+    "title": "API密钥配置",
+    "groq": "Groq API Key",
+    "gemini": "Gemini API Key",
+    "finnhub": "Finnhub API Key",
+    "fred": "FRED API Key",
+    "fmp": "Financial Modeling Prep Key",
+    "twelveData": "Twelve Data API Key",
+    "reddit": "Reddit API",
+    "redditClientId": "Client ID",
+    "redditSecret": "Client Secret",
+    "getKey": "获取Key",
+    "configured": "已配置",
+    "notConfigured": "未配置",
+    "saved": "已保存"
+  },
+  "trading": {
+    "title": "交易设置",
+    "tradingMode": "交易模式",
+    "advisorMode": "顾问模式",
+    "autoMode": "全自动模式",
+    "riskLevel": "风险等级",
+    "conservative": "稳健",
+    "aggressive": "激进"
+  },
+  "display": {
+    "title": "显示设置",
+    "language": "语言",
+    "chinese": "中文",
+    "english": "English",
+    "theme": "主题",
+    "dark": "暗色",
+    "light": "亮色"
+  },
+  "about": {
+    "title": "关于",
+    "version": "版本",
+    "dataDisclaimer": "数据仅供参考，不构成投资建议"
+  }
+}

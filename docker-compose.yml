@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  stockpilot:
+    build: .
+    container_name: stockpilot-ai
+    ports:
+      - "8000:8000"
+    volumes:
+      - stockpilot-data:/app/data     # Persist SQLite DB
+      - ./.env:/app/.env:ro            # Mount API keys
+    restart: unless-stopped
+    environment:
+      - TZ=America/New_York
+
+volumes:
+  stockpilot-data:

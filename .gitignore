@@ -4,7 +4,7 @@ backend/__pycache__/
 backend/**/__pycache__/
 *.pyc
 backend/*.db
-backend/static/
+# backend/static/ — committed for Render deploy
 
 # Node
 frontend/node_modules/

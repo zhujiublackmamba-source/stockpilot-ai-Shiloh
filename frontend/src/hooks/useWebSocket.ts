@@ -1,7 +1,8 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useStore } from '../store/store';
 
-const WS_URL = `ws://${window.location.hostname}:8000/ws`;
+const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const WS_URL = `${WS_PROTOCOL}//${window.location.host}/ws`;
 
 export function useWebSocket() {
   const wsRef = useRef<WebSocket | null>(null);

@@ -1,8 +1,11 @@
 export type Signal = 'bottom_fishing' | 'steady_uptrend' | 'near_entry' | 'danger_zone' | 'unknown';
 
-export const SIGNAL_CONFIG: Record<Signal, { label: string; color: string; bg: string; border: string; icon: string }> = {
+export const SIGNAL_CONFIG: Record<Signal, { label: string; labelEn: string; color: string; bg: string; border: string; icon: string; bar: string; hex: string }> = {
   bottom_fishing: {
     label: '抄底机会',
+    labelEn: 'Bottom Fishing',
+    bar: 'bg-emerald-400',
+    hex: '#34d399',
     color: 'text-emerald-400',
     bg: 'bg-emerald-500/10',
     border: 'border-emerald-500/30',
@@ -10,6 +13,9 @@ export const SIGNAL_CONFIG: Record<Signal, { label: string; color: string; bg: s
   },
   steady_uptrend: {
     label: '稳定上涨',
+    labelEn: 'Steady Uptrend',
+    bar: 'bg-blue-400',
+    hex: '#60a5fa',
     color: 'text-blue-400',
     bg: 'bg-blue-500/10',
     border: 'border-blue-500/30',
@@ -17,6 +23,9 @@ export const SIGNAL_CONFIG: Record<Signal, { label: string; color: string; bg: s
   },
   near_entry: {
     label: '近期入场',
+    labelEn: 'Near Entry',
+    bar: 'bg-yellow-400',
+    hex: '#facc15',
     color: 'text-yellow-400',
     bg: 'bg-yellow-500/10',
     border: 'border-yellow-500/30',
@@ -24,6 +33,9 @@ export const SIGNAL_CONFIG: Record<Signal, { label: string; color: string; bg: s
   },
   danger_zone: {
     label: '危险区域',
+    labelEn: 'Danger Zone',
+    bar: 'bg-red-400',
+    hex: '#f87171',
     color: 'text-red-400',
     bg: 'bg-red-500/10',
     border: 'border-red-500/30',
@@ -31,6 +43,9 @@ export const SIGNAL_CONFIG: Record<Signal, { label: string; color: string; bg: s
   },
   unknown: {
     label: '分析中',
+    labelEn: 'Analyzing',
+    bar: 'bg-gray-500',
+    hex: '#6b7280',
     color: 'text-gray-400',
     bg: 'bg-gray-500/10',
     border: 'border-gray-500/30',
@@ -82,6 +97,8 @@ export interface StockData {
 }
 
 export interface AIAnalysis {
+  ai_powered?: boolean;
+  ai_provider?: string | null;
   signal: Signal;
   signal_label: string;
   confidence: number;
@@ -154,9 +171,18 @@ export interface StockSummary {
   above_sma200?: boolean;
   golden_cross?: boolean;
   earnings_days?: number | null;
+  sector?: string;
+  market_cap?: number | null;
+  rsi?: number | null;
+  volume_ratio?: number | null;
+  week52_position?: number | null;
+  spark?: number[];
 }
 
 export interface TickerDetail {
+  /** Present when the backend could not load the symbol (unknown ticker, data source down). */
+  error?: string;
+  earnings?: { date?: string; days_until?: number; warning?: boolean } | null;
   ticker: string;
   stock: StockData;
   news: NewsItem[];
@@ -191,3 +217,5 @@ export interface TradingParams {
   risk_level: string;
   auto_trade_enabled: string;
 }
+
+export const SIGNAL_ORDER: Signal[] = ['bottom_fishing', 'steady_uptrend', 'near_entry', 'danger_zone', 'unknown'];

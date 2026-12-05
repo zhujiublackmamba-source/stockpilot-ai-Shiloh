@@ -12,23 +12,82 @@
   padding: 0;
 }
 
+html, body, #root {
+  height: 100%;
+}
+
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   background-color: #111214;
   color: #e5e7eb;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Prices line up in columns instead of jittering as digits change. */
+.font-mono, .tabular { font-variant-numeric: tabular-nums; }
+
+/* One consistent, visible keyboard focus ring (mouse clicks stay clean). */
+@layer base {
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 2px solid rgba(96, 165, 250, 0.9);
+    outline-offset: 2px;
+  }
+  /* Text fields signal focus with their border colour instead of a second ring. */
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+}
+
+/* App shell fills the *dynamic* viewport so mobile browser chrome never hides the nav. */
+.app-shell { height: 100vh; height: 100dvh; }
+
+kbd {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  color: #9ca3af;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom-width: 2px;
+  white-space: nowrap;
+}
+
+/* Skeleton shimmer for loading states */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 37%, rgba(255,255,255,0.04) 63%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Custom scrollbar */
+.custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.12) transparent; }
 .custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
+  width: 6px;
+  height: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
+  border-radius: 3px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.2);
@@ -53,7 +112,10 @@ input[type='range']::-webkit-slider-thumb {
 
 /* Mobile touch optimization */
 * { touch-action: manipulation; }
-input, select, textarea { font-size: 16px !important; }
+/* iOS zooms the page when a focused field is < 16px — only force it on touch-sized screens. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
 
 /* Safe area padding for iPhone notch */
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }

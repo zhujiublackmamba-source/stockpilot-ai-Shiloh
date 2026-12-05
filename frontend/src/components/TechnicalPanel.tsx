@@ -46,7 +46,7 @@ export function TechnicalPanel({ technicals, price }: Props) {
   const rsiLabel = rsi == null ? '—' : rsi < 30 ? (isZh ? '超卖' : 'Oversold') : rsi > 70 ? (isZh ? '超买' : 'Overbought') : (isZh ? '中性' : 'Neutral');
 
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       {/* RSI */}
       <div className="bg-white/3 rounded-xl p-3 border border-white/5">
         <div className="text-xs text-gray-500 mb-1">RSI (14)</div>
@@ -102,9 +102,9 @@ export function TechnicalPanel({ technicals, price }: Props) {
       </div>
 
       {/* Moving Averages */}
-      <div className="col-span-3 bg-white/3 rounded-xl p-3 border border-white/5">
+      <div className="sm:col-span-3 bg-white/3 rounded-xl p-3 border border-white/5">
         <div className="text-xs text-gray-500 mb-2">{isZh ? '均线 vs 当前价' : 'SMA vs Price'}</div>
-        <div className="flex gap-4">
+        <div className="flex gap-x-6 gap-y-2 flex-wrap">
           {[
             { label: 'SMA20', value: sma20, period: 20 },
             { label: 'SMA50', value: sma50, period: 50 },

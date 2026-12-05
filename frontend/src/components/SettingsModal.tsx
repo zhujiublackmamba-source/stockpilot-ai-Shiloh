@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Key, Settings, TrendingUp, List, CheckCircle, Loader2, Pin, Bot } from 'lucide-react';
+import { X, Key, Settings, TrendingUp, List, CheckCircle, Loader2, Pin, Bot, Palette, Trash2 } from 'lucide-react';
 import { useStore } from '../store/store';
 
 export function SettingsModal() {
@@ -12,9 +12,10 @@ export function SettingsModal() {
     { key: 'api', label: isZh ? 'API 密钥' : 'API Keys', icon: Key },
     { key: 'trading', label: isZh ? '交易参数' : 'Trading', icon: TrendingUp },
     { key: 'watchlist', label: isZh ? '监控列表' : 'Watchlist', icon: List },
+    { key: 'appearance', label: isZh ? '外观与提醒' : 'Appearance & alerts', icon: Palette },
   ];
 
-  const { showSettings, setShowSettings, tradingParams, setTradingParams } = useStore();
+  const { showSettings, setShowSettings, tradingParams, setTradingParams, colorScheme, setColorScheme, density, setDensity, alerts, removeAlert } = useStore();
   const [tab, setTab] = useState('api');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -152,14 +153,14 @@ export function SettingsModal() {
             </div>
 
             {/* Tab nav */}
-            <div className="flex gap-1 px-5 pt-4">
+            <div className="flex gap-1 px-5 pt-4 overflow-x-auto scrollbar-hide">
               {TABS.map(({ key, label, icon: Icon }) => (
                 <button
                   key={key}
                   onClick={() => setTab(key)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     tab === key ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'text-gray-500 hover:text-gray-300'
-                  }`}
+                  } whitespace-nowrap`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {label}
@@ -171,9 +172,9 @@ export function SettingsModal() {
               {/* API Keys */}
               {tab === 'api' && (
                 <div className="space-y-3">
-                  <p className="text-xs text-gray-500">{isZh ? '填写 API 密钥以启用完整功能。所有密钥保存在本地 .env 文件中。' : 'Enter API keys to enable full features. Keys are saved in the local .env file.'}</p>
+                  <p className="text-xs text-gray-500">{isZh ? 'AI 分析至少需要 Groq、Gemini 或 Anthropic 其中一个密钥（Groq / Gemini 免费）；未配置时自动退回技术面规则分析。密钥只写入服务器本地 .env 文件，留空的栏位不会覆盖已保存的值。' : 'AI analysis needs at least one of Groq, Gemini or Anthropic (Groq / Gemini are free); without one the app falls back to rule-based technical analysis. Keys are written only to the server-side .env file, and blank fields never overwrite saved values.'}</p>
                   {[
-                    { key: 'anthropic_api_key', label: 'Anthropic API Key', placeholder: 'sk-ant-...', required: true },
+                    { key: 'anthropic_api_key', label: 'Anthropic API Key', placeholder: 'sk-ant-...' },
                     { key: 'alpha_vantage_api_key', label: 'Alpha Vantage API Key', placeholder: 'alphavantage.co 免费注册' },
                     { key: 'news_api_key', label: 'NewsAPI Key', placeholder: 'newsapi.org 免费注册' },
                     { key: 'youtube_api_key', label: 'YouTube Data API Key', placeholder: 'console.cloud.google.com' },
@@ -181,10 +182,10 @@ export function SettingsModal() {
                     { key: 'google_cx', label: 'Google Custom Search Engine ID', placeholder: '' },
                     { key: 'reddit_client_id', label: 'Reddit Client ID', placeholder: 'reddit.com/prefs/apps' },
                     { key: 'reddit_client_secret', label: 'Reddit Client Secret', placeholder: '' },
-                  ].map(({ key, label, placeholder, required }) => (
+                  ].map(({ key, label, placeholder }) => (
                     <div key={key}>
                       <label className="text-xs text-gray-400 mb-1 block">
-                        {label} {required && <span className="text-red-400">*</span>}
+                        {label}
                       </label>
                       <input
                         type="password"
@@ -292,14 +293,81 @@ export function SettingsModal() {
                     className="w-full py-2.5 bg-blue-500 hover:bg-blue-400 disabled:opacity-50 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors"
                   >
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <CheckCircle className="w-4 h-4" /> : null}
-                    {saved ? (isZh ? '已保存！重启服务生效' : 'Saved! Restart server to apply') : (isZh ? '保存 API 密钥' : 'Save API Keys')}
+                    {saved ? (isZh ? '已保存并立即生效' : 'Saved and applied') : (isZh ? '保存 API 密钥' : 'Save API Keys')}
                   </button>
+                </div>
+              )}
+
+              {/* Appearance & alerts */}
+              {tab === 'appearance' && (
+                <div className="space-y-5">
+                  <div>
+                    <div className="text-xs text-gray-300 font-medium mb-1">{isZh ? '涨跌颜色' : 'Price colours'}</div>
+                    <p className="text-[11px] text-gray-500 mb-2">{isZh ? '应用于全站的价格、K线、走势图和热力图。' : 'Applied to every price, candle, sparkline and heat-map tile.'}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([
+                        ['green-up', isZh ? '绿涨红跌' : 'Green up · red down', isZh ? '美股 / 国际惯例' : 'US / international', 'text-emerald-400', 'text-red-400'],
+                        ['red-up', isZh ? '红涨绿跌' : 'Red up · green down', isZh ? 'A股 / 港台日惯例' : 'China / Taiwan / Japan', 'text-red-400', 'text-emerald-400'],
+                      ] as const).map(([key, label, hint, upCls, downCls]) => (
+                        <button
+                          key={key}
+                          onClick={() => setColorScheme(key)}
+                          aria-pressed={colorScheme === key}
+                          className={`text-left rounded-xl border p-3 transition-colors ${colorScheme === key ? 'border-blue-500/50 bg-blue-500/10' : 'border-white/10 bg-white/3 hover:bg-white/6'}`}
+                        >
+                          <div className="text-xs font-medium text-white">{label}</div>
+                          <div className="text-[10px] text-gray-500 mt-0.5">{hint}</div>
+                          <div className="font-mono text-xs mt-2 flex gap-3"><span className={upCls}>▲ +2.35%</span><span className={downCls}>▼ −1.20%</span></div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-xs text-gray-300 font-medium mb-2">{isZh ? '监控列表密度' : 'Watchlist density'}</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([
+                        ['comfortable', isZh ? '详细卡片' : 'Detailed cards', isZh ? '显示信号、置信度、摘要与标签' : 'Signal, confidence, summary and badges'],
+                        ['compact', isZh ? '紧凑列表' : 'Compact rows', isZh ? '一屏看到更多股票' : 'More stocks on one screen'],
+                      ] as const).map(([key, label, hint]) => (
+                        <button
+                          key={key}
+                          onClick={() => setDensity(key)}
+                          aria-pressed={density === key}
+                          className={`text-left rounded-xl border p-3 transition-colors ${density === key ? 'border-blue-500/50 bg-blue-500/10' : 'border-white/10 bg-white/3 hover:bg-white/6'}`}
+                        >
+                          <div className="text-xs font-medium text-white">{label}</div>
+                          <div className="text-[10px] text-gray-500 mt-0.5">{hint}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-xs text-gray-300 font-medium mb-1">{isZh ? `价格提醒（${alerts.length}）` : `Price alerts (${alerts.length})`}</div>
+                    <p className="text-[11px] text-gray-500 mb-2">{isZh ? '在个股页点击铃铛图标即可添加。提醒保存在本浏览器。' : 'Add one from the bell icon on any stock page. Alerts are stored in this browser.'}</p>
+                    {alerts.length === 0 ? (
+                      <div className="text-[11px] text-gray-600 bg-white/3 border border-white/5 rounded-lg px-3 py-3 text-center">{isZh ? '还没有价格提醒' : 'No price alerts yet'}</div>
+                    ) : (
+                      <ul className="space-y-1">
+                        {alerts.map((a) => (
+                          <li key={a.id} className="flex items-center gap-3 bg-white/3 border border-white/5 rounded-lg px-3 py-2 text-xs">
+                            <span className="font-bold text-white w-14">{a.ticker}</span>
+                            <span className={`flex-1 font-mono ${a.triggeredAt ? 'text-gray-600 line-through' : 'text-gray-300'}`}>{a.direction === 'above' ? '≥' : '≤'} ${a.price.toFixed(2)}</span>
+                            {a.triggeredAt && <span className="text-[10px] text-yellow-500/80">{isZh ? '已触发' : 'Triggered'}</span>}
+                            <button onClick={() => removeAlert(a.id)} aria-label={isZh ? '删除提醒' : 'Delete alert'} className="p-1 text-gray-500 hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </div>
               )}
 
               {/* Trading params */}
               {tab === 'trading' && (
                 <div className="space-y-4">
+                  <p className="text-[11px] text-yellow-200/80 bg-yellow-500/5 border border-yellow-500/20 rounded-lg px-3 py-2 leading-relaxed">{isZh ? '说明：自动买卖目前只在 AI 模拟盘中执行。连接 Robinhood 后的真实订单始终需要你在确认弹窗中手动确认；“单笔最大金额”会作为手动下单的上限。' : 'Note: automatic buying/selling currently runs in the AI paper-trading account only. Real Robinhood orders always require your manual confirmation; the per-order maximum is enforced on the order ticket.'}</p>
                   {[
                     { key: 'confidence_threshold', label: 'AI 置信度阈值 (%)', min: 50, max: 99, step: 1, desc: '超过此阈值时触发自动交易' },
                     { key: 'max_position_size', label: '单笔最大金额 ($)', min: 100, max: 50000, step: 100, desc: '每只股票单次最大投入金额' },

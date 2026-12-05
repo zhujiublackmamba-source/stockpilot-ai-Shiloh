@@ -18,6 +18,20 @@ logger = logging.getLogger(__name__)
 # In-memory cache: { ticker -> { stock, news, reddit, youtube, analysis, updated_at } }
 _cache: dict[str, dict] = {}
 _last_full_refresh: float = 0
+# Tickers currently on the watchlist. `None` = not initialised yet (list everything).
+# Tickers opened on demand (search / deep link) are cached but must not be listed,
+# and tickers rotated out by the scanner must disappear from the summary list.
+_active: Optional[set] = None
+SPARK_POINTS = 30
+
+
+def set_active_tickers(tickers: list) -> None:
+    global _active
+    _active = set(tickers)
+
+
+def evict(ticker: str) -> None:
+    _cache.pop(ticker, None)
 CACHE_TTL = 300  # seconds (5 min) — Claude API called once per 5 min per ticker
 
 
@@ -140,10 +154,33 @@ def _calc_golden_cross(stock: dict) -> Optional[bool]:
     return sma50 > sma200
 
 
+def _spark(stock: dict) -> list:
+    """Last ~30 daily closes for the list sparkline."""
+    bars = stock.get("ohlcv") or []
+    return [round(b["close"], 2) for b in bars[-SPARK_POINTS:] if b.get("close") is not None]
+
+
+def _week52_position(stock: dict) -> Optional[float]:
+    """Where the price sits in its 52-week range, 0–100."""
+    price, hi, lo = stock.get("price"), stock.get("week52_high"), stock.get("week52_low")
+    if price is None or hi is None or lo is None or hi <= lo:
+        return None
+    return round(max(0.0, min(100.0, (price - lo) / (hi - lo) * 100)), 1)
+
+
+def _volume_ratio(stock: dict) -> Optional[float]:
+    vol, avg = stock.get("volume"), stock.get("avg_volume")
+    if not vol or not avg:
+        return None
+    return round(vol / avg, 2)
+
+
 def get_summary_list() -> list[dict]:
-    """Return lightweight summary list for the left panel."""
+    """Return lightweight summary list for the left panel (watchlist tickers only)."""
     summaries = []
     for ticker, data in _cache.items():
+        if _active is not None and ticker not in _active:
+            continue
         stock = data.get("stock", {})
         analysis = data.get("analysis", {})
         tech = stock.get("technicals", {})
@@ -163,6 +200,12 @@ def get_summary_list() -> list[dict]:
             "above_sma200": _calc_above_sma200(stock),
             "golden_cross": _calc_golden_cross(stock),
             "earnings_days": data.get("earnings", {}).get("days_until") if data.get("earnings") else None,
+            "sector": stock.get("sector") or "",
+            "market_cap": stock.get("market_cap"),
+            "rsi": tech.get("rsi"),
+            "volume_ratio": _volume_ratio(stock),
+            "week52_position": _week52_position(stock),
+            "spark": _spark(stock),
         })
     summaries.sort(key=lambda x: x.get("confidence", 0), reverse=True)
     return summaries

@@ -1,6 +1,6 @@
 {
   "name": "stockpilot-ai",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
     "dev": "vite",
@@ -8,7 +8,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.27.0",
     "framer-motion": "^11.3.0",
     "i18next": "^26.0.3",
     "i18next-browser-languagedetector": "^8.2.1",

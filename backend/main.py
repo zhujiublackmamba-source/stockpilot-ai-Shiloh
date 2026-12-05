@@ -120,7 +120,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="StockPilot AI",
-    version="1.0.0",
+    version="2.1.0",
     lifespan=lifespan,
 )
 
@@ -148,42 +148,22 @@ async def _initial_scan():
         await run_scan(db)
 
 
+APP_VERSION = "2.1.0"
+
+
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "version": "1.0.0"}
+    return {"status": "ok", "version": APP_VERSION}
 
 
 @app.get("/api/market-status")
 async def market_status():
-    from datetime import datetime, timezone
-    import pytz
+    """Session state incl. exchange holidays, half days and the next open/close."""
+    from services.market_calendar import market_status as _status
     try:
-        eastern = pytz.timezone("America/New_York")
-        now_et = datetime.now(eastern)
-        weekday = now_et.weekday()
-        hour = now_et.hour + now_et.minute / 60
-
-        is_weekday = weekday < 5
-        is_market_hours = 9.5 <= hour < 16.0
-        is_open = is_weekday and is_market_hours
-        is_premarket = is_weekday and 4 <= hour < 9.5
-        is_afterhours = is_weekday and 16 <= hour < 20
-
-        if is_open:
-            status = "open"
-        elif is_premarket:
-            status = "pre-market"
-        elif is_afterhours:
-            status = "after-hours"
-        else:
-            status = "closed"
-
-        return {
-            "status": status,
-            "is_open": is_open,
-            "current_time_et": now_et.strftime("%Y-%m-%d %H:%M:%S ET"),
-        }
-    except Exception:
+        return _status()
+    except Exception as e:  # never let the navbar break on a calendar edge case
+        logger.error(f"market-status error: {e}")
         return {"status": "unknown", "is_open": False, "current_time_et": ""}
 
 
@@ -201,13 +181,21 @@ async def websocket_endpoint(websocket: WebSocket):
         # Keep alive — handle pings from client
         while True:
             data = await websocket.receive_text()
-            msg = json.loads(data)
+            try:
+                msg = json.loads(data)
+            except ValueError:
+                continue
+            if not isinstance(msg, dict):
+                continue
 
             if msg.get("type") == "ping":
                 await websocket.send_text(json.dumps({"type": "pong"}))
 
             elif msg.get("type") == "get_detail":
-                ticker = msg.get("ticker", "").upper()
+                from routers.stocks import normalize_ticker
+                ticker = normalize_ticker(str(msg.get("ticker", "")))
+                if not ticker:
+                    continue
                 from services.data_aggregator import get_cached, refresh_ticker
                 cached = get_cached(ticker)
                 if not cached:
@@ -247,12 +235,19 @@ if _frontend_dist.exists() and (_frontend_dist / "index.html").exists():
 
     @app.get("/")
     async def serve_index():
-        return FileResponse(str(_frontend_dist / "index.html"))
+        # index.html references content-hashed assets, so it must always be revalidated.
+        return FileResponse(str(_frontend_dist / "index.html"), headers={"Cache-Control": "no-cache"})
 
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
         """Catch-all: serve static files or index.html for SPA routing."""
-        file_path = _frontend_dist / full_path
-        if file_path.exists() and file_path.is_file():
+        # Unknown API routes must be a real 404, not a 200 HTML page.
+        if full_path.startswith(("api/", "ws")):
+            from fastapi import HTTPException
+            raise HTTPException(404, "Not found")
+        root = _frontend_dist.resolve()
+        file_path = (root / full_path).resolve()
+        # Never serve anything outside the static directory (path traversal).
+        if file_path.is_relative_to(root) and file_path.is_file():
             return FileResponse(str(file_path))
-        return FileResponse(str(_frontend_dist / "index.html"))
+        return FileResponse(str(root / "index.html"), headers={"Cache-Control": "no-cache"})

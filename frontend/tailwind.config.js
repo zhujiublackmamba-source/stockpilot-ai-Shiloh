@@ -3,6 +3,9 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // Fine-grained alpha steps. Without these, classes such as `bg-white/3`
+      // (used for every card surface) silently generated no CSS at all.
+      opacity: { 2: '0.02', 3: '0.03', 4: '0.04', 6: '0.06', 8: '0.08', 12: '0.12', 15: '0.15' },
       colors: {
         dark: {
           50: '#1a1b1e',
@@ -19,7 +22,8 @@ export default {
         },
       },
       fontFamily: {
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace'],
       },
       animation: {
         'pulse-green': 'pulse-green 1s ease-in-out',

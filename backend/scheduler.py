@@ -21,7 +21,28 @@ def set_broadcast_fn(fn):
 
 def set_watchlist(tickers: list):
     global _watchlist
-    _watchlist = list(tickers)
+    _watchlist = list(dict.fromkeys(tickers))  # de-duplicate, keep order
+    from services.data_aggregator import set_active_tickers
+    set_active_tickers(_watchlist)
+
+
+def get_watchlist() -> list:
+    return list(_watchlist)
+
+
+async def broadcast_summaries():
+    """Push the current summary list to every connected client."""
+    if _ws_broadcast_fn:
+        from services.data_aggregator import get_summary_list
+        await _ws_broadcast_fn({"type": "summary_update", "data": get_summary_list()})
+
+
+async def refresh_and_broadcast(tickers: list):
+    """Refresh the given tickers, then push fresh summaries (used after watchlist edits)."""
+    try:
+        await refresh_all_tickers(tickers)
+    finally:
+        await broadcast_summaries()
 
 
 # ── Existing 60s watchlist refresh ────────────────────────────────────────────
@@ -129,8 +150,8 @@ async def _apply_scanner_watchlist(top50: list):
         combined = list(manual_tickers) + [t for t in new_tickers if t not in manual_tickers]
         set_watchlist(combined)
 
-        # Kick off refresh for newly added tickers
-        asyncio.create_task(refresh_all_tickers(combined))
+        # Refresh the new set, then push summaries so clients never sit on an empty list
+        asyncio.create_task(refresh_and_broadcast(combined))
 
         if _ws_broadcast_fn:
             await _ws_broadcast_fn({

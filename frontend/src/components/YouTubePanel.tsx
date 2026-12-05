@@ -1,19 +1,21 @@
 import { Play } from 'lucide-react';
 import type { YouTubeVideo } from '../types';
 import { formatRelativeTime } from '../utils/formatters';
+import { useL } from '../hooks/useL';
 
 interface Props {
   videos: YouTubeVideo[];
 }
 
 export function YouTubePanel({ videos }: Props) {
+  const { L } = useL();
   if (!videos.length) {
-    return <div className="text-center text-gray-600 text-xs py-4">暂无视频数据</div>;
+    return <div className="text-center text-gray-500 text-xs py-6">{L('暂无相关视频 — 在设置中配置 YouTube API 密钥后可用。', 'No videos yet — add a YouTube API key in Settings to enable this.')}</div>;
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {videos.slice(0, 4).map((video, i) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+      {videos.slice(0, 6).map((video, i) => (
         <a
           key={i}
           href={video.url}

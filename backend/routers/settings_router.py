@@ -28,6 +28,10 @@ class ApiKeysUpdate(BaseModel):
     groq_api_key: Optional[str] = None
     finnhub_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
+    # These three were shown in the UI but missing here, so they were silently dropped.
+    fred_api_key: Optional[str] = None
+    fmp_api_key: Optional[str] = None
+    twelve_data_api_key: Optional[str] = None
 
 
 class TradingParamsUpdate(BaseModel):
@@ -69,6 +73,7 @@ async def get_trading_params(db: AsyncSession = Depends(get_db)):
     for k in keys:
         val = await _get_setting(db, k)
         result[k] = val if val is not None else defaults[k]
+    result["auto_trade_enabled"] = str(result["auto_trade_enabled"]).lower()  # heal legacy "True"
     return result
 
 
@@ -76,7 +81,9 @@ async def get_trading_params(db: AsyncSession = Depends(get_db)):
 async def update_trading_params(body: TradingParamsUpdate, db: AsyncSession = Depends(get_db)):
     updates = body.model_dump(exclude_none=True)
     for k, v in updates.items():
-        await _set_setting(db, k, str(v))
+        # Booleans are stored lower-case ("true"/"false") — str(True) == "True" used to
+        # make the UI read the auto-trade switch as permanently off.
+        await _set_setting(db, k, str(v).lower() if isinstance(v, bool) else str(v))
     return {"success": True, "updated": list(updates.keys())}
 
 
@@ -91,6 +98,11 @@ async def get_api_keys_status(db: AsyncSession = Depends(get_db)):
         "youtube": bool(app_settings.youtube_api_key),
         "google": bool(app_settings.google_api_key),
         "reddit": bool(app_settings.reddit_client_id),
+        "groq": bool(app_settings.groq_api_key),
+        "gemini": bool(app_settings.gemini_api_key),
+        "finnhub": bool(app_settings.finnhub_api_key),
+        "fred": bool(app_settings.fred_api_key),
+        "fmp": bool(app_settings.fmp_api_key),
     }
 
 
@@ -133,10 +145,19 @@ async def update_api_keys(body: ApiKeysUpdate):
             env_dict[k.strip()] = v.strip()
 
     for k, v in updates.items():
-        env_dict[k.upper()] = v
+        # A key is a single token: strip whitespace / line breaks so a pasted value
+        # can never inject extra variables into the .env file.
+        clean = "".join(str(v).split())
+        if clean:
+            env_dict[k.upper()] = clean
+            # Services read `settings.<key>` on every call, so apply it to the running
+            # process as well — no restart needed.
+            from config import settings as app_settings
+            if hasattr(app_settings, k):
+                setattr(app_settings, k, clean)
 
     with open(env_path, "w") as f:
         for k, v in env_dict.items():
             f.write(f"{k}={v}\n")
 
-    return {"success": True, "message": "API keys saved. Restart server to apply."}
+    return {"success": True, "message": "API keys saved and applied."}

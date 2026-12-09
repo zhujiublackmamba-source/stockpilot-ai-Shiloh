@@ -254,7 +254,7 @@ def main():
     all_row = sc[sc.pos == "ALL"].iloc[0]
 
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
-    bench, tac_layer = None, None
+    bench, tac_layer, flab = None, None, None
     try:
         cons = CN.load(cs, week, offline=a.offline)
         j = CN.attach(e.proj, cons)
@@ -272,13 +272,29 @@ def main():
             print("      tactics layer:", {k: v for k, v in tinfo.items() if k != "coef"}, flush=True)
         except Exception as ex:
             print("      tactics layer skipped:", repr(ex), flush=True)
+        try:                                                  # layer 10: factor lab, only week-by-week proven factors move the number
+            import factors as FL
+            FL.fetch(cs, refresh=not a.offline)
+            fout, flab, fnotes = FL.study(j.reset_index(drop=True), e.truth, cs, week)
+            rr_ = (fout.fl_adj / j.fin_ppr.where(j.fin_ppr > 0.5)).fillna(0).to_numpy()
+            for f in ("ppr", "half", "std"):
+                j["fin_" + f] = j["fin_" + f] * (1 + rr_)
+            j["fl_adj"], j["fl_raw"] = fout.fl_adj.to_numpy(), fout.fl_raw.to_numpy()
+            nt = np.full(len(j), None, dtype=object)
+            for i_, v_ in fnotes.items():
+                nt[i_] = v_
+            j["fl_note"] = nt
+            print("      factor lab:", flab["score"], flab["gate"], flush=True)
+        except Exception as ex:
+            flab = None
+            print("      factor lab skipped:", repr(ex), flush=True)
         bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
         bench["blend"] = binfo
         e.proj = e.proj.reset_index(drop=True)
         for f in ("ppr", "half", "std"):
             e.proj["raw_" + f] = e.proj["fp_" + f]
             e.proj["fp_" + f] = j["fin_" + f].to_numpy()
-        for c_ in [c for c in j.columns if c.startswith(("c_", "tac_", "tf_", "tc_"))]:
+        for c_ in [c for c in j.columns if c.startswith(("c_", "tac_", "tf_", "tc_", "fl_"))]:
             e.proj[c_] = j[c_].to_numpy()
         print("      benchmark:", {k: bench["all"][k]["mae"] for k in ("raw", "cons", "final", "naive")}, bench["weeks_won"], binfo, flush=True)
     except Exception as ex:
@@ -376,6 +392,8 @@ def main():
         has_c = ("c_ppr" in P.columns) and pd.notna(p.c_ppr)
         has_t = ("tf_blitz" in P.columns) and pd.notna(p.tf_blitz)
         tadj = float(p.tac_adj) if has_t else 0.0
+        has_f = "fl_adj" in P.columns and pd.notna(p.fl_adj)
+        fadj = float(p.fl_adj) if has_f else 0.0
         sc_ = float(np.clip(p.fp_ppr / p.raw_ppr, 0.25, 2.5)) if p.raw_ppr > 0.5 else 1.0
         players.append({
             "id": pid, "name": p.full_name, "pos": p.pos, "team": p.team, "opp": p.opp, "home": int(p.home),
@@ -409,7 +427,8 @@ def main():
             "mt": {"tilt": R(p.tilt, 4), "pos": R(p.mt_pos, 4), "depth": R(p.mt_depth, 4), "side": R(p.mt_loc, 4)},
             "why": None if c is None else {"market": R(c.market), "defense": R(c.defense), "tilt": R(c.tilt),
                                            "weather": R(c.wx), "absences": R(c.absences),
-                                           "consensus": R(p.fp_ppr - p.raw_ppr - tadj), "tactics": R(tadj)},
+                                           "consensus": R(p.fp_ppr - p.raw_ppr - tadj - fadj), "tactics": R(tadj), "factors": R(fadj)},
+            "fl": None if not has_f else {"adj": R(p.fl_adj), "raw": R(p.fl_raw), **(p.fl_note if isinstance(p.fl_note, dict) else {})},
             "tac": None if not has_t else {"adj": R(p.tac_adj), "raw": R(p.tac_raw),
                                             "f": {k: R(p["tf_" + k], 4) for k in TKEYS}, "c": {k: R(p["tc_" + k]) for k in TKEYS}},
             "avg": None if sa is None else {"g": int(sa.g), "ppr": R(sa.ppr, 1), "half": R(sa.half, 1), "std": R(sa["std"], 1)},
@@ -526,6 +545,7 @@ def main():
         "accuracy": {"by_season": acc, "weekly": wk, "kicker": acc_k, "dst": acc_d, "calibration": cal},
         "track": track,
         "bench": bench,
+        "lab": flab,
         "tac": tac,
         "weather": {"lab": lab, "coef": e.wx},
         "model": {"params": e.P.__dict__, "team_models": models, "tilt": {str(k): v for k, v in e.betas.items()},

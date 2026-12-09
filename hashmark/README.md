@@ -128,3 +128,23 @@ The matchup page also has a **deployment what-if** per offense: drag the opponen
 stacked-box share, or flip the game script, and every projection on that team is recomputed from the offense's
 own splits (yards per dropback vs blitz / no blitz, yards per carry and run rate by box count, situational
 pass rate). This is a face-value scenario tool and is deliberately not weight-adjusted.
+
+## Factor lab (layer 10): what actually matters
+
+`pipeline/factors.py` adds two data sources (NFL Next Gen Stats tracking; PFR advanced charting) and tests
+66 pre-game factors in ten groups, per position, with earlier weeks only.
+
+* **Information coefficient.** For every factor: the mean weekly correlation with actual points (raw power) and
+  with the published projection's error (unused power), plus the t-stat of that weekly series.
+* **Everything-at-once is worse.** A ridge stack on all factors scores MAE 5.354 against 5.311 for the simple
+  blend on the same rows: the public information is already priced in.
+* **Which disagreement to trust.** Splitting model-minus-consensus into volume / efficiency / touchdown parts,
+  history assigns trust 0.23 / 0.56 / 0.85. (Used as a factor, not as a replacement blend: RMSE improves
+  6.908 -> 6.895 but MAE is 5.330 vs 5.327.)
+* **Proven-factor layer.** A factor moves the number in week t only if its weekly-IC t-stat against the error
+  over earlier weeks is >= 2.5 (max 3 per position, sign must match), capped at 20% of the projection and
+  scaled by the same confidence dial as layer 9. Walk-forward: 5.327 -> 5.324 overall; 5.007 -> 4.994 on the
+  1,437 rows it touched. Live dials: RB 65%, TE 89%, QB and WR 0%.
+
+Admitted this week: RB volume gap (negative), game total, implied team total; TE opponent yards per target in
+coverage and pass-depth fit; WR volume gap and QB new-team are selected but their position dial is 0.

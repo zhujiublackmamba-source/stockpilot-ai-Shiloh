@@ -18,7 +18,7 @@
     pos: 'ALL', q: '', game: null, sort: 'proj', limit: 60, sel: null, wx: {}, tx: {},
     roster: store.get('roster', null), slots: store.get('slots', { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, K: 1, DST: 1 }),
     mode: 'mean', h2h: store.get('h2h', null), mu: null, defSort: { k: 'adj_ypt', d: -1 },
-    accSeason: null, calPos: 'WR', trackWeek: null, callWeek: null, trackQ: '', lab: 'ypt',
+    accSeason: null, calPos: 'WR', trackWeek: null, callWeek: null, trackQ: '', lab: 'ypt', flPos: 'RB', flMode: 'r',
   };
 
   /* ------------------------------------------------------------------ i18n */
@@ -556,6 +556,22 @@
     tf_blitz: '闪击应对', tf_box: '箱内人数', tf_runshift: '冲传倾斜', tf_lane: '冲球路线', tf_pa: '假跑真传', tf_screen: '屏风短传', tf_depth: '传球深度', tf_pace: '节奏', tf_gl: '门线倾向', tf_script: '比赛剧本',
     tlT: '第 9 层 · 战术进入数字的审计', tlS: '每个位置的置信度旋钮,只用更早的周算', tlPos: '位置', tlN: '样本', tlB: '修正前 MAE', tlA: '修正后 MAE', tlTt: 't 值', tlW: '置信度', tlCoef: '当前各因素权重(0 = 方向不符合逻辑或无信号,被剔除)',
     tlNote: '诚实结论:目前有正向证据的位置:{3};回测里没有改善、置信度为 0 的位置:{4}。全部因素都在机制里,但只有被证明的部分会动数字,而且证据越弱动得越少;每天更新时置信度会随新数据自动变化。实际生效样本 {0} 个:MAE {1} → {2}。',
+    fLab: '因素层(第 10 层)', l10: '因素实验室', l10p: '把所有赛前可知的因素(含 NFL 追踪数据和 PFR 进阶数据)逐周检验:每个因素只有在此前的周里与预测误差的周相关性 t 值达到 {0} 才被放行,每个位置最多 {1} 个,方向必须与历史一致;再乘位置置信度。其余因素只展示、不动数字。',
+    flT: '因素实验室 · 什么最重要', flS: '{0} 个因素 × 4 个位置,全部逐周样本外检验', flF1: '全部因素一起堆进去,反而更差', flF1p: '把所有因素同时交给一个回归:MAE {0},而简单融合是 {1}。说明绝大多数公开信息已经在预测里了,多加变量主要是加噪音。',
+    flF2: '哪种分歧值得信', flF2p: '把"我和共识的分歧"拆成三块,历史学出的可信度:出手量分歧 {0} · 效率分歧 {1} · 达阵分歧 {2}。我在"谁拿多少球"上不如共识,在"每次机会值多少、谁更容易达阵"上有真信息。',
+    flF3: '经过检验才放行的因素', flF3p: '逐周筛选后实际动过数字的 {0} 个样本:MAE {1} → {2}。全样本 {3} → {4}。', flF2n: '(三权重版 RMSE {0} 对 {1} 更好、MAE {2} 对 {3} 略差,证据不一致,暂未替换主融合。)',
+    flG: '拿掉一组因素,误差变多少', flGS: '正值 = 这组因素有用;在"全部堆入"模型里逐组剔除', flGn: 't = {0}',
+    flTb: '因素榜', flTbS: '周相关系数(IC)的均值与 t 值;|t| ≥ 2 才算可靠', flMa: '对实际得分', flMr: '对我们的预测误差(尚未利用)', flC1: '因素', flC2: '类别', flC3: 'IC(对得分)', flC4: 'IC(对误差)', flC5: 't 值', flC6: '覆盖',
+    flLive: '本周放行', flDial: '{0} 置信度 {1}', flNone: '本周该位置没有因素达到放行标准',
+    fsT: '本周关键因素', fsS: '该位置历史上最能解释预测误差的因素,以及这名球员的读数', fsZ: '读数(σ)', fsD: '历史方向', fsC: '计入', fsUp: '读数越高越利好', fsDn: '读数越高越利空', fsSum: '因素层字面 {0} 分 × {1} 置信度 {2} = 计入 <b>{3}</b> 分。', fsWatch: '观察中',
+    gr_gap: '分歧结构', gr_role: '角色机会', gr_form: '近期状态', gr_market: '盘口', gr_weather: '天气', gr_matchup: '对位', gr_health: '健康', gr_tracking: '追踪数据 NGS', gr_trench: '线上对抗 PFR', gr_tactics: '战术',
+    fx_g_vol: '出手量分歧(我 − 共识)', fx_g_eff: '效率分歧', fx_g_td: '达阵分歧', fx_snp_trend: '上场比例走势', fx_tsh_trend: '目标份额走势', fx_csh_trend: '冲球份额走势', fx_rz_role: '红区角色', fx_deep_role: '深传角色', fx_snap_lvl: '上场比例', fx_vac_t: '队友缺阵腾出的目标', fx_vac_c: '队友缺阵腾出的冲球',
+    fx_last1: '上一场 − 本周预测', fx_last3: '近 3 场 − 本周预测', fx_sd5: '近 5 场波动', fx_max5: '近 5 场最高 − 预测', fx_td_luck: '达阵运气(实际 − 预期)', fx_yd_luck: '码数超预期',
+    fx_implied: '球队隐含得分', fx_spread: '让分', fx_total: '大小分', fx_home: '主场', fx_indoor: '室内', fx_wx_wind: '风速', fx_wx_cold: '低温',
+    fx_F_pos: '对手给该位置的目标量', fx_M_pos: '对手对该位置的码数放行', fx_tilt: '对位倾斜', fx_def_cov: '对手覆盖每目标让码', fx_def_mtk: '对手漏擒抱率', fx_p_play: '出场概率', fx_f_q: '存疑标签', fx_missed: '刚缺阵复出', fx_new_team: '新球队',
+    fx_ngs_avg_separation: '接球分离度', fx_ngs_avg_cushion: '防守让位距离', fx_ngs_avg_yac_above_expectation: '接球后码数超预期', fx_ngs_avg_intended_air_yards: '平均目标深度', fx_ngs_rush_yards_over_expected_per_att: '每次冲球超预期码', fx_ngs_efficiency: '冲球绕路程度', fx_ngs_percent_attempts_gte_eight_defenders: '面对堆箱比例', fx_ngs_avg_time_to_throw: '出手时间', fx_ngs_completion_percentage_above_expectation: '传球成功率超预期', fx_ngs_aggressiveness: '强行出手率', fx_ngs_avg_air_yards_to_sticks: '传球深度相对首攻线', fx_ngs_avg_time_to_los: '到达开球线时间',
+    fx_qb_completion_percentage_above_expectation: '四分卫成功率超预期', fx_qb_avg_time_to_throw: '四分卫出手时间', fx_qb_aggressiveness: '四分卫强行出手率', fx_qb_bad: '四分卫坏球率',
+    fx_ol_ybc: '进攻线:接触前码', fx_def_ybc: '对手:接触前让码', fx_def_yac: '对手:接触后让码', fx_ol_press: '进攻线被施压率', fx_def_press: '对手施压率', fx_pfr_ybc_a: '个人接触前码', fx_pfr_yac_a: '个人接触后码', fx_pfr_bt_a: '破擒抱率', fx_drop: '掉球率',
     fCons: '共识校准',
     vT: '结论', vTier1: '必上', vTier2: '稳定首发', vTier3: '可首发', vTier4: '看对位', vTier5: '板凳', vRank: '{0} 第 {1} 名 / {2}',
     finT: '位置排名概率', finS: '{0} 次模拟里,他在同位置的名次', finTop: '前 {0}', finMed: '名次中位数 {0}',
@@ -614,6 +630,22 @@
     tf_blitz: 'Blitz response', tf_box: 'Box count', tf_runshift: 'Run/pass tilt', tf_lane: 'Run lanes', tf_pa: 'Play action', tf_screen: 'Screens', tf_depth: 'Pass depth', tf_pace: 'Pace', tf_gl: 'Goal line', tf_script: 'Game script',
     tlT: 'Layer 9 · audit of tactics in the number', tlS: 'confidence dial per position, from earlier weeks only', tlPos: 'Position', tlN: 'Samples', tlB: 'MAE before', tlA: 'MAE after', tlTt: 't', tlW: 'Confidence', tlCoef: 'Current factor weights (0 = wrong-signed or no signal, dropped)',
     tlNote: 'Honest reading: positions with positive evidence so far: {3}; positions where the back-test did not improve (confidence 0): {4}. Every factor is in the mechanism, but only the proven part moves the number, and weaker evidence moves it less; the dials update with each daily refresh. Applied sample {0}: MAE {1} → {2}.',
+    fLab: 'Factor layer (10)', l10: 'Factor lab', l10p: 'Every pre-game factor (including NFL tracking data and PFR charting) is tested week by week: a factor is admitted only if the t-stat of its weekly correlation with the projection error over earlier weeks reaches {0}, at most {1} per position, sign must match history; then scaled by the position confidence dial. Everything else is shown but does not move the number.',
+    flT: 'Factor lab · what matters most', flS: '{0} factors × 4 positions, all tested out of sample', flF1: 'Throwing everything in makes it worse', flF1p: 'One regression on all factors at once: MAE {0} versus {1} for the simple blend. Nearly all public information is already in the projection; more variables mostly add noise.',
+    flF2: 'Which disagreement to trust', flF2p: 'Splitting the gap to consensus three ways, history assigns trust: volume gap {0} · efficiency gap {1} · touchdown gap {2}. The model is worse than consensus at who gets the ball, and adds real information on what each chance is worth and who scores.',
+    flF3: 'Factors that earned their way in', flF3p: 'On the {0} rows the screened factors actually moved: MAE {1} → {2}. Full sample {3} → {4}.', flF2n: '(The three-weight version has better RMSE {0} vs {1} but slightly worse MAE {2} vs {3}; evidence is mixed, so it has not replaced the main blend.)',
+    flG: 'Remove one group: how much worse?', flGS: 'positive = the group helps; ablation inside the everything-at-once model', flGn: 't = {0}',
+    flTb: 'Factor table', flTbS: 'mean weekly information coefficient (IC) and its t-stat; |t| ≥ 2 is reliable', flMa: 'vs actual points', flMr: 'vs our projection error (unused)', flC1: 'Factor', flC2: 'Group', flC3: 'IC (points)', flC4: 'IC (error)', flC5: 't', flC6: 'Cover',
+    flLive: 'Admitted this week', flDial: '{0} confidence {1}', flNone: 'No factor meets the bar for this position this week',
+    fsT: 'Key factors this week', fsS: 'the factors that best explained past projection errors at this position, and this player\'s readings', fsZ: 'Reading (σ)', fsD: 'History says', fsC: 'Applied', fsUp: 'higher is better', fsDn: 'higher is worse', fsSum: 'Face value {0} pts × {1} confidence {2} = <b>{3}</b> pts applied.', fsWatch: 'watching',
+    gr_gap: 'Gap structure', gr_role: 'Role', gr_form: 'Recent form', gr_market: 'Market', gr_weather: 'Weather', gr_matchup: 'Matchup', gr_health: 'Health', gr_tracking: 'Tracking (NGS)', gr_trench: 'Trenches (PFR)', gr_tactics: 'Tactics',
+    fx_g_vol: 'Volume gap (model − consensus)', fx_g_eff: 'Efficiency gap', fx_g_td: 'Touchdown gap', fx_snp_trend: 'Snap share trend', fx_tsh_trend: 'Target share trend', fx_csh_trend: 'Carry share trend', fx_rz_role: 'Red-zone role', fx_deep_role: 'Deep role', fx_snap_lvl: 'Snap share', fx_vac_t: 'Vacated targets', fx_vac_c: 'Vacated carries',
+    fx_last1: 'Last game − projection', fx_last3: 'Last 3 − projection', fx_sd5: 'Volatility (last 5)', fx_max5: 'Best of last 5 − projection', fx_td_luck: 'TD luck (actual − expected)', fx_yd_luck: 'Yards over expected',
+    fx_implied: 'Implied team total', fx_spread: 'Spread', fx_total: 'Game total', fx_home: 'Home', fx_indoor: 'Indoors', fx_wx_wind: 'Wind', fx_wx_cold: 'Cold',
+    fx_F_pos: 'Targets the defense funnels to the position', fx_M_pos: 'Yards the defense allows the position', fx_tilt: 'Matchup tilt', fx_def_cov: 'Defense yards per target in coverage', fx_def_mtk: 'Defense missed-tackle rate', fx_p_play: 'Chance to play', fx_f_q: 'Questionable tag', fx_missed: 'Back from absence', fx_new_team: 'New team',
+    fx_ngs_avg_separation: 'Separation', fx_ngs_avg_cushion: 'Cushion', fx_ngs_avg_yac_above_expectation: 'YAC over expected', fx_ngs_avg_intended_air_yards: 'Target depth', fx_ngs_rush_yards_over_expected_per_att: 'Rush yards over expected / att', fx_ngs_efficiency: 'Rushing path inefficiency', fx_ngs_percent_attempts_gte_eight_defenders: 'Stacked-box rate faced', fx_ngs_avg_time_to_throw: 'Time to throw', fx_ngs_completion_percentage_above_expectation: 'CPOE', fx_ngs_aggressiveness: 'Aggressiveness', fx_ngs_avg_air_yards_to_sticks: 'Air yards to sticks', fx_ngs_avg_time_to_los: 'Time to line of scrimmage',
+    fx_qb_completion_percentage_above_expectation: 'QB CPOE', fx_qb_avg_time_to_throw: 'QB time to throw', fx_qb_aggressiveness: 'QB aggressiveness', fx_qb_bad: 'QB bad-throw rate',
+    fx_ol_ybc: 'O-line: yards before contact', fx_def_ybc: 'Defense: yards before contact allowed', fx_def_yac: 'Defense: yards after contact allowed', fx_ol_press: 'Pressure rate allowed', fx_def_press: 'Defense pressure rate', fx_pfr_ybc_a: 'Own yards before contact', fx_pfr_yac_a: 'Own yards after contact', fx_pfr_bt_a: 'Broken-tackle rate', fx_drop: 'Drop rate',
     fCons: 'Consensus pull',
     vT: 'Verdict', vTier1: 'Must start', vTier2: 'Solid starter', vTier3: 'Startable', vTier4: 'Matchup play', vTier5: 'Bench', vRank: '{0}{1} of {2}',
     finT: 'Positional finish odds', finS: 'Where he ranks at his position across {0} simulations', finTop: 'Top {0}', finMed: 'Median rank {0}',
@@ -821,6 +853,39 @@
       return `<rect x="${x.toFixed(1)}" y="${(v >= 0 ? y0 - h : y0).toFixed(1)}" width="${Math.max(bw - 2, 2).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="2" fill="${v >= 0 ? 'var(--good)' : 'var(--bad)'}" data-tip="${esc(t('bWkTip', r.season, r.week, r.n, r.final.toFixed(2), r.cons.toFixed(2)))}"/>`; }).join('');
     const tick = [mx / 1.15, 0, -mx / 1.15].map((v) => `<text x="${pl - 5}" y="${y0 - v * sc + 3}" text-anchor="end">${sg(v, 1)}</text>`).join('');
     return `<svg viewBox="0 0 ${Wd} ${Ht}" width="100%" role="img" aria-label="${t('bWkT')}"><line class="gridl" x1="${pl}" x2="${Wd - pr}" y1="${y0}" y2="${y0}" style="stroke:var(--ink);opacity:.5"/>${lab}${tick}${bars}</svg>`;
+  }
+  /* ---- factor lab ---- */
+  const LAB = H.lab || null;
+  const fxName = (k) => (k.startsWith('tf_') ? t(k) : t('fx_' + k));
+  const dbar = (v, span, w0 = 50) => { const w = clamp(Math.abs(v) / span, 0, 1) * w0; return `<div class="track"><span class="fill ${v < 0 ? 'neg' : ''}" style="${v < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`}"></span></div>`; };
+  function labBlock() {
+    if (!LAB) return '';
+    const sc = LAB.score, gw = LAB.gapw, P = ['QB', 'RB', 'WR', 'TE'], nF = new Set(LAB.factors.map((x) => x.f)).size;
+    const find = (h, p) => `<div class="fnd"><h4>${h}</h4><p>${p}</p></div>`;
+    const f1 = sc.stack != null ? find(t('flF1'), t('flF1p', `<b>${sc.stack.toFixed(3)}</b>`, `<b>${sc.stack_blend.toFixed(3)}</b>`)) : '';
+    const f2 = gw && gw.w ? find(t('flF2'), t('flF2p', `<b>${gw.w.vol.toFixed(2)}</b>`, `<b>${gw.w.eff.toFixed(2)}</b>`, `<b>${gw.w.td.toFixed(2)}</b>`) + ' <span class="dim">' + t('flF2n', gw.rmse_comp.toFixed(3), gw.rmse_blend.toFixed(3), gw.mae_comp.toFixed(3), gw.mae_blend.toFixed(3)) + '</span>') : '';
+    const f3 = find(t('flF3'), t('flF3p', sc.applied_n.toLocaleString(), `<b>${sc.applied_before == null ? '–' : sc.applied_before.toFixed(3)}</b>`, `<b>${sc.applied_after == null ? '–' : sc.applied_after.toFixed(3)}</b>`, sc.blend.toFixed(3), sc.final.toFixed(3)));
+    const ge = Object.entries(LAB.groups).sort((a, b) => b[1].all - a[1].all), gmax = Math.max(...ge.map((x) => Math.abs(x[1].all)), 0.01);
+    const grp = ge.map(([k, v]) => `<div class="imp wide" data-tip="${esc(t('gr_' + k))}\n${P.filter((q) => v[q] != null).map((q) => q + ' ' + sg(v[q], 3)).join(' · ')}\nn=${v.n.toLocaleString()}"><span>${t('gr_' + k)}</span>${dbar(v.all, gmax)}<b class="${v.t >= 2 ? 'up' : v.t <= -2 ? 'dn' : 'dim'}">${sg(v.all, 3)}</b><span class="dim">${t('flGn', sg(v.t, 1))}</span></div>`).join('');
+    const pos = P.includes(S.flPos) ? S.flPos : 'RB', md = S.flMode, key = md === 'a' ? 't' : 't_r';
+    const rowsF = LAB.factors.filter((x) => x.pos === pos && x[key] != null).sort((a, b) => Math.abs(b[key]) - Math.abs(a[key])).slice(0, 14), imax = Math.max(...rowsF.map((x) => Math.abs(md === 'a' ? x.ic : x.ic_r)), 0.05);
+    const live = new Set(((LAB.live || {})[pos] || { feats: [] }).feats);
+    const tb = rowsF.map((x) => { const tv = x[key], ic = md === 'a' ? x.ic : x.ic_r; return `<tr class="static" data-tip="${esc(fxName(x.f))}\n${t('flC3')} ${sg(x.ic, 3)} (t ${sg(x.t, 1)})\n${t('flC4')} ${sg(x.ic_r, 3)} (t ${sg(x.t_r, 1)})\n${t('flC6')} ${pct(x.cov)}"><td><b>${fxName(x.f)}</b>${live.has(x.f) ? ` <span class="tag live">${t('flLive')}</span>` : ''}</td><td class="dim">${t('gr_' + x.g)}</td><td class="n">${sg(ic, 3)}</td><td style="min-width:72px"><div class="imp" style="grid-template-columns:1fr;padding:0">${dbar(ic, imax)}</div></td><td class="n ${Math.abs(tv) >= 2 ? (tv > 0 ? 'up' : 'dn') : 'dim'}"><b>${sg(tv, 1)}</b></td></tr>`; }).join('');
+    const gt = LAB.gate[pos], lv = (LAB.live || {})[pos];
+    return `<section class="card lab"><h3>${t('flT')}<small>${t('flS', nF)}</small></h3>
+      <div class="fnds">${f1}${f2}${f3}</div>
+      <div class="g2 tight" style="border-top:1px solid var(--line-2)"><div><h4 class="subh">${t('flG')}<small>${t('flGS')}</small></h4><div style="padding:4px 0 12px">${grp}</div></div>
+      <div><h4 class="subh">${t('flTb')}<small>${t('flTbS')}</small></h4><div class="toolbar" style="padding:8px 14px"><div class="chips">${P.map((q) => `<button type="button" data-flp="${q}" aria-pressed="${q === pos}">${q}</button>`).join('')}</div><div class="chips"><button type="button" data-flm="r" aria-pressed="${md === 'r'}">${t('flMr')}</button><button type="button" data-flm="a" aria-pressed="${md === 'a'}">${t('flMa')}</button></div></div>
+        <div class="tablebox"><table class="grid"><thead><tr><th>${t('flC1')}</th><th>${t('flC2')}</th><th class="n">IC</th><th></th><th class="n">${t('flC5')}</th></tr></thead><tbody>${tb}</tbody></table></div>
+        <div class="pad note">${lv ? `${t('flLive')}: ${lv.feats.map((k, i) => `<b>${fxName(k)}</b> ${sg(lv.beta[i], 2)}/σ`).join(' · ')}。` : t('flNone') + '。'} ${gt ? t('flDial', pos, `<b>${pct(gt.w)}</b>`) + ` (t = ${sg(gt.t, 2)}, n = ${gt.n.toLocaleString()})` : ''}</div></div></div></section>`;
+  }
+  function labDetail(p) {
+    if (!LAB || !p.fl || !p.fl.z) return '';
+    const sel = LAB.sel[p.pos] || [], gt = LAB.gate[p.pos] || { w: 0 }, c = p.fl.c || {};
+    const rows = sel.filter((x) => p.fl.z[x.f] != null).map((x) => { const z = p.fl.z[x.f], good = z * x.t; return `<tr><td>${fxName(x.f)}</td><td style="min-width:90px"><div class="imp" style="grid-template-columns:1fr;padding:0">${dbar(clamp(z, -3, 3) * Math.sign(x.t), 3)}</div></td><td>${sg(z, 2)}</td><td class="dim">${t(x.t > 0 ? 'fsUp' : 'fsDn')} · t ${sg(x.t, 1)}</td><td>${c[x.f] != null ? `<b class="${c[x.f] > 0.04 ? 'up' : c[x.f] < -0.04 ? 'dn' : 'dim'}">${sg(c[x.f], 2)}</b>` : `<span class="dim">${t('fsWatch')}</span>`}</td></tr>`; }).join('');
+    if (!rows) return '';
+    return `<section class="card"><h3>${t('fsT')}<small>${t('fsS')}</small></h3><div class="tablebox"><table class="mini tcd"><tr><th>${t('flC1')}</th><th></th><th>${t('fsZ')}</th><th>${t('fsD')}</th><th>${t('fsC')}</th></tr>${rows}</table></div>
+      <div class="pad note">${t('fsSum', sg(p.fl.raw, 2), p.pos, pct(gt.w || 0), sg(p.fl.adj, 2))}</div></section>`;
   }
   function benchBlock() {
     if (!B) return '';
@@ -1049,6 +1114,7 @@
       const items = [['fMarket', p.why.market], ['fDefense', p.why.defense], ['fTilt', p.why.tilt], ['fWeather', p.why.weather], ['fAbs', p.why.absences]];
       if (p.why.consensus != null && p.cons) items.push(['fCons', p.why.consensus]);
       if (p.tac) items.push(['fTac', p.why.tactics || 0]);
+      if (p.fl) items.push(['fLab', p.why.factors || 0]);
       const span = Math.max(1.5, ...items.map((x) => Math.abs(x[1])));
       why = `<section class="card"><h3>${t('why')}<small>${t('whyS')}</small></h3><div style="padding:8px 0">${items.map(([k, val]) => {
         const w = Math.abs(val) / span * 50;
@@ -1101,7 +1167,7 @@
         <section class="card"><h3>${t('dist')}<small>${t('distS', H.meta.sims.toLocaleString(), p.d.length)}</small></h3><div class="pad">${histogram(act, pr, dnpShare)}</div></section>
         ${oddsCard(p, dr)}
         <section class="card"><h3>${t('statline')}</h3><table class="mini">${statT}</table></section>
-        ${why}${tacDetail(p)}${mt}${use}${log}
+        ${why}${labDetail(p)}${tacDetail(p)}${mt}${use}${log}
         <div><button type="button" class="btn ${inR ? 'alt' : 'flag'}" id="rosterBtn">${inR ? t('remove') : t('addRoster')}</button></div>
       </div>`;
     el.classList.add('on'); $('#scrim').classList.add('on'); el.setAttribute('aria-hidden', 'false');
@@ -1314,8 +1380,8 @@
     const tmae = tr.length ? tr.reduce((s, r) => s + Math.abs(r[5] - r[6]), 0) / tr.length : 0;
     app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats">${B ? `<span><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span>` : ''}<span><b>${m.headline.mae.toFixed(2)}</b>${B ? t('bRaw') : 'Hashmark'} · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
-        ${benchBlock()}
-        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">0${i}</div><h4>${t('l' + i)}</h4><p>${i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
+        ${benchBlock()}${labBlock()}
+        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).concat(H.lab ? [10] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">${String(i).padStart(2, '0')}</div><h4>${t('l' + i)}</h4><p>${i === 10 ? t('l10p', H.lab.params.thr, H.lab.params.k) : i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>
           <div class="tablebox"><table class="grid"><thead><tr><th>${t('aPos')}</th><th class="n">${t('aN')}</th><th class="n">${t('aModel')}</th><th class="n">${t('aEwm')}</th><th class="n">${t('aSeason')}</th><th class="n">${t('aLast4')}</th><th class="n">${t('aGain')}</th><th class="n">${t('aR')}</th><th class="n">${t('aBias')}</th></tr></thead><tbody>${accT}</tbody></table></div></section>
@@ -1400,7 +1466,7 @@
   }
 
   document.addEventListener('click', (ev) => {
-    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-dsort],[data-precip],[data-txs],[data-txr],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive');
+    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-dsort],[data-precip],[data-txs],[data-txr],[data-flp],[data-flm],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive');
     if (!el) { $$('.sugg ul').forEach((u) => { u.hidden = true; }); return; }
     const d = el.dataset;
     if (el.id === 'langBtn') { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('lang', S.lang); return render(); }
@@ -1423,6 +1489,8 @@
     if (d.dsort) { S.defSort = { k: d.dsort, d: S.defSort.k === d.dsort ? -S.defSort.d : -1 }; return render(); }
     if (d.precip != null) { const g = GBY.get(S.mu); S.wx[g.id] = { ...curWx(g), precip: +d.precip, live: false }; return render(); }
     if (d.txs != null) { const c = { ...(S.tx[d.key] || {}) }; if (d.txs) c.script = d.txs; else delete c.script; if (Object.keys(c).length) S.tx[d.key] = c; else delete S.tx[d.key]; return render(true); }
+    if (d.flp) { S.flPos = d.flp; return render(true); }
+    if (d.flm) { S.flMode = d.flm; return render(true); }
     if (d.txr) { delete S.tx[d.txr]; return render(true); }
     if (el.id === 'moreBtn') { S.limit += 60; return render(); }
     if (el.id === 'sheetX' || el.id === 'scrim') return closeSheet();

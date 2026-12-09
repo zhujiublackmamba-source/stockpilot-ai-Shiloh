@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hashmark Fantasy Projections</title>
+<meta name="claude:search" content="Hashmark is a fantasy football (NFL) weekly projection tool. It ranks every player with a projected score, floor and ceiling from a Monte Carlo simulation, and explains each number by market, opponent defense, weather and teammate absences. It has a matchup room with tactical tendencies and adjustable weather, a defense tendency grid, a start/sit and lineup optimizer, and a model page with walk-forward backtest accuracy. Styled like a coach's laminated call sheet with yard-line range rulers; Chinese and English.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Big+Shoulders+Display:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#board" aria-label="Hashmark">
+      <span class="brand-marks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">HASHMARK</span>
+      <span class="brand-week" id="brandWeek"></span>
+    </a>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <div class="ctl">
+      <div class="seg" id="fmtSeg" role="group" aria-label="Scoring"></div>
+      <button class="ghost" id="langBtn" type="button"></button>
+    </div>
+  </div>
+</header>
+<main id="app" class="wrap"></main>
+<footer class="foot wrap" id="foot"></footer>
+<aside class="sheet" id="sheet" aria-hidden="true" tabindex="-1"></aside>
+<div class="scrim" id="scrim"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="data/hashmark.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

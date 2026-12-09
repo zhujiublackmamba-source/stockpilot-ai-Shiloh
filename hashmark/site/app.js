@@ -572,6 +572,15 @@
     fx_ngs_avg_separation: '接球分离度', fx_ngs_avg_cushion: '防守让位距离', fx_ngs_avg_yac_above_expectation: '接球后码数超预期', fx_ngs_avg_intended_air_yards: '平均目标深度', fx_ngs_rush_yards_over_expected_per_att: '每次冲球超预期码', fx_ngs_efficiency: '冲球绕路程度', fx_ngs_percent_attempts_gte_eight_defenders: '面对堆箱比例', fx_ngs_avg_time_to_throw: '出手时间', fx_ngs_completion_percentage_above_expectation: '传球成功率超预期', fx_ngs_aggressiveness: '强行出手率', fx_ngs_avg_air_yards_to_sticks: '传球深度相对首攻线', fx_ngs_avg_time_to_los: '到达开球线时间',
     fx_qb_completion_percentage_above_expectation: '四分卫成功率超预期', fx_qb_avg_time_to_throw: '四分卫出手时间', fx_qb_aggressiveness: '四分卫强行出手率', fx_qb_bad: '四分卫坏球率',
     fx_ol_ybc: '进攻线:接触前码', fx_def_ybc: '对手:接触前让码', fx_def_yac: '对手:接触后让码', fx_ol_press: '进攻线被施压率', fx_def_press: '对手施压率', fx_pfr_ybc_a: '个人接触前码', fx_pfr_yac_a: '个人接触后码', fx_pfr_bt_a: '破擒抱率', fx_drop: '掉球率',
+    rpT: '本赛季成绩单', rpS: '{0} 赛季第 {1}–{2} 周,{3} 个球员周,全部是赛前发布的数字对赛后结果', rpGoal: '90% 目标', rpHit: '达标', rpMiss: '未达', rpCeil: '已到上限',
+    rpA: '90% 区间命中率', rpAp: '赛前给出的 90% 区间,赛后真的包住结果的比例。区间平均宽 {0} 分;每周的宽度只用更早的周校准。',
+    rpB: '大差距起坐判断', rpBp: '同位置两人预测差 ≥ {0} 分时,预测高的那个实际也更高的比例({1} 对)。全部配对 {2};差 ≥ {3} 分即达 80%。', rpBn: '样本内没有任何差距档位达到 90%,最高是差 ≥ {0} 分时的 {1}。',
+    rpC: '首发不踩雷', rpCp: '我排进首发名额的球员,赛后没有跌出两倍名额之外的比例。完全命中首发名额 {0},落在 1.5 倍名额内 {1}。',
+    rpD: '分数误差在 ±5 分内', rpDp: '理论上限 {0}:即使完全知道每个球员的真实分布,也只能做到这个数。平均误差 {1} 分(共识 {2}),90% 的预测误差在 ±{3} 分以内。',
+    rpV: '结论', rpVp: '按"区间包住结果"算,准确率 {0},达到 90%。按"分数差几分以内"算,±5 分内是 {1},而上限就是 {2} —— 单场橄榄球的随机性决定了没有任何模型能把这个数做到 90%;要 90% 就得把范围放宽到 ±{3} 分。按"起坐谁更高"算,整体 {4},差距越大越准。',
+    rpPair: '起坐判断准确率,按预测差距', rpPairS: '差距 ≥ 该分数的所有配对;竖线 = 90%', rpGap: '差 ≥ {0}', rpShare: '占全部配对 {0}',
+    rpPos: '分位置', rpPn: '样本', rpP5: '±5 内', rpP10: '±10 内', rpP90: '90% 区间命中', rpPw: '区间宽', rpPp: '起坐', rpPs: '首发命中', rpWk: '逐周', rpWc: '共识 MAE', rpW90: '90% 区间',
+    r90: '90% 区间 {0} – {1} 分(本赛季同类区间实际命中 {2})',
     fCons: '共识校准',
     vT: '结论', vTier1: '必上', vTier2: '稳定首发', vTier3: '可首发', vTier4: '看对位', vTier5: '板凳', vRank: '{0} 第 {1} 名 / {2}',
     finT: '位置排名概率', finS: '{0} 次模拟里,他在同位置的名次', finTop: '前 {0}', finMed: '名次中位数 {0}',
@@ -646,6 +655,15 @@
     fx_ngs_avg_separation: 'Separation', fx_ngs_avg_cushion: 'Cushion', fx_ngs_avg_yac_above_expectation: 'YAC over expected', fx_ngs_avg_intended_air_yards: 'Target depth', fx_ngs_rush_yards_over_expected_per_att: 'Rush yards over expected / att', fx_ngs_efficiency: 'Rushing path inefficiency', fx_ngs_percent_attempts_gte_eight_defenders: 'Stacked-box rate faced', fx_ngs_avg_time_to_throw: 'Time to throw', fx_ngs_completion_percentage_above_expectation: 'CPOE', fx_ngs_aggressiveness: 'Aggressiveness', fx_ngs_avg_air_yards_to_sticks: 'Air yards to sticks', fx_ngs_avg_time_to_los: 'Time to line of scrimmage',
     fx_qb_completion_percentage_above_expectation: 'QB CPOE', fx_qb_avg_time_to_throw: 'QB time to throw', fx_qb_aggressiveness: 'QB aggressiveness', fx_qb_bad: 'QB bad-throw rate',
     fx_ol_ybc: 'O-line: yards before contact', fx_def_ybc: 'Defense: yards before contact allowed', fx_def_yac: 'Defense: yards after contact allowed', fx_ol_press: 'Pressure rate allowed', fx_def_press: 'Defense pressure rate', fx_pfr_ybc_a: 'Own yards before contact', fx_pfr_yac_a: 'Own yards after contact', fx_pfr_bt_a: 'Broken-tackle rate', fx_drop: 'Drop rate',
+    rpT: 'Season report card', rpS: '{0} season, weeks {1}–{2}, {3} player-weeks; every number was published before kickoff', rpGoal: '90% target', rpHit: 'met', rpMiss: 'not met', rpCeil: 'at the ceiling',
+    rpA: '90% range hit rate', rpAp: 'How often the 90% range stated before the game contained the result. Average width {0} pts; each week\'s width is calibrated on earlier weeks only.',
+    rpB: 'Big-gap start/sit calls', rpBp: 'When two players at a position are projected ≥ {0} pts apart, how often the higher one scored more ({1} pairs). All pairs {2}; a gap ≥ {3} reaches 80%.', rpBn: 'No gap threshold in the sample reaches 90%; the best is {1} at a gap ≥ {0}.',
+    rpC: 'Starters who did not bust', rpCp: 'Share of players ranked inside the starting slots who did not finish outside twice that many. Exact starter hit {0}, within 1.5× slots {1}.',
+    rpD: 'Within ±5 points', rpDp: 'Noise ceiling {0}: even knowing every player\'s true distribution you could not beat this. Mean error {1} pts (consensus {2}); 90% of projections land within ±{3}.',
+    rpV: 'Verdict', rpVp: 'Measured as "the range contained the result", accuracy is {0}: 90% reached. Measured as "within N points", ±5 is {1} and the ceiling is {2}; single-game football randomness means no model can take that to 90%, which needs ±{3} points. Measured as "who scores more", it is {4} overall and rises with the gap.',
+    rpPair: 'Start/sit accuracy by projected gap', rpPairS: 'all pairs with a gap ≥ the value; the line marks 90%', rpGap: 'gap ≥ {0}', rpShare: '{0} of all pairs',
+    rpPos: 'By position', rpPn: 'n', rpP5: 'within ±5', rpP10: 'within ±10', rpP90: '90% range hit', rpPw: 'width', rpPp: 'start/sit', rpPs: 'starter hit', rpWk: 'By week', rpWc: 'Consensus MAE', rpW90: '90% range',
+    r90: '90% range {0} – {1} pts (this season such ranges contained {2} of results)',
     fCons: 'Consensus pull',
     vT: 'Verdict', vTier1: 'Must start', vTier2: 'Solid starter', vTier3: 'Startable', vTier4: 'Matchup play', vTier5: 'Bench', vRank: '{0}{1} of {2}',
     finT: 'Positional finish odds', finS: 'Where he ranks at his position across {0} simulations', finTop: 'Top {0}', finMed: 'Median rank {0}',
@@ -737,6 +755,7 @@
     const tier = rk <= n / 4 ? 1 : rk <= n * 0.6 ? 2 : rk <= n ? 3 : rk <= n * 1.5 ? 4 : 5;
     return { rk, n: same.length, tier, pStart, startN: n };
   }
+  function r90line(p) { const q = p.q && p.q[S.fmt]; if (!q || q.hi90 == null) return ''; const bp = baseProj(p), k = bp > 0.3 ? proj(p) / bp : 1, cv = RPT && RPT.range ? ((RPT.range.pos[p.pos] || RPT.range).cov90) : null; return `<br><b>${t('r90', f1(q.lo90 * k), f1(q.hi90 * k), cv == null ? '–' : pct(cv, 1))}</b>`; }
   function oddsCard(p, dr) {
     const r = finishOdds(p); if (!r.length) return '';
     const med = qtile(r, 0.5), bars = TIERS[p.pos].map((k) => { const v = r.filter((x) => x <= k).length / r.length; return `<div class="ob"><span>${t('finTop', k)}</span><div class="obt"><i style="width:${(v * 100).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`; }).join('');
@@ -745,7 +764,7 @@
     const thr = step.map((x) => { const v = share((d) => d != null && d >= x); return `<div class="ob"><span>≥ ${x}</span><div class="obt"><i style="width:${(v * 100).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`; }).join('');
     const bust = share((d) => d == null || d < bustAt);
     return `<div class="g2 tight"><section class="card"><h3>${t('finT')}<small>${t('finMed', Math.round(med))}</small></h3><div class="pad obs">${bars}<div class="note">${t('finS', r.length)}</div></div></section>
-      <section class="card"><h3>${t('thrT')}</h3><div class="pad obs">${thr}<div class="ob bad"><span>${t('thrBust', bustAt)}</span><div class="obt"><i style="width:${(bust * 100).toFixed(1)}%"></i></div><b>${pct(bust)}</b></div><div class="note">${t('thrS')}</div></div></section></div>`;
+      <section class="card"><h3>${t('thrT')}</h3><div class="pad obs">${thr}<div class="ob bad"><span>${t('thrBust', bustAt)}</span><div class="obt"><i style="width:${(bust * 100).toFixed(1)}%"></i></div><b>${pct(bust)}</b></div><div class="note">${t('thrS')}${r90line(p)}</div></div></section></div>`;
   }
   function compareCard(p) {
     if (!p.cons || !p.raw || !p.raw.st) return '';
@@ -853,6 +872,30 @@
       return `<rect x="${x.toFixed(1)}" y="${(v >= 0 ? y0 - h : y0).toFixed(1)}" width="${Math.max(bw - 2, 2).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="2" fill="${v >= 0 ? 'var(--good)' : 'var(--bad)'}" data-tip="${esc(t('bWkTip', r.season, r.week, r.n, r.final.toFixed(2), r.cons.toFixed(2)))}"/>`; }).join('');
     const tick = [mx / 1.15, 0, -mx / 1.15].map((v) => `<text x="${pl - 5}" y="${y0 - v * sc + 3}" text-anchor="end">${sg(v, 1)}</text>`).join('');
     return `<svg viewBox="0 0 ${Wd} ${Ht}" width="100%" role="img" aria-label="${t('bWkT')}"><line class="gridl" x1="${pl}" x2="${Wd - pr}" y1="${y0}" y2="${y0}" style="stroke:var(--ink);opacity:.5"/>${lab}${tick}${bars}</svg>`;
+  }
+  /* ---- season report card ---- */
+  const RPT = H.report || null;
+  function reportBlock() {
+    const r = RPT; if (!r || !r.points) return '';
+    const rg = r.range, dc = r.decision, ce = r.ceiling, ta = r.tier_all, pf = r.points.final, ph = r.points_h2h;
+    const tile = (lab, val, ok, sub, txt) => `<div class="rpt ${ok === true ? 'ok' : ok === false ? 'no' : 'cl'}"><div class="rl">${lab}</div><div class="rv">${val}</div><div class="rs">${sub}</div><p>${txt}</p></div>`;
+    const best = dc ? dc.cum.slice().sort((a, b) => b.acc - a.acc)[0] : null, c90 = dc && dc.thr90 != null ? dc.cum.find((c) => c.thr === dc.thr90) : null, big = c90 || best;
+    const tiles = [
+      rg ? tile(t('rpA'), pct(rg.cov90, 1), rg.cov90 >= 0.9, `${t('rpGoal')} · ${t(rg.cov90 >= 0.9 ? 'rpHit' : 'rpMiss')}`, t('rpAp', rg.width90.toFixed(1))) : '',
+      dc ? tile(t('rpB'), pct(big.acc, 1), big.acc >= 0.9, `${t('rpGoal')} · ${t(big.acc >= 0.9 ? 'rpHit' : 'rpMiss')}`, t('rpBp', big.thr, big.n.toLocaleString(), pct(dc.acc, 1), dc.thr80 ?? '–') + (c90 ? '' : ' ' + t('rpBn', best.thr, pct(best.acc, 1)))) : '',
+      ta ? tile(t('rpC'), pct(1 - ta.bust, 1), 1 - ta.bust >= 0.9, `${t('rpGoal')} · ${t(1 - ta.bust >= 0.9 ? 'rpHit' : 'rpMiss')}`, t('rpCp', pct(ta.hit, 1), pct(ta.hit15, 1))) : '',
+      tile(t('rpD'), pct(pf.w5, 1), null, ce ? `${t('rpCeil')} ${pct(ce.w5, 1)}` : '', t('rpDp', ce ? pct(ce.w5, 1) : '–', pf.mae.toFixed(2), ph ? ph.cons.mae.toFixed(2) : '–', pf.r90.toFixed(1))),
+    ].join('');
+    const bars = dc ? dc.cum.filter((c) => c.thr <= 16).map((c) => `<div class="ob rpb" data-tip="${esc(t('rpGap', c.thr))}\n${pct(c.acc, 1)} · n=${c.n.toLocaleString()}\n${t('rpShare', pct(c.share, 1))}"><span>${t('rpGap', c.thr)}</span><div class="obt"><i style="width:${(c.acc * 100).toFixed(1)}%"></i><em style="left:90%"></em></div><b>${pct(c.acc, 1)}</b></div>`).join('') : '';
+    const P = ['QB', 'RB', 'WR', 'TE'], posT = P.filter((k) => r.pos[k]).map((k) => { const a = r.pos[k], b = rg && rg.pos[k], c = dc && dc.pos[k], d = r.tier[k]; return `<tr class="static"><td>${posChip(k)}</td><td class="n dim">${a.n}</td><td class="n"><b>${a.mae.toFixed(2)}</b></td><td class="n">${pct(a.w5)}</td><td class="n">${pct(a.w10)}</td><td class="n ${b && b.cov90 >= 0.9 ? 'up' : ''}"><b>${b ? pct(b.cov90, 1) : '–'}</b></td><td class="n dim">${b ? b.width90.toFixed(1) : '–'}</td><td class="n">${c ? pct(c.acc, 1) : '–'}</td><td class="n">${d ? pct(d.hit) : '–'}</td></tr>`; }).join('');
+    const cw = rg ? Object.fromEntries(rg.weekly.map((x) => [x.week, x.cov90])) : {};
+    const wkT = r.weekly.map((w) => `<tr class="static"><td><b>${w.week}</b></td><td class="n dim">${w.n}</td><td class="n ${w.cons != null && w.mae < w.cons ? 'up' : ''}"><b>${w.mae.toFixed(2)}</b></td><td class="n dim">${w.cons == null ? '–' : w.cons.toFixed(2)}</td><td class="n">${pct(w.w5)}</td><td class="n">${w.r == null ? '–' : w.r.toFixed(2)}</td><td class="n">${cw[w.week] == null ? '–' : pct(cw[w.week])}</td></tr>`).join('');
+    return `<section class="card rpc"><h3>${t('rpT')}<small>${t('rpS', r.season, r.weeks[0], r.weeks[1], r.n.toLocaleString())}</small></h3>
+      <div class="rpts">${tiles}</div>
+      <div class="pad note rpv"><b>${t('rpV')}:</b> ${t('rpVp', `<b>${rg ? pct(rg.cov90, 1) : '–'}</b>`, `<b>${pct(pf.w5, 1)}</b>`, ce ? pct(ce.w5, 1) : '–', `<b>${pf.r90.toFixed(1)}</b>`, dc ? pct(dc.acc, 1) : '–')}</div>
+      <div class="g2 tight" style="border-top:1px solid var(--line-2)"><div><h4 class="subh">${t('rpPair')}<small>${t('rpPairS')}</small></h4><div class="pad obs">${bars}</div></div>
+        <div><h4 class="subh">${t('rpPos')}</h4><div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">${t('rpPn')}</th><th class="n">MAE</th><th class="n">${t('rpP5')}</th><th class="n">${t('rpP10')}</th><th class="n">${t('rpP90')}</th><th class="n">${t('rpPw')}</th><th class="n">${t('rpPp')}</th><th class="n">${t('rpPs')}</th></tr></thead><tbody>${posT}</tbody></table></div>
+        <h4 class="subh">${t('rpWk')}</h4><div class="tablebox" style="max-height:300px;overflow:auto"><table class="grid"><thead><tr><th>${S.lang === 'zh' ? '周' : 'Wk'}</th><th class="n">${t('rpPn')}</th><th class="n">MAE</th><th class="n">${t('rpWc')}</th><th class="n">${t('rpP5')}</th><th class="n">r</th><th class="n">${t('rpW90')}</th></tr></thead><tbody>${wkT}</tbody></table></div></div></div></section>`;
   }
   /* ---- factor lab ---- */
   const LAB = H.lab || null;
@@ -1380,7 +1423,7 @@
     const tmae = tr.length ? tr.reduce((s, r) => s + Math.abs(r[5] - r[6]), 0) / tr.length : 0;
     app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats">${B ? `<span><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span>` : ''}<span><b>${m.headline.mae.toFixed(2)}</b>${B ? t('bRaw') : 'Hashmark'} · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
-        ${benchBlock()}${labBlock()}
+        ${reportBlock()}${benchBlock()}${labBlock()}
         <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).concat(H.lab ? [10] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">${String(i).padStart(2, '0')}</div><h4>${t('l' + i)}</h4><p>${i === 10 ? t('l10p', H.lab.params.thr, H.lab.params.k) : i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>

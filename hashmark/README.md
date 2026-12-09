@@ -148,3 +148,18 @@ pass rate). This is a face-value scenario tool and is deliberately not weight-ad
 
 Admitted this week: RB volume gap (negative), game total, implied team total; TE opponent yards per target in
 coverage and pass-depth fit; WR volume gap and QB new-team are selected but their position dial is 0.
+
+## Season report card
+
+`pipeline/report.py` scores every published number of the current season against results (2026 wk 1–13,
+2,425 player-weeks projected ≥ 5) under four definitions of accuracy:
+
+| Definition | Result | 90%? |
+|---|---|---|
+| Result inside the stated 90% range (conformal width from earlier weeks only) | 91.3% | yes |
+| Higher projection outscored the lower, gap ≥ 14 pts (478 pairs; all pairs 65.0%, gap ≥ 6: 80.4%) | 88.7% | no |
+| Projected starters who did not finish outside 2x the starting slots | 85.2% | no |
+| Projection within ±5 pts (noise ceiling from the calibrated simulation: 54.7%) | 54.4% | impossible |
+
+MAE 5.45 vs 5.51 for the consensus on the same rows; 90% of projections land within ±11.0 points.
+Point accuracy sits at the noise ceiling, so the remaining error is game randomness rather than model error.

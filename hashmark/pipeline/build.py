@@ -343,6 +343,14 @@ def main():
     pt_cur = pit_table(e, [(cs, w) for w in range(2, week)])
     cal = {"players": coverage(pt_cur),
            "note": f"{cs} weeks 2-{week - 1}; simulation settings were fixed before these games were scored"}
+    report, band_k = None, {}
+    try:
+        import report as RP
+        report, band_k = RP.season(hist, pt_cur, cs, week)
+        print("      season report:", {k: report.get(k) for k in ("n", "ceiling", "tier_all")}, report.get("range", {}).get("cov90"),
+              (report.get("decision") or {}).get("acc"), (report.get("decision") or {}).get("thr90"), flush=True)
+    except Exception as ex:
+        print("      season report skipped:", repr(ex), flush=True)
     tm = pt_cur[pt_cur.pos == "TEAM"]
     cal["team_points"] = {"n": int(len(tm)), "implied": R(tm.proj.mean()), "actual": R(tm.act.mean()),
                           "mae_vs_implied": R(np.abs(tm.proj - tm.act).mean()),
@@ -378,8 +386,13 @@ def main():
         std_c = tot_c - rec_c
         d_std = np.where(act[:keep], np.round(std_c[:keep] * 10), -999).astype(int).tolist()
         d_rec = np.where(act[:keep], np.round(rec_c[:keep] * 10), 0).astype(int).tolist()
-        qs = {f: {q: R(np.nanpercentile(std_c + w * rec_c, int(q[1:])), 1) for q in ("q10", "q25", "q50", "q75", "q90")}
-              for f, w in (("ppr", 1.0), ("half", 0.5), ("std", 0.0))} if act.any() else {}
+        qs = {}
+        if act.any():
+            for f, w in (("ppr", 1.0), ("half", 0.5), ("std", 0.0)):
+                q5, q10, q25, q50, q75, q90, q95 = np.nanpercentile(std_c + w * rec_c, [5, 10, 25, 50, 75, 90, 95])
+                kb = band_k.get(p.pos, 1.0)                       # conformal width of the 90% band, from this season's record
+                qs[f] = {"q10": R(q10, 1), "q25": R(q25, 1), "q50": R(q50, 1), "q75": R(q75, 1), "q90": R(q90, 1),
+                         "lo90": R(max(q50 - kb * (q50 - q5), 0), 1), "hi90": R(q50 + kb * (q95 - q50), 1)}
         lg = []
         for _, r in (logs[pid].iterrows() if pid in logs else []):
             lg.append({"w": int(r.week), "opp": r.opponent_team, "ppr": R(r.fp_ppr, 1), "std": R(r.fp_std, 1),
@@ -545,6 +558,7 @@ def main():
         "accuracy": {"by_season": acc, "weekly": wk, "kicker": acc_k, "dst": acc_d, "calibration": cal},
         "track": track,
         "bench": bench,
+        "report": report,
         "lab": flab,
         "tac": tac,
         "weather": {"lab": lab, "coef": e.wx},

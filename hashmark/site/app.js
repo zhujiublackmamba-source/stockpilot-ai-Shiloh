@@ -309,11 +309,61 @@
     return `${f0(w.temp)}° · ${f0(w.wind)} mph${w.precip ? (S.lang === 'zh' ? ' · 雨雪' : ' · wet') : ''}`;
   }
   const lineLabel = (g) => { const s = g.spread_home; const fav = s > 0 ? g.home : g.away; return s === 0 ? 'PK' : `${fav} −${Math.abs(s).toFixed(1)}`; };
+  /* ---- original artwork: team marks, player avatars, weather icons, field graphics ---- */
+  const TC = { ARI: ['#97233F', '#FFB612'], ATL: ['#A71930', '#111111'], BAL: ['#241773', '#9E7C0C'], BUF: ['#00338D', '#C60C30'], CAR: ['#0085CA', '#101820'], CHI: ['#0B162A', '#C83803'], CIN: ['#FB4F14', '#111111'], CLE: ['#311D00', '#FF3C00'], DAL: ['#003594', '#869397'], DEN: ['#FB4F14', '#002244'], DET: ['#0076B6', '#B0B7BC'], GB: ['#203731', '#FFB612'], HOU: ['#03202F', '#A71930'], IND: ['#002C5F', '#A2AAAD'], JAX: ['#006778', '#D7A22A'], KC: ['#E31837', '#FFB81C'], LA: ['#003594', '#FFD100'], LAC: ['#0080C6', '#FFC20E'], LV: ['#1b1b1b', '#A5ACAF'], MIA: ['#008E97', '#FC4C02'], MIN: ['#4F2683', '#FFC62F'], NE: ['#002244', '#C60C30'], NO: ['#101820', '#D3BC8D'], NYG: ['#0B2265', '#A71930'], NYJ: ['#125740', '#e9efe9'], PHI: ['#004C54', '#A5ACAF'], PIT: ['#101820', '#FFB612'], SEA: ['#002244', '#69BE28'], SF: ['#AA0000', '#B3995D'], TB: ['#D50A0A', '#34302B'], TEN: ['#0C2340', '#4B92DB'], WAS: ['#5A1414', '#FFB612'] };
+  const tc = (tm) => TC[tm] || ['#3d4f60', '#b9c4cf'];
+  let PHOTOS = false;
+  function badge(tm, size = 32) {
+    const [a, b] = tc(tm), f = tm.length > 2 ? 13 : 15;
+    return `<svg class="bdg" width="${size}" height="${size}" viewBox="0 0 40 40" role="img" aria-label="${tm}"><path d="M20 2 35 7v13c0 9-6.4 14.6-15 18C11.4 34.6 5 29 5 20V7z" fill="${a}"/><path d="M20 2 35 7v6L5 25v-5V7z" fill="${b}" opacity=".9"/><path d="M20 2 35 7v13c0 9-6.4 14.6-15 18C11.4 34.6 5 29 5 20V7z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><text x="20" y="25.5" text-anchor="middle" font-size="${f}" font-weight="800" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.4" paint-order="stroke" style="font-family:var(--display);letter-spacing:.04em">${tm}</text></svg>`;
+  }
+  function avatar(p, size = 40) {
+    const [a, b] = tc(p.team);
+    const fig = p.pos === 'DST'
+      ? '<path d="M24 9 37 13.500v10c0 8-5.5 12.5-13 15.5-7.5-3-13-7.5-13-15.500v-10z" fill="rgba(255,255,255,.92)"/><path d="M24 15v18M17 21h14" stroke="rgba(0,0,0,.35)" stroke-width="2.5"/>'
+      : '<circle cx="24" cy="18.5" r="8.2" fill="rgba(255,255,255,.94)"/><path d="M7 48c0-11 7.6-17.5 17-17.500S41 37 41 48z" fill="rgba(255,255,255,.94)"/><path d="M17.500 33.500 24 40l6.500-6.5" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="2"/>';
+    const photo = PHOTOS && p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    return `<span class="av ${p.pos}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="${a}"/><path d="M0 48 48 0v20L20 48z" fill="${b}" opacity=".85"/>${fig}</svg>${photo}</span>`;
+  }
+  const who = (p, sub) => `<div class="whoin">${avatar(p, 44)}<div><b>${esc(p.name)}</b><div class="sub">${posChip(p.pos)}<span>${sub}</span>${statusTag(p)}</div></div></div>`;
+  function wxKind(g) {
+    if (isIndoor(g)) return 'dome';
+    const w = curWx(g);
+    if (w.precip) return w.temp <= 33 ? 'snow' : 'rain';
+    if (w.wind >= 15) return 'wind';
+    if ((g.wx.precip_prob || 0) >= 45 && !S.wx[g.id]) return 'cloud';
+    return w.temp <= 36 ? 'cold' : 'sun';
+  }
+  function wxIcon(g, size = 20) {
+    const k = wxKind(g), cloud = '<path d="M7 17.500h10a4 4 0 0 0 .6-7.960A5.500 5.500 0 0 0 7.100 10.600 3.500 3.500 0 0 0 7 17.500z"/>';
+    const body = {
+      sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>',
+      cloud,
+      rain: cloud.replace('17.500h10', '14.500h10').replace('17.500z', '14.500z') + '<path d="M8.500 17.500 7.500 20.500M12.500 17.500l-1 3M16.500 17.500l-1 3"/>',
+      snow: cloud.replace('17.500h10', '14.500h10').replace('17.500z', '14.500z') + '<path d="M8 18.500v.01M12 20v.01M16 18.500v.01M10 21.500v.01M14 21.500v.01" stroke-width="2.400"/>',
+      wind: '<path d="M3 9h10.500a2.750 2.750 0 1 0-2.750-2.750M3 13h15a2.750 2.750 0 1 1-2.750 2.750M3 17h7"/>',
+      cold: '<path d="M12 2.500v19M4 7l16 10M20 7 4 17M9.500 4l2.500 2 2.500-2M9.500 20l2.500-2 2.500 2"/>',
+      dome: '<path d="M3 18.500a9 9 0 0 1 18 0zM2 18.500h20M12 9.500v9M7.500 11.500l1.500 7M16.500 11.500l-1.500 7"/>',
+    }[k];
+    return `<svg class="wxi ${k}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+  /* a football field in perspective, generated: sidelines converge, yard lines bunch toward the far end */
+  function fieldArt() {
+    const W0 = 1200, H0 = 420, hz = -120, L = [], x = (u, y) => W0 / 2 + (u - 0.5) * W0 * 1.500 * ((y - hz) / (H0 - hz));
+    for (let i = 0; i <= 12; i++) {
+      const y = H0 - (H0 - 20) * (1 - Math.pow(0.800, i)) / (1 - Math.pow(0.800, 12)), o = (0.340 - i * 0.020).toFixed(3);
+      L.push(`<line x1="${x(0, y).toFixed(1)}" x2="${x(1, y).toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke-opacity="${o}"/>`);
+      [0.380, 0.620].forEach((u) => L.push(`<line x1="${(x(u, y) - 7).toFixed(1)}" x2="${(x(u, y) + 7).toFixed(1)}" y1="${(y - 9 + i * 0.5).toFixed(1)}" y2="${(y - 9 + i * 0.5).toFixed(1)}" stroke-opacity="${o}" stroke-width="3"/>`));
+    }
+    [0, 1].forEach((u) => L.push(`<line x1="${x(u, H0)}" x2="${x(u, 20)}" y1="${H0}" y2="20" stroke-opacity=".3" stroke-width="2.5"/>`));
+    return `<svg viewBox="0 0 ${W0} ${H0}" preserveAspectRatio="xMidYMax slice" stroke="currentColor" stroke-width="1.5" fill="none">${L.join('')}</svg>`;
+  }
+  const pageHero = (title, p, side = '') => `<header class="phero"><div class="pfield" aria-hidden="true">${fieldArt()}</div><div class="ptext"><h1>${title}</h1><p>${p}</p></div>${side}</header>`;
   function gameTile(g, pressed) {
-    return `<button type="button" class="gt" data-game="${g.id}" aria-pressed="${pressed}">
-      <div class="t"><span>${g.away}</span><span>${f1(g.sides[0].implied)}</span></div>
-      <div class="t"><span>${g.home}</span><span>${f1(g.sides[1].implied)}</span></div>
-      <div class="m"><span>${lineLabel(g)} · ${f1(g.total)}</span><span>${wxLabel(g)}</span></div></button>`;
+    return `<button type="button" class="gt" data-game="${g.id}" aria-pressed="${pressed}" style="--a:${tc(g.away)[0]};--h:${tc(g.home)[0]}">
+      <div class="t">${badge(g.away, 30)}<span>${g.away}</span><b>${f1(g.sides[0].implied)}</b></div>
+      <div class="t">${badge(g.home, 30)}<span>${g.home}</span><b>${f1(g.sides[1].implied)}</b></div>
+      <div class="m"><span>${lineLabel(g)} · ${f1(g.total)}</span><span class="wxl">${wxIcon(g, 16)}${wxLabel(g)}</span></div></button>`;
   }
   /* diverging colour for a log-ratio (0 = neutral). Blue = allows less, red = allows more. */
   function heat(v, span) {
@@ -401,45 +451,66 @@
     const key = { proj: (p) => proj(p), floor: (p) => quant(p, 'q10') ?? 0, ceil: (p) => quant(p, 'q90') ?? 0, env: (p) => envOf(p) ?? -99, val: (p) => (p.avg ? proj(p) - p.avg[S.fmt] : -99) }[S.sort];
     return rows.map((p) => [key(p), p]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
+  function zoneField(D, p) {
+    const dk = ['dp', 'md', 'sh', 'bl'], dl = ['depthDP', 'depthMD', 'depthSH', 'depthBL'], ui = [3, 2, 1, 0], hs = [64, 56, 56, 34], Wd = 600;
+    let y = 6, out = '';
+    dk.forEach((k, i) => {
+      const a = D['cell_' + k], h = heat(a, 0.25), ink = h.dark ? '#fff' : 'var(--ink)', u = p.use.depth[ui[i]], hh = hs[i];
+      out += `<g data-tip="${esc(t(dl[i]))}\n${t('defAllow', sgp(Math.exp(a) - 1))}\n${t('useShare', Math.round(u * 100))}"><rect x="6" y="${y}" width="${Wd - 12}" height="${hh}" rx="8" fill="${h.bg}"/>
+        ${[0.2, 0.4, 0.6, 0.8].map((f) => `<line x1="${6 + f * (Wd - 12)}" x2="${6 + f * (Wd - 12)}" y1="${y + hh - 9}" y2="${y + hh - 3}" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>`).join('')}
+        <text x="24" y="${y + hh / 2 + 5}" style="fill:${ink};font-size:14px;font-weight:650">${t(dl[i])}</text>
+        <text x="${Wd / 2}" y="${y + hh / 2 + 9}" text-anchor="middle" style="fill:${ink};font:800 26px var(--display)">${sgp(Math.exp(a) - 1)}</text>
+        <rect x="${Wd - 150}" y="${y + hh / 2 - 4}" width="${Math.max(u * 110, 2)}" height="8" rx="4" fill="${ink}" fill-opacity=".85"/>
+        <text x="${Wd - 150 + Math.max(u * 110, 2) + 8}" y="${y + hh / 2 + 5}" style="fill:${ink};font-size:13px;font-weight:650">${Math.round(u * 100)}%</text></g>`;
+      y += hh + 4;
+    });
+    out += `<text x="${Wd / 2}" y="${y + 8}" text-anchor="middle" style="font-size:11px;letter-spacing:.1em">— ${S.lang === 'zh' ? '开球线' : 'LINE OF SCRIMMAGE'} —</text>`;
+    y += 18;
+    ['left', 'middle', 'right'].forEach((k, i) => {
+      const a = D['cell_' + k], h = heat(a, 0.25), ink = h.dark ? '#fff' : 'var(--ink)', w = (Wd - 12 - 8) / 3, x0 = 6 + i * (w + 4), u = p.use.side[i];
+      out += `<g data-tip="${esc(t(k))}\n${t('defAllow', sgp(Math.exp(a) - 1))}\n${t('useShare', Math.round(u * 100))}"><rect x="${x0}" y="${y}" width="${w}" height="46" rx="8" fill="${h.bg}"/>
+        <text x="${x0 + w / 2}" y="${y + 20}" text-anchor="middle" style="fill:${ink};font-size:12px">${t(k)} · ${Math.round(u * 100)}%</text>
+        <text x="${x0 + w / 2}" y="${y + 39}" text-anchor="middle" style="fill:${ink};font:800 18px var(--display)">${sgp(Math.exp(a) - 1)}</text></g>`;
+    });
+    return `<svg class="zone" viewBox="0 0 ${Wd} ${y + 52}" width="100%" role="img" aria-label="${t('matchup')}">${out}</svg>`;
+  }
   function renderBoard() {
     const m = H.meta, hd = m.headline, rows = boardRows(), shown = rows.slice(0, S.limit);
     const max = Math.max(20, Math.ceil(Math.max(...shown.map((p) => quant(p, 'q90') || 0), 10) / 10) * 10);
     const posBtns = ['ALL', 'QB', 'RB', 'WR', 'TE', 'FLEX', 'K', 'DST'].map((k) => `<button type="button" data-pos="${k}" aria-pressed="${S.pos === k}">${k === 'ALL' ? t('all') : k}</button>`).join('');
     const sorts = [['proj', 'sProj'], ['floor', 'sFloor'], ['ceil', 'sCeil'], ['env', 'sEnv'], ['val', 'sVal']].map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${t(l)}</option>`).join('');
+    const stars = H.players.filter((p) => p.pos !== 'K' && p.pos !== 'DST').sort((a, b) => proj(b) - proj(a)).slice(0, 3);
+    const spot = `<div class="spot">${stars.map((p, i) => `<button type="button" class="star" data-pid="${p.id}" style="--a:${tc(p.team)[0]};--b:${tc(p.team)[1]}">
+        <span class="no">${i + 1}</span>${avatar(p, 76)}<span class="nm">${esc(p.name)}</span>
+        <span class="mt">${posChip(p.pos)} ${p.team} ${p.home ? 'vs' : '@'} ${p.opp}</span>
+        <span class="pt">${f1(proj(p))}</span><span class="rg">${f1(quant(p, 'q10'))} – ${f1(quant(p, 'q90'))}</span></button>`).join('')}</div>`;
+    const stats = `<div class="pstats"><span data-tip="${hd.seasons.join(' · ')} · n=${hd.n.toLocaleString()} · PPR"><b>${hd.mae.toFixed(2)}</b>${t('kMae')} · ${t('kNaive', hd.naive_mae.toFixed(2))}</span><span><b>${H.players.length}</b>${t('kPlayers')}</span><span><b>${m.sims.toLocaleString()}</b>${t('kSims')}</span><span><b>${t('wkN', m.data_through_week)}</b>${t('kData')}</span></div>`;
     const body = shown.map((p, i) => {
-      const g = GBY.get(p.game), side = sideOf(p), e = envOf(p), dv = dvp(p), pr = proj(p);
+      const e = envOf(p), dv = dvp(p), pr = proj(p);
       const vs = dv ? `<span data-tip="${esc(t('vsTip', p.opp, p.pos, sg(dv.over), dv.n, ord(dv.rank)))}">${dv.rank}<span class="dim">/32</span></span>` : '<span class="dim">–</span>';
-      return `<tr data-pid="${p.id}" class="${i < 3 && S.sort === 'proj' && !S.q ? 'top3' : ''}">
+      return `<tr data-pid="${p.id}" class="${i < 3 && S.sort === 'proj' && !S.q ? 'top3' : ''}" style="--i:${Math.min(i, 14)}">
         <td class="rk">${i + 1}</td>
-        <td class="who"><b>${esc(p.name)}</b><div class="sub">${posChip(p.pos)}<span>${p.team} ${p.home ? 'vs' : '@'} ${p.opp}</span>${statusTag(p)}</div></td>
+        <td class="who">${who(p, `${p.team} ${p.home ? 'vs' : '@'} ${p.opp}`)}</td>
         <td class="proj n"><b>${f1(pr)}</b></td>
-        <td>${ruler(p, max)}</td>
-        <td class="n hide-s">${f1(quant(p, 'q10'))}</td><td class="n hide-s">${f1(quant(p, 'q90'))}</td>
-        <td class="n hide-s">${side ? f1(side.implied) : '–'}</td>
+        <td class="rcell">${ruler(p, max)}<div class="rnum"><span>${f1(quant(p, 'q10'))}</span><span>${f1(quant(p, 'q90'))}</span></div></td>
         <td class="n hide-s ${e > 0.25 ? 'up' : e < -0.25 ? 'dn' : 'dim'}" data-tip="${esc(t('envTip'))}">${e == null ? '–' : sg(e)}</td>
         <td class="n hide-s">${vs}</td>
         <td class="dim hide-s">${lineOf(p)}</td></tr>`;
     }).join('');
     app.innerHTML = `
-      <div class="page-head"><div><h1>${t('boardT', m.week)}</h1><p>${t('boardP', m.sims.toLocaleString())}</p></div>
-        <div class="kpis">
-          <div class="kpi" data-tip="${hd.seasons.join(' · ')} · n=${hd.n.toLocaleString()} · PPR"><b>${hd.mae.toFixed(2)}</b><span>${t('kMae')}</span><span>${t('kNaive', hd.naive_mae.toFixed(2))}</span></div>
-          <div class="kpi"><b>${H.players.length}</b><span>${t('kPlayers')}</span></div>
-          <div class="kpi"><b>${m.sims.toLocaleString()}</b><span>${t('kSims')}</span></div>
-          <div class="kpi"><b>${t('wkN', m.data_through_week)}</b><span>${t('kData')}</span></div></div></div>
+      ${pageHero(t('boardT', m.week), t('boardP', m.sims.toLocaleString()) + stats, spot)}
       ${m.injury_stale ? `<div class="banner"><b>${t('stale')}</b><span>${t('staleB', m.injury_report_week, m.week)}</span></div>` : m.injury_source === 'espn' ? `<div class="banner"><b>${t('stale')}</b><span>${t('espnB', (m.injury_as_of || '').replace('T', ' ').replace('Z', ''))}</span></div>` : ''}
-      <div class="slate" id="slate">${H.games.map((g) => gameTile(g, S.game === g.id)).join('')}</div>
+      <div class="slate" id="slate" data-keep="slate">${H.games.map((g) => gameTile(g, S.game === g.id)).join('')}</div>
       <section class="card">
         <div class="bar">
           <label class="field" style="flex:1 1 220px"><span>${t('search')}</span><input id="q" type="search" value="${esc(S.q)}" autocomplete="off"></label>
           <div class="field"><span>${t('pos')}</span><div class="chips" id="posChips">${posBtns}</div></div>
           <label class="field"><span>${t('sortBy')}</span><select id="sortSel">${sorts}</select></label>
         </div>
-        <div class="tablebox"><table class="grid"><thead><tr>
+        <div class="tablebox" data-keep="board"><table class="grid roomy"><thead><tr>
           <th>#</th><th>${t('player')}</th><th class="n">${t('proj')} · ${FMT[S.fmt]}</th><th>${t('range')}${rulerAxis(max)}</th>
-          <th class="n hide-s">${t('floor')}</th><th class="n hide-s">${t('ceil')}</th><th class="n hide-s">${t('implied')}</th>
           <th class="n hide-s">${t('env')}</th><th class="n hide-s">${t('vsPos')}</th><th class="hide-s">${t('line')}</th></tr></thead>
-          <tbody>${body || `<tr class="static"><td colspan="10" style="padding:30px;text-align:center" class="dim">${t('none')}</td></tr>`}</tbody></table></div>
+          <tbody>${body || `<tr class="static"><td colspan="7" style="padding:30px;text-align:center" class="dim">${t('none')}</td></tr>`}</tbody></table></div>
         ${rows.length > shown.length ? `<div class="pad" style="text-align:center"><button type="button" class="btn alt" id="moreBtn">${t('more', Math.min(60, rows.length - shown.length))}</button></div>` : ''}
         <div class="legend"><span><i class="lg-band"></i>${t('lgBand')}</span><span><i class="lg-core"></i>${t('lgCore')}</span><span><i class="lg-med"></i>${t('lgMed')}</span><span><i class="lg-mean"></i>${t('lgMean')}</span></div>
       </section>`;
@@ -474,8 +545,7 @@
       const dv = dvp(p);
       mt = `<section class="card"><h3>${t('matchup')} · ${p.opp}<small>${t('matchupS')}</small></h3><div class="pad" style="display:grid;gap:10px">
         <div><div class="note" style="margin-bottom:4px">${t('posGroup')}</div><div class="cells" style="grid-template-columns:repeat(3,1fr)">${['WR', 'TE', 'RB'].map((k) => cell(k, D['cell_' + k], null, k === p.pos)).join('')}</div></div>
-        <div><div class="note" style="margin-bottom:4px">${t('depthGroup')}</div><div class="cells" style="grid-template-columns:repeat(4,1fr)">${dk.map((k, i) => cell(t(dl[i]), D['cell_' + k], p.use.depth[i])).join('')}</div></div>
-        <div><div class="note" style="margin-bottom:4px">${t('sideGroup')}</div><div class="cells" style="grid-template-columns:repeat(3,1fr)">${sl.map((k, i) => cell(t(k), D['cell_' + k], p.use.side[i])).join('')}</div></div>
+        ${zoneField(D, p)}
         <div class="scale"><i style="background:var(--lo)"></i>${t('tougher')}<i style="background:var(--mid)"></i><i style="background:var(--hi)"></i>${t('softer')}</div>
         ${dv ? `<div class="note">${t('vsTip', p.opp, p.pos, sg(dv.over), dv.n, ord(dv.rank))}</div>` : ''}
         <div class="note">${t('tiltW', f2(tb.pos), f2(tb.depth), f2(tb.loc))}</div></div></section>`;
@@ -502,8 +572,8 @@
       <tr><th>${t('wk')}</th><th>${t('opp')}</th><th>${FMT[S.fmt]}</th>${p.pos === 'QB' ? `<th>${t('yds')}</th>` : `<th>${t('tgt')}</th><th>${t('rec')}</th><th>${t('yds')}</th>`}<th>${t('car')}</th><th>${S.lang === 'zh' ? '冲码' : 'Ru'}</th><th>${t('td')}</th><th>${t('snap')}</th></tr>
       ${p.log.slice().reverse().map((r) => `<tr><td>${r.w}</td><td>${r.opp}</td><td><b>${f1(S.fmt === 'ppr' ? r.ppr : S.fmt === 'std' ? r.std : (r.ppr + r.std) / 2)}</b></td>${p.pos === 'QB' ? `<td>${r.py}</td>` : `<td>${r.tg}</td><td>${r.rec}</td><td>${r.ry}</td>`}<td>${r.car}</td><td>${r.ru}</td><td>${r.td}</td><td>${r.snap == null ? '–' : pct(r.snap)}</td></tr>`).join('')}</table></div></section>` : '';
     const inR = (S.roster || []).includes(p.id);
-    el.innerHTML = `<div class="sh-head"><button type="button" class="x" id="sheetX" aria-label="${t('close')}">✕</button>
-        <h2>${esc(p.name)}</h2><div class="sub">${posChip(p.pos)}<span>${p.team} ${p.home ? 'vs' : '@'} ${p.opp}</span>${g ? `<span>· ${kick(g)}</span><span>· ${wxLabel(g)}</span>` : ''}${statusTag(p)}</div></div>
+    el.innerHTML = `<div class="sh-head" style="--a:${tc(p.team)[0]};--b:${tc(p.team)[1]}"><button type="button" class="x" id="sheetX" aria-label="${t('close')}">✕</button>
+        <div class="shid">${avatar(p, 84)}<div><h2>${esc(p.name)}</h2><div class="sub">${posChip(p.pos)}<span>${p.team} ${p.home ? 'vs' : '@'} ${p.opp}</span>${badge(p.opp, 22)}${g ? `<span>${kick(g)}</span><span class="wxl">${wxIcon(g, 16)}${wxLabel(g)}</span>` : ''}${statusTag(p)}</div></div></div></div>
       <div class="sh-body">
         <div class="hero"><div class="big">${f1(pr)}<small>${t('projected')} · ${FMT[S.fmt]}</small></div>
           <div class="qrow">${[['q10', 'p10'], ['q25', 'p25'], ['q50', 'p50'], ['q75', 'p75'], ['q90', 'p90']].map(([q, l]) => `<div><b>${f1(quant(p, q))}</b><span>${t(l)}</span></div>`).join('')}</div></div>
@@ -564,22 +634,22 @@
     const noteCard = (i) => { const n = notes(g, i); return `<section class="card"><h3>${t('whenBall', g.sides[i].team, g.sides[1 - i].team)}<small>QB ${esc(g.sides[i].qb || '')}</small></h3><div class="notes">${n.length ? n.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('') : `<div class="nt"><i>·</i><span class="dim">${t('noNotes')}</span></div>`}</div></section>`; };
     const hw = g.home_win;
     app.innerHTML = `
-      <div class="page-head"><div><h1>${t('muT')}</h1><p>${t('muP')}</p></div></div>
-      <div class="mu"><div class="glist">${H.games.map((x) => gameTile(x, x.id === g.id)).join('')}</div>
+      ${pageHero(t('muT'), t('muP'))}
+      <div class="mu"><div class="glist" data-keep="glist">${H.games.map((x) => gameTile(x, x.id === g.id)).join('')}</div>
       <div class="stack">
-        <section class="card"><div class="score">
-          <div class="tm"><span class="abbr">${g.away}</span><span class="pts">${f1(a.implied)}</span><span class="note">${esc(a.qb || '')} · ${esc(a.coach || '')}</span></div>
+        <section class="card scorecard" style="--a:${tc(g.away)[0]};--h:${tc(g.home)[0]}"><div class="score">
+          <div class="tm">${badge(g.away, 72)}<span class="abbr">${g.away}</span><span class="pts">${f1(a.implied)}</span><span class="note">${esc(a.qb || '')} · ${esc(a.coach || '')}</span></div>
           <div class="mid"><span>${kick(g)}</span><b style="color:var(--ink)">${lineLabel(g)} · O/U ${f1(g.total)}</b>
             ${hw != null ? `<div class="winbar" data-tip="${g.away} ${pct(1 - hw)} · ${g.home} ${pct(hw)}"><i class="${hw < 0.5 ? 'f' : ''}" style="flex:${1 - hw}"></i><i class="${hw >= 0.5 ? 'f' : ''}" style="flex:${hw}"></i></div><span>${t('homeWin')} ${pct(hw)}</span>` : ''}
             <span>${esc(g.stadium)} · ${g.roof}${g.div ? (S.lang === 'zh' ? ' · 同区' : ' · division') : ''}</span></div>
-          <div class="tm r"><span class="abbr">${g.home}</span><span class="pts">${f1(h.implied)}</span><span class="note">${esc(h.qb || '')} · ${esc(h.coach || '')}</span></div></div>
+          <div class="tm r">${badge(g.home, 72)}<span class="abbr">${g.home}</span><span class="pts">${f1(h.implied)}</span><span class="note">${esc(h.qb || '')} · ${esc(h.coach || '')}</span></div></div>
           <div class="cmp">${row(t('cmpSim'), a.pts ? `${f0(a.pts.q10)}–${f0(a.pts.q90)}` : '–', h.pts ? `${f0(h.pts.q10)}–${f0(h.pts.q90)}` : '–')}
             ${row(t('cmpPlays'), f1(a.plays), f1(h.plays))}${row(t('cmpPass'), pct(a.pass_rate, 1), pct(h.pass_rate, 1))}
             ${row(t('cmpDb'), f1(a.db), f1(h.db))}${row(t('cmpRun'), f1(a.runs), f1(h.runs))}
             ${row(t('cmpPy'), f0(a.pass_yds), f0(h.pass_yds))}${row(t('cmpRy'), f0(a.rush_yds), f0(h.rush_yds))}
             ${row(t('cmpYpt'), f2(a.ypt), f2(h.ypt))}${row(t('cmpYpc'), f2(a.ypc), f2(h.ypc))}
             ${row(t('cmpTd'), f2(a.td), f2(h.td))}${row(t('cmpSack'), pct(a.sack_rate, 1), pct(h.sack_rate, 1))}</div></section>
-        <section class="card"><h3>${t('wxT')} · ${src}<small>${t('wxS')}</small></h3>
+        <section class="card"><h3><span class="wxh">${wxIcon(g, 30)}${t('wxT')} · ${src}</span><small>${t('wxS')}</small></h3>
           ${ind ? `<div class="pad note">${t('indoor')}</div>` : `<div class="wxc">
             <label class="field"><span>${t('temp')} <output>${f0(w.temp)}</output></span><input type="range" id="wxTemp" min="-5" max="100" step="1" value="${f0(w.temp)}"></label>
             <label class="field"><span>${t('wind')} <output>${f0(w.wind)}</output></span><input type="range" id="wxWind" min="0" max="35" step="1" value="${f0(w.wind)}"></label>
@@ -587,7 +657,7 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn alt" id="wxReset" ${S.wx[g.id] ? '' : 'disabled'}>${t('reset')}</button><button type="button" class="btn alt" id="wxLive">${t('live')}</button></div></div>
           <div class="pad note" id="wxMsg" style="padding-top:0">${t('wxEff', `<b>${sgp(wmult('ypt', w) - 1, 1)}</b>`, `<b>${sgp(wmult('cr', w) - 1, 1)}</b>`, `<b>${sgp(wmult('db_share', w) - 1, 1)}</b>`)}</div>`}</section>
         <div class="two">${noteCard(0)}${noteCard(1)}</div>
-        <section class="card"><h3>${t('topPlays')}</h3><div class="tablebox"><table class="grid"><tbody>${tops.map((p, i) => `<tr data-pid="${p.id}"><td class="rk">${i + 1}</td><td class="who"><b>${esc(p.name)}</b><div class="sub">${posChip(p.pos)}<span>${p.team}</span>${statusTag(p)}</div></td><td class="proj n"><b>${f1(proj(p))}</b></td><td>${ruler(p, 40)}</td><td class="dim hide-s">${lineOf(p)}</td></tr>`).join('')}</tbody></table></div></section>
+        <section class="card"><h3>${t('topPlays')}</h3><div class="tablebox"><table class="grid roomy"><tbody>${tops.map((p, i) => `<tr data-pid="${p.id}"><td class="rk">${i + 1}</td><td class="who">${who(p, p.team)}</td><td class="proj n"><b>${f1(proj(p))}</b></td><td>${ruler(p, 40)}</td><td class="dim hide-s">${lineOf(p)}</td></tr>`).join('')}</tbody></table></div></section>
       </div></div>`;
   }
 
@@ -607,14 +677,14 @@
     const fm = { pct: (v) => pct(v), f1, f2, rat: (v) => sgp(v - 1), sg: (v) => sg(v) };
     const head1 = DCOLS.map(([g, c]) => `<th class="grp" colspan="${c.length}">${t(g)}</th>`).join('');
     const head2 = DCOLS.flatMap(([, c]) => c).map(([k, l]) => `<th data-dsort="${k}" ${sk === k ? `aria-sort="${sd < 0 ? 'descending' : 'ascending'}"` : ''} style="cursor:pointer">${L.en[l] ? t(l) : l}</th>`).join('');
-    const body = teams.map((tm) => `<tr class="static"><td><b>${tm}</b></td>${DCOLS.flatMap(([, c]) => c).map(([k, l, f, kind]) => {
+    const body = teams.map((tm) => `<tr class="static"><td><span class="tmc">${badge(tm, 26)}<b>${tm}</b></span></td>${DCOLS.flatMap(([, c]) => c).map(([k, l, f, kind]) => {
       const v = val(tm, k), r = rank(tm, k);
       if (v == null) return '<td class="h"><span class="dim">–</span></td>';
       const hc = kind === 'seq' ? seqHeat(r) : kind === 'dvp' ? heat(v, 2.2) : heat((kind === 'divn' ? -1 : 1) * Math.log(v), kind === 'divn' ? 0.35 : 0.14);
       return `<td class="h"><span style="background:${hc.bg};color:${hc.dark ? '#fff' : 'var(--ink)'}" data-tip="${tm} · ${L.en[l] ? t(l) : l}\n${t('rank', r)}">${fm[f](v)}</span></td>`;
     }).join('')}</tr>`).join('');
-    app.innerHTML = `<div class="page-head"><div><h1>${t('defT')}</h1><p>${t('defP')}</p></div></div>
-      <section class="card"><div class="tablebox"><table class="grid heat"><thead><tr><th rowspan="2" data-dsort="team" style="cursor:pointer">${t('team')}</th>${head1}</tr><tr>${head2}</tr></thead><tbody>${body}</tbody></table></div>
+    app.innerHTML = `${pageHero(t('defT'), t('defP'))}
+      <section class="card"><div class="tablebox" data-keep="def"><table class="grid heat"><thead><tr><th rowspan="2" data-dsort="team" style="cursor:pointer">${t('team')}</th>${head1}</tr><tr>${head2}</tr></thead><tbody>${body}</tbody></table></div>
         <div class="legend"><span class="scale"><i style="background:var(--seq-1)"></i><i style="background:var(--seq-2)"></i><i style="background:var(--seq-3)"></i><i style="background:var(--seq-4)"></i> ${t('gTend')}: ${t('scSeq')}</span>
           <span class="scale"><i style="background:var(--lo)"></i>${t('scLo')}<i style="background:var(--mid)"></i><i style="background:var(--hi)"></i>${t('scHi')}</span></div>
         <div class="pad note" style="border-top:1px solid var(--line-2)">${t('dvpNote')}</div></section>`;
@@ -666,9 +736,9 @@
     const slotCtl = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'K', 'DST'].map((k) => `<label class="field" style="width:62px"><span>${k}</span><input type="number" min="0" max="4" data-slot="${k}" value="${S.slots[k]}" id="slot${k}"></label>`).join('');
     const modes = [['mean', 'mMean'], ['floor', 'mFloor'], ['ceil', 'mCeil']].map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${S.mode === k}">${t(l)}</button>`).join('');
     const rowS = (x) => `<div class="slot" ${x.p ? `data-pid="${x.p.id}" style="cursor:pointer"` : ''}><span class="lab">${x.label}</span>
-      <span>${x.p ? `<b>${esc(x.p.name)}</b> <span class="note">${x.p.team} ${x.p.home ? 'vs' : '@'} ${x.p.opp} · ${f1(quant(x.p, 'q10'))}–${f1(quant(x.p, 'q90'))}</span> ${statusTag(x.p)}` : `<span class="dim">${t('empty')}</span>`}</span>
+      <span class="slotwho">${x.p ? `${avatar(x.p, 38)}<span><b>${esc(x.p.name)}</b> <span class="note">${x.p.team} ${x.p.home ? 'vs' : '@'} ${x.p.opp} · ${f1(quant(x.p, 'q10'))}–${f1(quant(x.p, 'q90'))}</span> ${statusTag(x.p)}</span>` : `<span class="dim">${t('empty')}</span>`}</span>
       <b class="v">${x.p ? f1(proj(x.p)) : ''}</b>${x.p ? `<button type="button" class="rm" data-rm="${x.p.id}" aria-label="${t('remove')}">✕</button>` : '<span></span>'}</div>`;
-    app.innerHTML = `<div class="page-head"><div><h1>${t('luT')}</h1><p>${t('luP')}</p></div></div>
+    app.innerHTML = `${pageHero(t('luT'), t('luP'))}
       <div class="lu"><div class="stack">
         <section class="card"><h3>${t('myRoster')}<small>${ids.length}</small></h3>
           ${S.roster ? '' : `<div class="pad note" style="border-bottom:1px solid var(--line-2)">${t('example')}</div>`}
@@ -717,11 +787,9 @@
     const weeks = [...new Set(H.track.map((r) => r[0]))].sort((a, b) => a - b), tw = S.trackWeek || weeks[weeks.length - 1], tq = S.trackQ.toLowerCase();
     const tr = H.track.filter((r) => (tq ? r[1].toLowerCase().includes(tq) : r[0] === tw)).sort((a, b) => (tq ? b[0] - a[0] : b[5] - a[5])).slice(0, 60);
     const tmae = tr.length ? tr.reduce((s, r) => s + Math.abs(r[5] - r[6]), 0) / tr.length : 0;
-    app.innerHTML = `<div class="page-head"><div><h1>${t('modelT')}</h1><p>${t('modelP', tuned, m.season)}</p></div>
-        <div class="kpis"><div class="kpi"><b>${m.headline.mae.toFixed(2)}</b><span>Hashmark · ${t('mae')}</span></div><div class="kpi"><b>${m.headline.naive_mae.toFixed(2)}</b><span>${t('aEwm')}</span></div>
-          <div class="kpi"><b>${m.headline.r.toFixed(2)}</b><span>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span></div><div class="kpi"><b>${m.headline.n.toLocaleString()}</b><span>${t('aN')}</span></div></div></div>
+    app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats"><span><b>${m.headline.mae.toFixed(2)}</b>Hashmark · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
-        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<div class="layer"><div class="no">0${i}</div><h4>${t('l' + i)}</h4><p>${t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
+        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<div class="layer" style="--i:${i}"><div class="no">0${i}</div><h4>${t('l' + i)}</h4><p>${t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>
           <div class="tablebox"><table class="grid"><thead><tr><th>${t('aPos')}</th><th class="n">${t('aN')}</th><th class="n">${t('aModel')}</th><th class="n">${t('aEwm')}</th><th class="n">${t('aSeason')}</th><th class="n">${t('aLast4')}</th><th class="n">${t('aGain')}</th><th class="n">${t('aR')}</th><th class="n">${t('aBias')}</th></tr></thead><tbody>${accT}</tbody></table></div></section>
@@ -752,7 +820,7 @@
             <label class="field" style="flex:1 1 180px"><span>${t('search')}</span><input id="trackQ" type="search" value="${esc(S.trackQ)}" autocomplete="off"></label>
             <span class="note">${t('mae')} <b style="color:var(--ink)">${tmae.toFixed(2)}</b> · n=${tr.length}</span></div>
           <div class="tablebox"><table class="grid"><thead><tr><th>${t('wk')}</th><th>${t('player')}</th><th class="n">${t('proj')}</th><th class="n">${t('actual')}</th><th class="n">${t('diff')}</th></tr></thead><tbody>
-            ${tr.map((r) => `<tr class="static"><td class="rk">${r[0]}</td><td class="who"><b>${esc(r[1])}</b> <span class="dim">${posChip(r[2])} ${r[3]} · ${r[4]}</span></td><td class="n">${r[5].toFixed(1)}</td><td class="n"><b>${r[6].toFixed(1)}</b></td><td class="n ${r[6] - r[5] > 0 ? 'up' : 'dn'}">${sg(r[6] - r[5])}</td></tr>`).join('')}</tbody></table></div></section>
+            ${tr.map((r) => `<tr class="static"><td class="rk">${r[0]}</td><td class="who"><span class="tmc">${badge(r[3], 24)}<b>${esc(r[1])}</b> <span class="dim">${posChip(r[2])} ${r[3]} · ${r[4]}</span></span></td><td class="n">${r[5].toFixed(1)}</td><td class="n"><b>${r[6].toFixed(1)}</b></td><td class="n ${r[6] - r[5] > 0 ? 'up' : 'dn'}">${sg(r[6] - r[5])}</td></tr>`).join('')}</tbody></table></div></section>
         <section class="card"><h3>${t('coefTeam')}</h3><div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">n</th><th class="n">R²</th><th>β</th></tr></thead><tbody>${tmRows}</tbody></table></div></section>
       </div>`;
   }
@@ -768,16 +836,21 @@
   }
   function render(keepFocus) {
     const id = keepFocus && document.activeElement ? document.activeElement.id : null, pos = id && document.activeElement.selectionStart;
+    const kept = $$('[data-keep]').map((e) => [e.dataset.keep, e.scrollLeft]), sy = window.scrollY;
     chrome();
     ({ board: renderBoard, matchups: renderMatchups, defenses: renderDefenses, lineup: renderLineup, model: renderModel }[S.page])();
     if (S.sel) renderSheet();
-    if (id) { const el = document.getElementById(id); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) { /* not a text field */ } } }
+    kept.forEach(([k, v]) => { const e = $(`[data-keep="${k}"]`); if (e) e.scrollLeft = v; });
+    if (window.scrollY !== sy) window.scrollTo(0, sy);
+    if (id) { const el = document.getElementById(id); if (el) { el.focus({ preventScroll: true }); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) { /* not a text field */ } } }
   }
   function route() {
     const h = location.hash.replace('#', '');
     S.page = PAGES.includes(h) ? h : 'board';
     window.scrollTo(0, 0);
     render();
+    app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
+    clearTimeout(route.t); route.t = setTimeout(() => app.classList.remove('enter'), 900);
   }
   const closeSheet = () => { S.sel = null; renderSheet(); };
   function toggleRoster(id) {
@@ -827,7 +900,7 @@
     if (el.id === 'clearBtn') { S.roster = []; store.set('roster', S.roster); return render(); }
     if (el.id === 'wxReset') { delete S.wx[S.mu]; return render(); }
     if (el.id === 'wxLive') return liveWx(GBY.get(S.mu));
-    if (d.pid) { S.sel = d.pid; renderSheet(); $('#sheet').focus(); }
+    if (d.pid) { S.sel = d.pid; renderSheet(); $('#sheet').scrollTop = 0; $('#sheet').focus({ preventScroll: true }); }
   });
   document.addEventListener('input', (ev) => {
     const el = ev.target;
@@ -857,4 +930,7 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   route();
+  /* real headshots when the host allows remote images (a self-hosted copy); drawn avatars otherwise */
+  const probe = H.players.find((p) => p.img);
+  if (probe) { const im = new Image(); im.onload = () => { PHOTOS = true; render(); }; im.src = probe.img; }
 })();

@@ -468,3 +468,11 @@ table.heat td.h span { border-radius: 6px; padding: 9px 6px; margin: 2px; }
 }
 .phero .pfield { opacity: .38; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 55%); mask-image: linear-gradient(90deg, transparent 0, #000 55%); }
 @media (max-width: 760px) { td.who { min-width: 0; } table.grid.roomy td.who b { font-size: 14px; white-space: normal; } }
+
+/* photographs: sprite tiles laid over the drawn fallback */
+.av .ph { position: absolute; inset: 0; background-image: url(data/faces.jpg); background-repeat: no-repeat; }
+.av .ph.dl { background-image: url(data/logos.png); background-color: var(--surface); transform: scale(.82); border-radius: 0; }
+.av:has(.ph.dl) svg { visibility: hidden; } .av:has(.ph.dl) { background: #fff; }
+.lg { display: inline-block; flex: 0 0 auto; vertical-align: middle; background-image: url(data/logos.png); background-repeat: no-repeat; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .25)); }
+:root[data-theme="dark"] .lg, .phero .lg, .sh-head .lg { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .75)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lg { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .75)); } }

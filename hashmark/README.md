@@ -7,7 +7,7 @@ what-ifs, a lineup optimiser and a walk-forward backtest.
 ## Run
 
 ```bash
-pip install pandas numpy pyarrow
+pip install pandas numpy pyarrow pillow
 python hashmark/pipeline/build.py            # download fresh nflverse data, rebuild site/data/hashmark.js
 python hashmark/pipeline/build.py --offline  # reuse the local cache in hashmark/.cache
 python hashmark/pipeline/build.py --week 15  # force a target week
@@ -54,3 +54,10 @@ Kickers 3.68 vs 3.77, defences 3.88 vs 4.20. Hyper-parameters were tuned on 2024
 - The build needs outbound access to `api.open-meteo.com` and `site.api.espn.com`.
 - ESPN statuses are midweek designations; the backtest was trained on official Friday reports.
 - No coverage-scheme (man/zone) data for the current season.
+
+## Pictures
+
+`pipeline/photos.py` downloads player headshots (static.www.nfl.com) and team logos (a.espncdn.com)
+and packs them into `site/data/faces.jpg`, `site/data/logos.png` and `site/data/photos.js`. They are
+third-party images, included for personal use; without them the site falls back to drawn avatars and
+badges. Remove those three files before publishing the site for anyone else.

@@ -452,6 +452,11 @@ def main():
     js = js.replace("NaN", "null")
     (SITE / "data" / "hashmark.js").write_text("window.HASHMARK=" + js + ";\n")
     print(f"[7/7] wrote {len(js) / 1e6:.2f} MB, {len(players)} players, {len(games)} games in {time.time() - t0:.0f}s")
+    try:
+        import photos
+        print("      photos:", photos.build(players, photos.ALL_TEAMS, SITE), flush=True)
+    except Exception as ex:                                   # pictures are optional
+        print("      photos skipped:", ex, flush=True)
     print("      headline:", out["meta"]["headline"])
     print("      K:", acc_k, "\n      DST:", acc_d)
     print("      calibration:", {k: (v["cov80"], v["below_q10"], v["above_q90"]) for k, v in cal["players"].items()})

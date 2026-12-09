@@ -312,8 +312,10 @@
   /* ---- original artwork: team marks, player avatars, weather icons, field graphics ---- */
   const TC = { ARI: ['#97233F', '#FFB612'], ATL: ['#A71930', '#111111'], BAL: ['#241773', '#9E7C0C'], BUF: ['#00338D', '#C60C30'], CAR: ['#0085CA', '#101820'], CHI: ['#0B162A', '#C83803'], CIN: ['#FB4F14', '#111111'], CLE: ['#311D00', '#FF3C00'], DAL: ['#003594', '#869397'], DEN: ['#FB4F14', '#002244'], DET: ['#0076B6', '#B0B7BC'], GB: ['#203731', '#FFB612'], HOU: ['#03202F', '#A71930'], IND: ['#002C5F', '#A2AAAD'], JAX: ['#006778', '#D7A22A'], KC: ['#E31837', '#FFB81C'], LA: ['#003594', '#FFD100'], LAC: ['#0080C6', '#FFC20E'], LV: ['#1b1b1b', '#A5ACAF'], MIA: ['#008E97', '#FC4C02'], MIN: ['#4F2683', '#FFC62F'], NE: ['#002244', '#C60C30'], NO: ['#101820', '#D3BC8D'], NYG: ['#0B2265', '#A71930'], NYJ: ['#125740', '#e9efe9'], PHI: ['#004C54', '#A5ACAF'], PIT: ['#101820', '#FFB612'], SEA: ['#002244', '#69BE28'], SF: ['#AA0000', '#B3995D'], TB: ['#D50A0A', '#34302B'], TEN: ['#0C2340', '#4B92DB'], WAS: ['#5A1414', '#FFB612'] };
   const tc = (tm) => TC[tm] || ['#3d4f60', '#b9c4cf'];
-  let PHOTOS = false;
+  const PH = window.HM_PHOTOS || { faces: {}, logos: {} };
+  const tile = (i, cols, size) => `background-size:${cols * size}px auto;background-position:-${(i % cols) * size}px -${Math.floor(i / cols) * size}px`;
   function badge(tm, size = 32) {
+    if (PH.logos[tm] != null) return `<span class="lg" role="img" aria-label="${tm}" style="width:${size}px;height:${size}px;${tile(PH.logos[tm], PH.lcols, size)}"></span>`;
     const [a, b] = tc(tm), f = tm.length > 2 ? 13 : 15;
     return `<svg class="bdg" width="${size}" height="${size}" viewBox="0 0 40 40" role="img" aria-label="${tm}"><path d="M20 2 35 7v13c0 9-6.4 14.6-15 18C11.4 34.6 5 29 5 20V7z" fill="${a}"/><path d="M20 2 35 7v6L5 25v-5V7z" fill="${b}" opacity=".9"/><path d="M20 2 35 7v13c0 9-6.4 14.6-15 18C11.4 34.6 5 29 5 20V7z" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><text x="20" y="25.5" text-anchor="middle" font-size="${f}" font-weight="800" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.4" paint-order="stroke" style="font-family:var(--display);letter-spacing:.04em">${tm}</text></svg>`;
   }
@@ -322,7 +324,8 @@
     const fig = p.pos === 'DST'
       ? '<path d="M24 9 37 13.500v10c0 8-5.5 12.5-13 15.5-7.5-3-13-7.5-13-15.500v-10z" fill="rgba(255,255,255,.92)"/><path d="M24 15v18M17 21h14" stroke="rgba(0,0,0,.35)" stroke-width="2.5"/>'
       : '<circle cx="24" cy="18.5" r="8.2" fill="rgba(255,255,255,.94)"/><path d="M7 48c0-11 7.6-17.5 17-17.500S41 37 41 48z" fill="rgba(255,255,255,.94)"/><path d="M17.500 33.500 24 40l6.500-6.5" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="2"/>';
-    const photo = PHOTOS && p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const fi = PH.faces[p.id], li = PH.logos[p.team];
+    const photo = fi != null ? `<i class="ph" style="${tile(fi, PH.cols, size)}"></i>` : p.pos === 'DST' && li != null ? `<i class="ph dl" style="${tile(li, PH.lcols, size)}"></i>` : '';
     return `<span class="av ${p.pos}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="${a}"/><path d="M0 48 48 0v20L20 48z" fill="${b}" opacity=".85"/>${fig}</svg>${photo}</span>`;
   }
   const who = (p, sub) => `<div class="whoin">${avatar(p, 44)}<div><b>${esc(p.name)}</b><div class="sub">${posChip(p.pos)}<span>${sub}</span>${statusTag(p)}</div></div></div>`;
@@ -930,7 +933,4 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   route();
-  /* real headshots when the host allows remote images (a self-hosted copy); drawn avatars otherwise */
-  const probe = H.players.find((p) => p.img);
-  if (probe) { const im = new Image(); im.onload = () => { PHOTOS = true; render(); }; im.src = probe.img; }
 })();

@@ -42,6 +42,35 @@ Re-run the build after each injury report (Wed–Fri) and after lines move.
 Kickers 3.68 vs 3.77, defences 3.88 vs 4.20. Hyper-parameters were tuned on 2024–2025 only.
 80 % simulation intervals cover 77–84 % of actual outcomes on 2026.
 
+## Benchmark against the consensus (layer 8)
+
+`pipeline/consensus.py` archives the public consensus projection (Rotowire, as served by Sleeper's projections
+endpoint) for every week since 2024 in `pipeline/consensus_hist.csv.gz`, scores the independent model against it
+on identical player-weeks, and blends the two:
+
+    final = consensus + w × clip(model − consensus, ±c)
+
+`w` and `c` for a week are fitted on earlier weeks only (currently w = 0.55, c = 3).
+
+| 2024 wk 10 – 2026 wk 13, n = 7,677 | MAE | RMSE | r |
+|---|---|---|---|
+| Hashmark final (blend) | **5.33** | **6.91** | **0.557** |
+| Consensus | 5.37 | 6.97 | 0.548 |
+| Independent model alone | 5.46 | 7.09 | 0.524 |
+| Naive recent average | 5.61 | 7.30 | 0.495 |
+
+The blend was closer than the consensus in 28 of 38 weeks. The independent model alone is slightly *worse* than
+the consensus; its value is that its disagreements carry information: when it is 2–4 points above consensus the
+actual score lands 1.4 above consensus on average (n = 918), and 1.0 below when it is 2–4 under (n = 826).
+Kickers (3.65 vs 3.75) and defenses (3.89 vs 3.92) beat the consensus outright and are not blended.
+
+Caveat: the archived consensus is its last pre-kickoff update and already knew the inactive list; the model's
+historical projections only saw the Friday report.
+
+The same feed is used as a second injury source: a player is ruled out only when the status flag and a zero
+projection agree; when ESPN lists a player out but the consensus still projects a full game he is treated as
+questionable.
+
 ## Known limits
 
 - Single-week fantasy scoring is mostly noise; the edge over naive averages is 3–6 % of MAE.

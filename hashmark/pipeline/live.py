@@ -49,6 +49,7 @@ def fetch(season: int, week: int) -> dict:
                                  "report_status": st, "practice_status": None,
                                  "report_primary_injury": det.get("type"), "practice_primary_injury": None,
                                  "as_of": x.get("date")})
+        rows, got["second_source"] = _second_source(rows, season, week)
         if rows:
             pd.DataFrame(rows).drop_duplicates("gsis_id").to_csv(D.CACHE / INJ, index=False)
             got["injuries"] = len(rows)
@@ -67,6 +68,44 @@ def fetch(season: int, week: int) -> dict:
             pd.DataFrame(rows).to_csv(D.CACHE / LINES, index=False)
             got["lines"] = len(rows)
     return got
+
+
+SEV = {"Questionable": 1, "Doubtful": 2, "Out": 3}
+SLP = {"Out": "Out", "IR": "Out", "PUP": "Out", "Sus": "Out", "NFI": "Out", "Doubtful": "Doubtful", "Questionable": "Questionable"}
+
+
+def _second_source(rows: list, season: int, week: int) -> tuple[list, int]:
+    """Cross-check ESPN against the status flags in the consensus feed; the more severe designation wins."""
+    f = D.CACHE / "slp" / f"raw_{season}_{week}.json"
+    if not f.exists():
+        return rows, 0
+    try:
+        import consensus as CN
+        idmap, raw = CN._idmap(), json.loads(f.read_text())
+    except Exception:
+        return rows, 0
+    by, n = {r["gsis_id"]: r for r in rows}, 0
+    for x in raw:
+        p = x.get("player") or {}
+        raw_st = p.get("injury_status") or ""
+        st, gid = SLP.get(raw_st), idmap.get(str(x.get("player_id")))
+        if not gid or p.get("position") not in ("QB", "RB", "WR", "TE"):
+            continue
+        pts, cur = float((x.get("stats") or {}).get("pts_ppr") or 0.0), by.get(gid)
+        # a status flag can be left over from last week: "Out" only counts when the same source also projects nothing
+        if st == "Out" and pts >= 0.5:
+            st = "Questionable"
+        if cur is not None and cur["report_status"] == "Out" and pts >= 4 and raw_st not in ("IR", "PUP", "Sus", "NFI"):
+            cur["report_status"] = "Questionable"            # sources disagree: one lists him out, the other projects a full game
+            n += 1
+            continue
+        if st and (cur is None or SEV[st] > SEV[cur["report_status"]]):
+            tm = x.get("team") or p.get("team") or ""
+            by[gid] = {"season": season, "week": week, "team": {"LAR": "LA"}.get(tm, tm), "gsis_id": gid, "report_status": st,
+                       "practice_status": None, "report_primary_injury": (cur or {}).get("report_primary_injury") or p.get("injury_body_part"),
+                       "practice_primary_injury": None, "as_of": (cur or {}).get("as_of")}
+            n += 1
+    return list(by.values()), n
 
 
 def injuries(nfl: pd.DataFrame) -> pd.DataFrame:

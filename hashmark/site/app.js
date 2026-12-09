@@ -18,7 +18,7 @@
     pos: 'ALL', q: '', game: null, sort: 'proj', limit: 60, sel: null, wx: {},
     roster: store.get('roster', null), slots: store.get('slots', { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, K: 1, DST: 1 }),
     mode: 'mean', h2h: store.get('h2h', null), mu: null, defSort: { k: 'adj_ypt', d: -1 },
-    accSeason: null, calPos: 'WR', trackWeek: null, trackQ: '', lab: 'ypt',
+    accSeason: null, calPos: 'WR', trackWeek: null, callWeek: null, trackQ: '', lab: 'ypt',
   };
 
   /* ------------------------------------------------------------------ i18n */
@@ -36,7 +36,7 @@
       envTip: '如果盘口、对手防守、对位、天气都处于中性水平,这名球员的预测会差多少分。',
       vsTip: '{0} 防守对 {1}:对手球员相对自己近期常态 {2} 分/场(样本 {3} 人次),按放分从多到少排联盟第 {4}。',
       stale: '伤病报告', staleB: '最新公开的伤病报告是第 {0} 周。第 {1} 周的正式名单周三至周五陆续公布;带 “?” 的状态沿用上周,出场概率已按历史回归打折。重新运行数据管线即可更新。',
-      espnB: '伤病状态来自 ESPN 伤病列表(更新于 {0} UTC)。这是周中状态,周五官方报告公布后还会变化;重新运行数据管线即可更新。',
+      espnB: '伤病状态来自 ESPN 伤病列表(更新于 {0} UTC),并与共识源交叉核对:一方标记缺阵、另一方仍给出完整预测时,按"出战成疑"处理。这是周中状态,周五官方报告公布后还会变化;重新运行数据管线即可更新。',
       q: '出战成疑', d: '大概率缺阵', o: '缺阵', pPlay: '出场概率 {0}%',
       close: '关闭', projected: '预测得分', dist: '得分分布', distS: '{0} 次模拟中的 {1} 次抽样', dnp: '不出场 {0}%',
       p10: '下限 10%', p25: '25%', p50: '中位数', p75: '75%', p90: '上限 90%',
@@ -90,9 +90,9 @@
       optimal: '最优首发', bench: '替补', totalP: '首发总分', expTot: '期望', empty: '空缺', clear: '清空阵容',
       h2h: '二选一', h2hS: '基于同一批模拟,不出场记 0 分', pick: '选择球员…', beats: '得分更高的概率', vs: '对',
       modelT: '模型与 <mark>回测</mark>',
-      modelP: 'Hashmark 是一个结构化的七层模型。所有准确率数字都是滚动回测:预测任何一周时,只使用该周开球前已经发生的比赛。超参数只在 {0} 赛季上调过,{1} 赛季是没碰过的测试集。',
-      layersT: '七层结构', accT: '准确率(滚动回测)', accS: '样本:预测 ≥ 5 分且实际出场的球员,第 2 周起',
-      aPos: '位置', aN: '样本', aModel: 'Hashmark', aEwm: '近期加权均值', aSeason: '赛季均值', aLast4: '近 4 场', aGain: '较最佳基线', aR: '相关 r', aBias: '偏差',
+      modelP: 'Hashmark 先用一个结构化的七层模型独立给出预测,再与行业共识对标融合。所有准确率数字都是滚动回测:预测任何一周时,只使用该周开球前已经发生的比赛。超参数只在 {0} 赛季上调过,{1} 赛季是没碰过的测试集。',
+      layersT: '模型结构', accT: '独立模型 vs 朴素基线(滚动回测)', accS: '样本:预测 ≥ 5 分且实际出场的球员,第 2 周起',
+      aPos: '位置', aN: '样本', aModel: '独立模型', aEwm: '近期加权均值', aSeason: '赛季均值', aLast4: '近 4 场', aGain: '较最佳基线', aR: '相关 r', aBias: '偏差',
       mae: '平均绝对误差', weeklyT: '{0} 赛季逐周误差', weeklyS: '平均绝对误差(PPR),越低越好', naive: '朴素基线',
       calT: '分布校准', calS: '实际得分落在模拟分布各十分位的比例;完美校准时每根柱子都是 10%',
       cov: '80% 区间覆盖率', below: '低于下限', above: '高于上限', target: '目标',
@@ -130,7 +130,7 @@
       envTip: 'How many points this projection would change if market, opposing defense, matchup tilt and weather were all neutral.',
       vsTip: '{0} defense vs {1}: opposing players finish {2} pts/game against their own recent norm (n={3}), {4} most generous in the league.',
       stale: 'Injury report', staleB: 'The latest published injury report is week {0}. Week {1} designations post Wednesday to Friday; statuses marked "?" are carried over and their play probability is discounted from history. Re-run the pipeline to refresh.',
-      espnB: 'Injury statuses come from the ESPN injury list (updated {0} UTC). These are midweek designations and will move when the official Friday report posts; re-run the pipeline to refresh.',
+      espnB: 'Injury statuses come from the ESPN injury list (updated {0} UTC), cross-checked against the consensus feed: when one lists a player out and the other still projects a full game, he is treated as questionable. These are midweek designations and will move when the official Friday report posts; re-run the pipeline to refresh.',
       q: 'Questionable', d: 'Doubtful', o: 'Out', pPlay: 'plays {0}%',
       close: 'Close', projected: 'Projected', dist: 'Score distribution', distS: '{1} draws from {0} simulations', dnp: 'inactive {0}%',
       p10: 'Floor 10%', p25: '25%', p50: 'Median', p75: '75%', p90: 'Ceiling 90%',
@@ -184,9 +184,9 @@
       optimal: 'Optimal starters', bench: 'Bench', totalP: 'Starter total', expTot: 'expected', empty: 'empty', clear: 'Clear roster',
       h2h: 'Start / sit', h2hS: 'same simulations for both; inactive scores 0', pick: 'Pick a player…', beats: 'chance to outscore', vs: 'vs',
       modelT: 'Model & <mark>backtest</mark>',
-      modelP: 'Hashmark is a structural seven-layer model. Every accuracy number is walk-forward: a week is projected using only games that kicked off before it. Hyper-parameters were tuned on {0} only; {1} is an untouched test season.',
-      layersT: 'Seven layers', accT: 'Accuracy (walk-forward)', accS: 'players projected ≥ 5 who played, week 2 onward',
-      aPos: 'Pos', aN: 'n', aModel: 'Hashmark', aEwm: 'Recent weighted avg', aSeason: 'Season avg', aLast4: 'Last 4', aGain: 'vs best baseline', aR: 'Corr r', aBias: 'Bias',
+      modelP: 'Hashmark first projects independently with a structural seven-layer model, then benchmarks and blends it with the industry consensus. Every accuracy number is walk-forward: a week is projected using only games that kicked off before it. Hyper-parameters were tuned on {0} only; {1} is an untouched test season.',
+      layersT: 'How the model is built', accT: 'Independent model vs naive baselines (walk-forward)', accS: 'players projected ≥ 5 who played, week 2 onward',
+      aPos: 'Pos', aN: 'n', aModel: 'Model', aEwm: 'Recent weighted avg', aSeason: 'Season avg', aLast4: 'Last 4', aGain: 'vs best baseline', aR: 'Corr r', aBias: 'Bias',
       mae: 'mean absolute error', weeklyT: '{0} week by week', weeklyS: 'mean absolute error (PPR), lower is better', naive: 'Naive baseline',
       calT: 'Distribution calibration', calS: 'share of actual scores landing in each decile of the simulated distribution; perfect is 10% per bar',
       cov: '80% interval coverage', below: 'below floor', above: 'above ceiling', target: 'target',
@@ -454,7 +454,7 @@
     const q = S.q.trim().toLowerCase();
     let rows = H.players.filter((p) => (S.pos === 'ALL' ? p.pos !== 'K' && p.pos !== 'DST' : S.pos === 'FLEX' ? ['RB', 'WR', 'TE'].includes(p.pos) : p.pos === S.pos)
       && (!S.game || p.game === S.game) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q || p.opp.toLowerCase() === q));
-    const key = { proj: (p) => proj(p), floor: (p) => quant(p, 'q10') ?? 0, ceil: (p) => quant(p, 'q90') ?? 0, env: (p) => envOf(p) ?? -99, val: (p) => (p.avg ? proj(p) - p.avg[S.fmt] : -99) }[S.sort];
+    const key = { proj: (p) => proj(p), floor: (p) => quant(p, 'q10') ?? 0, ceil: (p) => quant(p, 'q90') ?? 0, env: (p) => envOf(p) ?? -99, edge: (p) => rawGap(p) ?? -99, edgeDn: (p) => -(rawGap(p) ?? 99), val: (p) => (p.avg ? proj(p) - p.avg[S.fmt] : -99) }[S.sort];
     return rows.map((p) => [key(p), p]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
   function zoneField(D, p) {
@@ -484,13 +484,13 @@
     const m = H.meta, hd = m.headline, rows = boardRows(), shown = rows.slice(0, S.limit);
     const max = Math.max(20, Math.ceil(Math.max(...shown.map((p) => quant(p, 'q90') || 0), 10) / 10) * 10);
     const posBtns = ['ALL', 'QB', 'RB', 'WR', 'TE', 'FLEX', 'K', 'DST'].map((k) => `<button type="button" data-pos="${k}" aria-pressed="${S.pos === k}">${k === 'ALL' ? t('all') : k}</button>`).join('');
-    const sorts = [['proj', 'sProj'], ['floor', 'sFloor'], ['ceil', 'sCeil'], ['env', 'sEnv'], ['val', 'sVal']].map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${t(l)}</option>`).join('');
+    const sorts = [['proj', 'sProj'], ['floor', 'sFloor'], ['ceil', 'sCeil'], ['edge', 'sEdge'], ['edgeDn', 'sEdgeDn'], ['env', 'sEnv'], ['val', 'sVal']].map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${t(l)}</option>`).join('');
     const stars = H.players.filter((p) => p.pos !== 'K' && p.pos !== 'DST').sort((a, b) => proj(b) - proj(a)).slice(0, 3);
     const spot = `<div class="spot">${stars.map((p, i) => `<button type="button" class="star" data-pid="${p.id}" style="--a:${tc(p.team)[0]};--b:${tc(p.team)[1]}">
         <span class="no">${i + 1}</span>${avatar(p, 76)}<span class="nm">${esc(p.name)}</span>
         <span class="mt">${posChip(p.pos)} ${p.team} ${p.home ? 'vs' : '@'} ${p.opp}</span>
         <span class="pt">${f1(proj(p))}</span><span class="rg">${f1(quant(p, 'q10'))} – ${f1(quant(p, 'q90'))}</span></button>`).join('')}</div>`;
-    const stats = `<div class="pstats"><span data-tip="${hd.seasons.join(' · ')} · n=${hd.n.toLocaleString()} · PPR"><b>${hd.mae.toFixed(2)}</b>${t('kMae')} · ${t('kNaive', hd.naive_mae.toFixed(2))}</span><span><b>${H.players.length}</b>${t('kPlayers')}</span><span><b>${m.sims.toLocaleString()}</b>${t('kSims')}</span><span><b>${t('wkN', m.data_through_week)}</b>${t('kData')}</span></div>`;
+    const stats = `<div class="pstats">${B ? `<span data-tip="n=${B.all.n.toLocaleString()} · PPR · ${t('bRaw')} ${B.all.raw.mae.toFixed(2)} · ${t('bNaive')} ${B.all.naive.mae.toFixed(2)}"><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span><span><b>${B.weeks_won.final_beats_cons}/${B.weeks_won.n}</b>${t('kWeeks', B.weeks_won.n)}</span>` : `<span data-tip="${hd.seasons.join(' · ')} · n=${hd.n.toLocaleString()} · PPR"><b>${hd.mae.toFixed(2)}</b>${t('kMae')} · ${t('kNaive', hd.naive_mae.toFixed(2))}</span>`}<span><b>${H.players.length}</b>${t('kPlayers')}</span><span><b>${m.sims.toLocaleString()}</b>${t('kSims')}</span><span><b>${t('wkN', m.data_through_week)}</b>${t('kData')}</span></div>`;
     const body = shown.map((p, i) => {
       const e = envOf(p), dv = dvp(p), pr = proj(p);
       const vs = dv ? `<span data-tip="${esc(t('vsTip', p.opp, p.pos, sg(dv.over), dv.n, ord(dv.rank)))}">${dv.rank}<span class="dim">/32</span></span>` : '<span class="dim">–</span>';
@@ -498,6 +498,7 @@
         <td class="rk">${i + 1}</td>
         <td class="who">${who(p, `${p.team} ${p.home ? 'vs' : '@'} ${p.opp}`)}</td>
         <td class="proj n"><b>${f1(pr)}</b></td>
+        <td class="n ec">${edgeChip(p)}</td>
         <td class="rcell">${ruler(p, max)}<div class="rnum"><span>${f1(quant(p, 'q10'))}</span><span>${f1(quant(p, 'q90'))}</span></div></td>
         <td class="n hide-s ${e > 0.25 ? 'up' : e < -0.25 ? 'dn' : 'dim'}" data-tip="${esc(t('envTip'))}">${e == null ? '–' : sg(e)}</td>
         <td class="n hide-s">${vs}</td>
@@ -506,6 +507,7 @@
     app.innerHTML = `
       ${pageHero(t('boardT', m.week), t('boardP', m.sims.toLocaleString()) + stats, spot)}
       ${m.injury_stale ? `<div class="banner"><b>${t('stale')}</b><span>${t('staleB', m.injury_report_week, m.week)}</span></div>` : m.injury_source === 'espn' ? `<div class="banner"><b>${t('stale')}</b><span>${t('espnB', (m.injury_as_of || '').replace('T', ' ').replace('Z', ''))}</span></div>` : ''}
+      ${B && !S.q && !S.game ? `<section class="card"><h3>${t('callsT')}<small>${t('callsS')}</small></h3>${callsBlock(H.players.filter((p) => S.pos === 'ALL' || S.pos === 'FLEX' ? ['QB', 'RB', 'WR', 'TE'].includes(p.pos) : p.pos === S.pos))}</section>` : ''}
       <div class="slate" id="slate" data-keep="slate">${H.games.map((g) => gameTile(g, S.game === g.id)).join('')}</div>
       <section class="card">
         <div class="bar">
@@ -514,12 +516,303 @@
           <label class="field"><span>${t('sortBy')}</span><select id="sortSel">${sorts}</select></label>
         </div>
         <div class="tablebox" data-keep="board"><table class="grid roomy"><thead><tr>
-          <th>#</th><th>${t('player')}</th><th class="n">${t('proj')} · ${FMT[S.fmt]}</th><th>${t('range')}${rulerAxis(max)}</th>
+          <th>#</th><th>${t('player')}</th><th class="n">${t('proj')} · ${FMT[S.fmt]}</th><th class="n" data-tip="${esc(t('callsS'))}">${t('edgeH')}</th><th>${t('range')}${rulerAxis(max)}</th>
           <th class="n hide-s">${t('env')}</th><th class="n hide-s">${t('vsPos')}</th><th class="hide-s">${t('line')}</th></tr></thead>
-          <tbody>${body || `<tr class="static"><td colspan="7" style="padding:30px;text-align:center" class="dim">${t('none')}</td></tr>`}</tbody></table></div>
+          <tbody>${body || `<tr class="static"><td colspan="8" style="padding:30px;text-align:center" class="dim">${t('none')}</td></tr>`}</tbody></table></div>
         ${rows.length > shown.length ? `<div class="pad" style="text-align:center"><button type="button" class="btn alt" id="moreBtn">${t('more', Math.min(60, rows.length - shown.length))}</button></div>` : ''}
         <div class="legend"><span><i class="lg-band"></i>${t('lgBand')}</span><span><i class="lg-core"></i>${t('lgCore')}</span><span><i class="lg-med"></i>${t('lgMed')}</span><span><i class="lg-mean"></i>${t('lgMean')}</span></div>
       </section>`;
+  }
+
+  /* ================================================================== independence layer
+     Everything below compares Hashmark with the outside consensus and turns the export into a written report. */
+  Object.assign(L.zh, {
+    l8: '对标与融合', l8p: '每周把独立模型和行业共识(Rotowire,经 Sleeper 发布)放在同一批球员上对比。最终数字 = 共识 + {0} ×(独立模型 − 共识),分歧最多计 ±{1} 分;权重只用更早的周学出来。',
+    sEdge: 'Hashmark 看高', sEdgeDn: 'Hashmark 看低', edgeH: '对共识', edgeTip: '独立模型 {0} · 行业共识 {1} · 最终 {2}\n独立模型减共识 = {3}',
+    kFinal: '最终误差 · 行业共识 {0}', kWeeks: '周战胜共识(共 {0} 周)',
+    callsT: '本周独立判断', callsS: '独立模型与行业共识分歧最大的球员。历史上同等分歧时实际结果偏向哪边,见"模型与回测"',
+    callUp: 'Hashmark 看高', callDn: 'Hashmark 看低', callRow: '独立 {0} · 共识 {1}', noCons: '共识没有给出预测',
+    drv_market: '盘口环境', drv_defense: '对手防守', drv_tilt: '对位', drv_weather: '天气', drv_absences: '队友缺阵', drv_role: '近期角色', drvLead: '主因:{0}',
+    fCons: '共识校准',
+    vT: '结论', vTier1: '必上', vTier2: '稳定首发', vTier3: '可首发', vTier4: '看对位', vTier5: '板凳', vRank: '{0} 第 {1} 名 / {2}',
+    finT: '位置排名概率', finS: '{0} 次模拟里,他在同位置的名次', finTop: '前 {0}', finMed: '名次中位数 {0}',
+    thrT: '达到某分数的概率', thrBust: '低于 {0} 分', thrS: '来自模拟分布,包含不上场的情况',
+    cmpT: '三方对照', cmpS: '独立模型 · 行业共识 · 最终', cRaw: '独立模型', cCons: '行业共识', cFin: '最终', cGap: '分歧',
+    cPts: 'Fantasy 分', cTg: '目标', cRec: '接球', cRcy: '接球码', cRctd: '接球达阵', cRa: '冲球次数', cRy: '冲球码', cRtd: '冲球达阵', cPa: '传球次数', cPy: '传球码', cPtd: '传球达阵', cInt2: '被抄截',
+    cFrom: '分歧来自:{0}', cPartRec: '接球数 {0}', cPartRcy: '接球码数 {0}', cPartRctd: '接球达阵 {0}', cPartRy: '冲球码数 {0}', cPartRtd: '冲球达阵 {0}', cPartPy: '传球码数 {0}', cPartPtd: '传球达阵 {0}', cPartInt: '抄截 {0}',
+    cAudit: '历史核对:独立模型比共识{0} {1}{2} 分的情况出现过 {3} 次,实际得分平均比共识 {4} 分,超过共识的比例 {5}(无分歧时的基准 {6})。',
+    cAuditHi: '高', cAuditLo: '低', cAuditFlat: '两边基本一致(差距不到 1 分)。这种情况历史上出现 {0} 次,实际平均比共识 {1} 分。',
+    cOut: '共识把他记为 0 分(通常意味着被判定不上场)。最终数字因此被压到 {0}。',
+    scT: '球探报告', scS: '逐条由数据生成,每条都带数字',
+    sRoleUp: '角色在上升:目标份额近期 {0},赛季长期 {1}(本周估计 {2})。', sRoleDn: '角色在下滑:目标份额近期 {0},长期 {1}(本周估计 {2})。', sRoleFlat: '角色稳定:目标份额近期 {0} / 长期 {1},本周估计 {2}。',
+    sCarUp: '冲球份额上升:近期 {0},长期 {1}(本周 {2})。', sCarDn: '冲球份额下降:近期 {0},长期 {1}(本周 {2})。', sCarFlat: '冲球份额稳定在 {0} 左右(本周 {1})。',
+    sVac: '队友缺阵把他的{0}份额从 {1} 抬到 {2}。', sVacDn: '队友回归 / 角色调整使{0}份额从 {1} 降到 {2}。', sT: '目标', sC: '冲球',
+    sSnapUp: '上场比例近期 {0},高于长期的 {1}。', sSnapDn: '上场比例近期只有 {0},低于长期的 {1} —— 机会在减少。', sSnap: '上场比例稳定在 {0}。',
+    sRz: '红区每场 {0} 次机会(端区目标 {1}、门线冲球 {2})—— {3}。', sRzHi: '达阵来源充足', sRzMid: '达阵机会中等', sRzLo: '达阵主要靠长码,波动更大',
+    sDepth: '{0} 的目标集中在{1}({2}),{3} 在这一区相对预期 {4}。', sSide: '他最常出现在{0}({1}),{2} 这一侧 {3}。',
+    sFunnel: '{0} 把 {1} 的目标比例放到联盟平均的 {2};同位置失分第 {3} 多(每场比预期 {4} 分)。',
+    sPassD: '{0} 传球防守:每次目标码数相对预期 {1}(联盟第 {2}),{3}。', sRunD: '{0} 冲球防守:每次冲球码数相对预期 {1}(联盟第 {2}),阻截率 {3}。',
+    sSoft: '偏软', sTough: '偏硬', sAvg: '中等',
+    sQbP: '{0} 压迫率 {1}(第 {2}),闪击率 {3}(第 {4});擒杀率相对预期 {5}。', sQbBlitz: '面对闪击时他的每次传球 EPA 比平时 {0}。',
+    sScript: '盘口给 {0} {1} 分(联盟平均约 {2}),{3};预计传球比例 {4}、进攻 {5} 档。', sFav: '让 {0} 分的热门,领先时冲球会增加', sDog: '受让 {0} 分,落后时传球会增加', sEven: '接近五五开',
+    sWx: '天气:{0}°F、风 {1} mph{2} —— 每次目标码数 {3}。', sIndoor: '室内比赛,天气不构成影响。',
+    sSkill: '个人效率:{0}相对预期 {1}(已按样本量收缩)。', sSkT: '每次目标码数', sSkC: '每次冲球码数',
+    sVolHi: '波动大:10–90% 区间宽 {0} 分,是预测值的 {1} 倍 —— 适合搏上限。', sVolLo: '波动小:10–90% 区间宽 {0} 分,是预测值的 {1} 倍 —— 适合保下限。', sVolMid: '波动中等:10–90% 区间 {0}–{1}。',
+    sInj: '伤病:{0}{1},出场概率 {2}。预测已按这个概率折算。', sForm: '近 {0} 场平均 {1},赛季平均 {2}。', sFormHot: '近期明显高于赛季水平', sFormCold: '近期明显低于赛季水平', sFormEven: '与赛季水平一致',
+    sEdgeUp: '独立模型比行业共识高 {0} 分。{1}', sEdgeDn: '独立模型比行业共识低 {0} 分。{1}', sEdgeEq: '独立模型与行业共识基本一致({0})。',
+    sQbRun: '冲球贡献:预计 {0} 码、{1} 次达阵,占他预测分的 {2}。', sAdot: '平均目标深度 {0} 码 —— {1}。', sAdotDeep: '深传型,上限高但接球率低', sAdotShort: '短传型,接球数稳定', sAdotMid: '中距离为主',
+    uvuT: '{0} 进攻 vs {1} 防守', uvuS: '两边同一项指标对在一起。条越往右,进攻方优势越大', uOff: '进攻', uDef: '防守', uRank: '第 {0}',
+    u_ypt: '每次目标码数', u_epa_pass: '传球 EPA', u_ypc: '每次冲球码数', u_epa_rush: '冲球 EPA', u_press: '压迫率', u_sack: '擒杀率', u_int: '抄截率', u_rz: '红区达阵率', u_stuff: '冲球被阻截率', u_pts: '场均得分',
+    idT: '进攻习惯', id_plays: '每场档数', id_proe: '超预期传球率', id_pa: '假跑真传', id_motion: '开球前移动', id_shotgun: '散弹枪', id_nohuddle: '不聚商', id_screen: '掩护短传', id_qbrun: '四分卫冲球',
+    idD: '防守习惯', id_blitz: '闪击率', id_pressure: '压迫率', id_box8: '8 人堆箱', id_boxl: '轻箱', id_deep: '被深传比例', id_dadot: '被传平均深度',
+    muCalls: '这场比赛的分歧球员',
+    bT: '对标行业共识', bS: '同一批球员、同一周,谁更准。范围 {0} 第 {1} 周 – {2} 第 {3} 周,共 {4} 个球员周',
+    bFinal: 'Hashmark 最终', bCons: '行业共识', bRaw: '独立模型', bNaive: '朴素基线', bVs: '最终 vs 共识', bRmse: 'RMSE 最终 / 共识', bR: '相关 最终 / 共识',
+    bWkT: '逐周:共识误差 − Hashmark 误差', bWkS: '柱子向上 = 这一周 Hashmark 更准。{0} 周里赢了 {1} 周', bWkTip: '{0} 第 {1} 周 · n={2}\nHashmark {3}\n共识 {4}',
+    eT: '分歧核对', eS: '独立模型和共识不一致时,真实结果偏向谁', eGap: '独立 − 共识', eAvg: '平均分歧', eAct: '实际 − 共识', eBeat: '实际超过共识', eCloser: '独立模型更接近',
+    eNote: '读法:如果独立模型没有信息,"实际 − 共识"应该在每一行都接近 0。它随分歧同向变化(斜率 {0}),说明独立模型掌握了共识没有的信息 —— 这就是融合的依据,也是本站与其他网站的区别所在。',
+    kdT: '踢球手与防守组', kdS: '这两项独立模型直接胜过共识,不做融合',
+    rcT: '分歧记录', rcS: '{0} 赛季所有分歧 ≥ 3 分的判断,逐条对答案', rcWho: '谁更接近', rcH: 'Hashmark', rcC: '共识', rcSum: '{0} 条 · 独立模型更接近 {1} 条 · 独立模型平均误差 {2} · 共识 {3} · 最终 {4}',
+    hon5: '<b>关于"精确"。</b>单周 fantasy 得分里大部分是无法预测的波动:一次达阵就是 6 分。行业共识在这批球员上的平均误差是 {0},Hashmark 最终是 {1},独立模型单独是 {2}。差距不大,但它是真实的、在样本外、{3} 周里赢了 {4} 周。任何声称误差远低于这个量级的网站,都没有把自己的数字放出来对答案。',
+    hon6: '<b>关于公平。</b>共识的存档值是开球前最后一次更新,已经知道当天的不出场名单;Hashmark 的历史预测只用到周五的伤病报告。把不上场的球员剔除后比较,这一点对共识略有利,我们没有为此调整。',
+  });
+  Object.assign(L.en, {
+    l8: 'Benchmark and blend', l8p: 'Each week the independent model is scored against the industry consensus (Rotowire, as served by Sleeper) on identical players. Final = consensus + {0} × (model − consensus), with the gap capped at ±{1}; the weight is learned from earlier weeks only.',
+    sEdge: 'Hashmark higher', sEdgeDn: 'Hashmark lower', edgeH: 'Vs consensus', edgeTip: 'Independent model {0} · consensus {1} · final {2}\nModel minus consensus = {3}',
+    kFinal: 'Final error · consensus {0}', kWeeks: 'weeks ahead of consensus (of {0})',
+    callsT: 'Independent calls this week', callsS: 'Largest gaps between the independent model and the consensus. What happened historically at gaps like these is on the Model page',
+    callUp: 'Hashmark higher', callDn: 'Hashmark lower', callRow: 'model {0} · consensus {1}', noCons: 'No consensus projection',
+    drv_market: 'market', drv_defense: 'opposing defense', drv_tilt: 'matchup', drv_weather: 'weather', drv_absences: 'absences', drv_role: 'recent role', drvLead: 'Driver: {0}',
+    fCons: 'Consensus pull',
+    vT: 'Verdict', vTier1: 'Must start', vTier2: 'Solid starter', vTier3: 'Startable', vTier4: 'Matchup play', vTier5: 'Bench', vRank: '{0}{1} of {2}',
+    finT: 'Positional finish odds', finS: 'Where he ranks at his position across {0} simulations', finTop: 'Top {0}', finMed: 'Median rank {0}',
+    thrT: 'Chance of reaching a score', thrBust: 'Under {0}', thrS: 'From the simulated distribution, including not playing',
+    cmpT: 'Three-way comparison', cmpS: 'Independent model · consensus · final', cRaw: 'Model', cCons: 'Consensus', cFin: 'Final', cGap: 'Gap',
+    cPts: 'Fantasy points', cTg: 'Targets', cRec: 'Receptions', cRcy: 'Rec yards', cRctd: 'Rec TD', cRa: 'Carries', cRy: 'Rush yards', cRtd: 'Rush TD', cPa: 'Pass att', cPy: 'Pass yards', cPtd: 'Pass TD', cInt2: 'INT',
+    cFrom: 'The gap comes from: {0}', cPartRec: 'receptions {0}', cPartRcy: 'receiving yards {0}', cPartRctd: 'receiving TDs {0}', cPartRy: 'rushing yards {0}', cPartRtd: 'rushing TDs {0}', cPartPy: 'passing yards {0}', cPartPtd: 'passing TDs {0}', cPartInt: 'interceptions {0}',
+    cAudit: 'Audit: the model was {1}{2} points {0} than consensus {3} times before. Actual scores averaged {4} vs consensus and beat it {5} of the time (baseline with no gap: {6}).',
+    cAuditHi: 'higher', cAuditLo: 'lower', cAuditFlat: 'Both sides agree (gap under 1 point). That happened {0} times; actual scores averaged {1} vs consensus.',
+    cOut: 'Consensus has him at zero, which usually means he is not expected to play. The final number is pulled down to {0}.',
+    scT: 'Scouting report', scS: 'Generated line by line from the data; every line carries its number',
+    sRoleUp: 'Role is growing: target share {0} recently vs {1} long-run (this week {2}).', sRoleDn: 'Role is shrinking: target share {0} recently vs {1} long-run (this week {2}).', sRoleFlat: 'Stable role: target share {0} recent / {1} long-run, {2} this week.',
+    sCarUp: 'Carry share rising: {0} recently vs {1} long-run ({2} this week).', sCarDn: 'Carry share falling: {0} recently vs {1} long-run ({2} this week).', sCarFlat: 'Carry share steady near {0} ({1} this week).',
+    sVac: 'Absences lift his {0} share from {1} to {2}.', sVacDn: 'Returning teammates / role change cut his {0} share from {1} to {2}.', sT: 'target', sC: 'carry',
+    sSnapUp: 'Snap rate {0} recently, above his long-run {1}.', sSnapDn: 'Snap rate only {0} recently, below his long-run {1}: fewer chances.', sSnap: 'Snap rate steady at {0}.',
+    sRz: '{0} red-zone chances a game (end-zone targets {1}, goal-line carries {2}): {3}.', sRzHi: 'plenty of touchdown equity', sRzMid: 'average touchdown equity', sRzLo: 'touchdowns have to come from distance, so more variance',
+    sDepth: '{0} gets most of his targets {1} ({2}); {3} allows {4} vs expectation there.', sSide: 'He lines up most on the {0} ({1}); {2} is {3} on that side.',
+    sFunnel: '{0} sends {2} of league-average target share to {1}; {3} most points allowed to the position ({4} per game vs expectation).',
+    sPassD: '{0} pass defense: yards per target {1} vs expectation (rank {2}), {3}.', sRunD: '{0} run defense: yards per carry {1} vs expectation (rank {2}), stuff rate {3}.',
+    sSoft: 'soft', sTough: 'tough', sAvg: 'average',
+    sQbP: '{0} pressure rate {1} (rank {2}), blitz rate {3} (rank {4}); sack rate {5} vs expectation.', sQbBlitz: 'Against the blitz his EPA per dropback moves {0}.',
+    sScript: 'The market gives {0} {1} points (league average about {2}); {3}. Expected pass rate {4} on {5} plays.', sFav: 'favoured by {0}, so more runs when ahead', sDog: 'getting {0}, so more passing when behind', sEven: 'close to a pick',
+    sWx: 'Weather: {0}°F, wind {1} mph{2}: yards per target {3}.', sIndoor: 'Indoors; weather is not a factor.',
+    sSkill: 'Personal efficiency: {0} {1} vs expectation (shrunk for sample size).', sSkT: 'yards per target', sSkC: 'yards per carry',
+    sVolHi: 'Volatile: the 10–90% band is {0} points wide, {1}× the projection. A ceiling play.', sVolLo: 'Steady: the 10–90% band is {0} points wide, {1}× the projection. A floor play.', sVolMid: 'Average volatility: 10–90% band {0}–{1}.',
+    sInj: 'Injury: {0}{1}, {2} to play. The projection is already weighted by that chance.', sForm: 'Last {0} games averaged {1}; season average {2}.', sFormHot: 'running well above his season level', sFormCold: 'running well below his season level', sFormEven: 'in line with his season level',
+    sEdgeUp: 'The independent model is {0} above consensus. {1}', sEdgeDn: 'The independent model is {0} below consensus. {1}', sEdgeEq: 'The independent model and consensus agree ({0}).',
+    sQbRun: 'Rushing: {0} yards and {1} TD expected, {2} of his projection.', sAdot: 'Average target depth {0} yards: {1}.', sAdotDeep: 'a downfield role, high ceiling and low catch rate', sAdotShort: 'a short-area role, steady catches', sAdotMid: 'mostly intermediate',
+    uvuT: '{0} offense vs {1} defense', uvuS: 'The same metric from both sides. The further right the bar, the bigger the edge for the offense', uOff: 'Offense', uDef: 'Defense', uRank: '#{0}',
+    u_ypt: 'Yards per target', u_epa_pass: 'Pass EPA', u_ypc: 'Yards per carry', u_epa_rush: 'Rush EPA', u_press: 'Pressure rate', u_sack: 'Sack rate', u_int: 'INT rate', u_rz: 'Red-zone TD rate', u_stuff: 'Run stuff rate', u_pts: 'Points per game',
+    idT: 'Offensive habits', id_plays: 'Plays / game', id_proe: 'Pass rate over expected', id_pa: 'Play action', id_motion: 'Pre-snap motion', id_shotgun: 'Shotgun', id_nohuddle: 'No huddle', id_screen: 'Screens', id_qbrun: 'QB runs',
+    idD: 'Defensive habits', id_blitz: 'Blitz rate', id_pressure: 'Pressure rate', id_box8: '8-man boxes', id_boxl: 'Light boxes', id_deep: 'Deep targets faced', id_dadot: 'Target depth faced',
+    muCalls: 'Disagreements in this game',
+    bT: 'Benchmarked against the consensus', bS: 'Same players, same weeks. {0} week {1} to {2} week {3}, {4} player-weeks',
+    bFinal: 'Hashmark final', bCons: 'Consensus', bRaw: 'Independent model', bNaive: 'Naive baseline', bVs: 'Final vs consensus', bRmse: 'RMSE final / cons', bR: 'r final / cons',
+    bWkT: 'By week: consensus error − Hashmark error', bWkS: 'A bar above the line is a week Hashmark was closer. Ahead in {1} of {0} weeks', bWkTip: '{0} week {1} · n={2}\nHashmark {3}\nConsensus {4}',
+    eT: 'Disagreement audit', eS: 'When the independent model and the consensus differ, where does the real score land', eGap: 'Model − consensus', eAvg: 'Mean gap', eAct: 'Actual − consensus', eBeat: 'Actual beat consensus', eCloser: 'Model closer',
+    eNote: 'How to read it: if the independent model carried no information, "actual − consensus" would sit near zero in every row. It moves with the gap (slope {0}), so the model knows something the consensus does not. That is the basis for the blend, and it is what separates this site from the others.',
+    kdT: 'Kickers and defenses', kdS: 'The independent model beats the consensus outright here, so nothing is blended',
+    rcT: 'Receipts', rcS: 'Every {0} call where the gap was 3+ points, scored against the result', rcWho: 'Closer', rcH: 'Hashmark', rcC: 'Consensus', rcSum: '{0} calls · model closer on {1} · model error {2} · consensus {3} · final {4}',
+    hon5: '<b>On precision.</b> Most of a single week\'s fantasy score is noise: one touchdown is six points. On these player-weeks the consensus misses by {0} on average, Hashmark final by {1}, the independent model alone by {2}. The margin is small, but it is real, out of sample, and it held in {4} of {3} weeks. A site that claims far less error than this has not published its numbers next to the results.',
+    hon6: '<b>On fairness.</b> The archived consensus is its last update before kickoff, so it already knew that day\'s inactive list; Hashmark\'s historical projections only saw the Friday injury report. Comparing only players who played tilts things slightly toward the consensus, and we did not adjust for it.',
+  });
+  const B = H.bench || null;
+  const rawGap = (p) => (p.cons && p.raw ? p.raw[S.fmt] - p.cons[S.fmt] : null);
+  const edgeBin = (d) => (B && B.edge ? B.edge.find((b) => d >= b.lo && d < b.hi) : null);
+  const flatBin = () => (B && B.edge ? B.edge.find((b) => b.lo === -1) : null);
+  function edgeChip(p) {
+    const d = rawGap(p);
+    if (d == null) return '<span class="dim">–</span>';
+    const cls = d >= 1 ? 'up' : d <= -1 ? 'dn' : 'flat';
+    return `<span class="edge ${cls}" data-tip="${esc(t('edgeTip', f1(p.raw[S.fmt]), f1(p.cons[S.fmt]), f1(p.proj[S.fmt]), sg(d)))}">${sg(d)}</span>`;
+  }
+  function driver(p, d) {
+    if (!p.why) return '';
+    const s = Math.sign(d), items = ['market', 'defense', 'tilt', 'weather', 'absences'].map((k) => [k, p.why[k] * s]);
+    if (p.use && p.pos !== 'QB') { const k = p.pos === 'RB' ? 'csh' : 'tsh'; items.push(['role', (p.use[k + '_s'] - p.use[k + '_l']) * 40 * s]); }
+    items.sort((a, b) => b[1] - a[1]);
+    return items[0][1] > 0.3 ? t('drvLead', t('drv_' + items[0][0])) : '';
+  }
+  function callsBlock(pool, n = 4) {
+    const c = pool.filter((p) => rawGap(p) != null && Math.max(p.raw[S.fmt], p.cons[S.fmt]) >= 6 && p.cons[S.fmt] > 0.5 && p.p_play >= 0.8);
+    const up = c.slice().sort((a, b) => rawGap(b) - rawGap(a)).filter((p) => rawGap(p) >= 1).slice(0, n), dn = c.slice().sort((a, b) => rawGap(a) - rawGap(b)).filter((p) => rawGap(p) <= -1).slice(0, n);
+    if (!up.length && !dn.length) return '';
+    const row = (p) => `<button type="button" class="call" data-pid="${p.id}">${avatar(p, 44)}<span class="cn"><b>${esc(p.name)}</b><span class="dim">${p.pos} · ${p.team} ${p.home ? 'vs' : '@'} ${p.opp} · ${t('callRow', f1(p.raw[S.fmt]), f1(p.cons[S.fmt]))}</span><span class="dim">${driver(p, rawGap(p))}</span></span>${edgeChip(p)}<span class="cf">${f1(proj(p))}</span></button>`;
+    const col = (lab, cls, arr) => `<div class="callcol"><div class="callh ${cls}">${lab}</div>${arr.map(row).join('') || `<div class="pad dim">–</div>`}</div>`;
+    return `<div class="calls">${col('▲ ' + t('callUp'), 'up', up)}${col('▼ ' + t('callDn'), 'dn', dn)}</div>`;
+  }
+  /* ---- positional finish odds from index-aligned draws ---- */
+  const RANKS = new Map();
+  function finishOdds(p) {
+    const key = S.fmt + '|' + JSON.stringify(S.wx) + '|' + p.pos;
+    if (!RANKS.has(key)) {
+      if (RANKS.size > 12) RANKS.clear();
+      const ps = H.players.filter((x) => x.pos === p.pos), D = ps.map((x) => draws(x)), n = D[0] ? D[0].length : 0, R = ps.map(() => new Array(n));
+      for (let i = 0; i < n; i++) {
+        const o = ps.map((_, j) => j).sort((a, b) => (D[b][i] == null ? -1 : D[b][i]) - (D[a][i] == null ? -1 : D[a][i]));
+        o.forEach((j, r) => { R[j][i] = r + 1; });
+      }
+      RANKS.set(key, new Map(ps.map((x, j) => [x.id, R[j]])));
+    }
+    return RANKS.get(key).get(p.id) || [];
+  }
+  const TIERS = { QB: [3, 6, 12], RB: [6, 12, 24], WR: [6, 12, 24, 36], TE: [3, 6, 12], K: [3, 6, 12], DST: [3, 6, 12] };
+  const STARTERS = { QB: 12, RB: 24, WR: 30, TE: 12, K: 12, DST: 12 };
+  function verdict(p) {
+    const same = H.players.filter((x) => x.pos === p.pos).sort((a, b) => proj(b) - proj(a)), rk = same.findIndex((x) => x.id === p.id) + 1, n = STARTERS[p.pos];
+    const r = finishOdds(p), pStart = r.length ? r.filter((x) => x <= n).length / r.length : 0;
+    const tier = rk <= n / 4 ? 1 : rk <= n * 0.6 ? 2 : rk <= n ? 3 : rk <= n * 1.5 ? 4 : 5;
+    return { rk, n: same.length, tier, pStart, startN: n };
+  }
+  function oddsCard(p, dr) {
+    const r = finishOdds(p); if (!r.length) return '';
+    const med = qtile(r, 0.5), bars = TIERS[p.pos].map((k) => { const v = r.filter((x) => x <= k).length / r.length; return `<div class="ob"><span>${t('finTop', k)}</span><div class="obt"><i style="width:${(v * 100).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`; }).join('');
+    const pr = proj(p), step = p.pos === 'QB' ? [15, 20, 25, 30] : p.pos === 'K' || p.pos === 'DST' ? [5, 8, 12, 15] : [10, 15, 20, 25, 30], bustAt = p.pos === 'QB' ? 12 : p.pos === 'K' || p.pos === 'DST' ? 4 : 6;
+    const share = (f) => dr.filter(f).length / dr.length;
+    const thr = step.map((x) => { const v = share((d) => d != null && d >= x); return `<div class="ob"><span>≥ ${x}</span><div class="obt"><i style="width:${(v * 100).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`; }).join('');
+    const bust = share((d) => d == null || d < bustAt);
+    return `<div class="g2 tight"><section class="card"><h3>${t('finT')}<small>${t('finMed', Math.round(med))}</small></h3><div class="pad obs">${bars}<div class="note">${t('finS', r.length)}</div></div></section>
+      <section class="card"><h3>${t('thrT')}</h3><div class="pad obs">${thr}<div class="ob bad"><span>${t('thrBust', bustAt)}</span><div class="obt"><i style="width:${(bust * 100).toFixed(1)}%"></i></div><b>${pct(bust)}</b></div><div class="note">${t('thrS')}</div></div></section></div>`;
+  }
+  function compareCard(p) {
+    if (!p.cons || !p.raw || !p.raw.st) return '';
+    const a = p.raw.st, c = p.cons.st, w = W(), d = rawGap(p);
+    const rowsDef = p.pos === 'QB' ? [['cPa', 'pa', 1], ['cPy', 'py', 0], ['cPtd', 'ptd', 2], ['cInt2', 'int', 2], ['cRa', 'ra', 1], ['cRy', 'ry', 0], ['cRtd', 'rtd', 2]]
+      : p.pos === 'RB' ? [['cRa', 'ra', 1], ['cRy', 'ry', 0], ['cRtd', 'rtd', 2], ['cTg', 'tg', 1], ['cRec', 'rec', 1], ['cRcy', 'rcy', 0], ['cRctd', 'rctd', 2]]
+        : [['cTg', 'tg', 1], ['cRec', 'rec', 1], ['cRcy', 'rcy', 0], ['cRctd', 'rctd', 2], ['cRa', 'ra', 1], ['cRy', 'ry', 0]];
+    const fm = (v, dg) => (v == null ? '–' : v.toFixed(dg));
+    const out0 = p.cons[S.fmt] < 0.5;
+    const body = rowsDef.filter(([, k]) => (a[k] || 0) + (c[k] || 0) > 0.05).map(([lab, k, dg]) => { const g = (a[k] || 0) - (c[k] || 0), big = Math.abs(g) > (dg === 0 ? 5 : dg === 1 ? 0.7 : 0.08); return `<tr><td>${t(lab)}</td><td>${fm(a[k], dg)}</td><td>${fm(c[k], dg)}</td><td class="${big ? (g > 0 ? 'up' : 'dn') : 'dim'}">${g > 0 ? '+' : g < 0 ? '−' : ''}${Math.abs(g).toFixed(dg)}</td></tr>`; }).join('');
+    const parts = [['cPartRec', ((a.rec || 0) - (c.rec || 0)) * w], ['cPartRcy', ((a.rcy || 0) - (c.rcy || 0)) / 10], ['cPartRctd', ((a.rctd || 0) - (c.rctd || 0)) * 6], ['cPartRy', ((a.ry || 0) - (c.ry || 0)) / 10], ['cPartRtd', ((a.rtd || 0) - (c.rtd || 0)) * 6], ['cPartPy', ((a.py || 0) - (c.py || 0)) / 25], ['cPartPtd', ((a.ptd || 0) - (c.ptd || 0)) * 4], ['cPartInt', -((a.int || 0) - (c.int || 0)) * 2]]
+      .filter((x) => Math.abs(x[1]) >= 0.25).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3).map(([k, v]) => t(k, sg(v))).join(S.lang === 'zh' ? '、' : ', ');
+    let audit = '';
+    if (out0) audit = t('cOut', f1(p.proj[S.fmt]));
+    else { const b = edgeBin(p.raw.ppr - p.cons.ppr), fl = flatBin(); if (b && fl) audit = b.lo === -1 ? t('cAuditFlat', b.n.toLocaleString(), sg(b.act_minus_cons, 2)) : t('cAudit', t(b.lo > 0 ? 'cAuditHi' : 'cAuditLo'), (() => { const lo = Math.min(Math.abs(b.lo), Math.abs(b.hi)), hi = Math.max(Math.abs(b.lo), Math.abs(b.hi)); return hi > 50 ? `${lo}+` : `${lo}–${hi}`; })(), '', b.n.toLocaleString(), `<b>${sg(b.act_minus_cons, 2)}</b>`, `<b>${pct(b.beat_cons)}</b>`, pct(fl.beat_cons)); }
+    const mx = Math.max(p.raw[S.fmt], p.cons[S.fmt], p.proj[S.fmt], 1) * 1.12, x = (v) => (v / mx * 100).toFixed(1);
+    return `<section class="card"><h3>${t('cmpT')}<small>${t('cmpS')}</small></h3>
+      <div class="tri"><div class="trit"><i class="c" style="left:${x(p.cons[S.fmt])}%"></i><i class="r" style="left:${x(p.raw[S.fmt])}%"></i><i class="f" style="left:${x(p.proj[S.fmt])}%"></i><span class="span" style="left:${x(Math.min(p.raw[S.fmt], p.cons[S.fmt]))}%;width:${(Math.abs(p.raw[S.fmt] - p.cons[S.fmt]) / mx * 100).toFixed(1)}%"></span></div>
+        <div class="tril"><span><i class="r"></i>${t('cRaw')} <b>${f1(p.raw[S.fmt])}</b></span><span><i class="c"></i>${t('cCons')} <b>${f1(p.cons[S.fmt])}</b></span><span><i class="f"></i>${t('cFin')} <b>${f1(p.proj[S.fmt])}</b></span><span>${t('cGap')} ${edgeChip(p)}</span></div></div>
+      <table class="mini"><tr><th></th><th>${t('cRaw')}</th><th>${t('cCons')}</th><th>${t('cGap')}</th></tr>${body}</table>
+      <div class="pad note">${parts && !out0 ? t('cFrom', parts) + '<br>' : ''}${audit}</div></section>`;
+  }
+  function scout(p, g, dr) {
+    const out = [], add = (tone, txt) => out.push({ tone, txt }), u = p.use, Dt = H.teams[p.opp] || {}, D = Dt.def || {}, DR = Dt.def_rank || {}, sd = sideOf(p), zh = S.lang === 'zh';
+    const pp = (v) => pct(v, 1), softWord = (rank) => (rank <= 10 ? t('sSoft') : rank >= 23 ? t('sTough') : t('sAvg')), toneOf = (rank) => (rank <= 10 ? 'p' : rank >= 23 ? 'm' : 'n');
+    if (p.status) add('m', t('sInj', t({ Questionable: 'q', Doubtful: 'd', Out: 'o' }[p.status] || 'q'), p.injury ? ' · ' + esc(p.injury) : '', pct(p.p_play)));
+    if (u && p.pos !== 'QB') {
+      if (p.pos !== 'RB' || u.tsh > 0.05) { const dl = u.tsh_s - u.tsh_l; add(dl > 0.02 ? 'p' : dl < -0.02 ? 'm' : 'n', t(dl > 0.02 ? 'sRoleUp' : dl < -0.02 ? 'sRoleDn' : 'sRoleFlat', pp(u.tsh_s), pp(u.tsh_l), `<b>${pp(u.tsh)}</b>`)); }
+      if (p.pos === 'RB') { const dl = u.csh_s - u.csh_l; if (Math.abs(dl) > 0.04) add(dl > 0 ? 'p' : 'm', t(dl > 0 ? 'sCarUp' : 'sCarDn', pp(u.csh_s), pp(u.csh_l), `<b>${pp(u.csh)}</b>`)); else add('n', t('sCarFlat', pp(u.csh_l), `<b>${pp(u.csh)}</b>`)); }
+      const k = p.pos === 'RB' ? 'csh' : 'tsh', vac = u[k] - u[k + '_base'];
+      if (Math.abs(vac) >= 0.015) add(vac > 0 ? 'p' : 'm', t(vac > 0 ? 'sVac' : 'sVacDn', t(p.pos === 'RB' ? 'sC' : 'sT'), pp(u[k + '_base']), pp(u[k])));
+      if (u.snap_s != null && u.snap_l != null) { const ds = u.snap_s - u.snap_l; add(ds > 0.06 ? 'p' : ds < -0.06 ? 'm' : 'n', ds > 0.06 ? t('sSnapUp', pct(u.snap_s), pct(u.snap_l)) : ds < -0.06 ? t('sSnapDn', pct(u.snap_s), pct(u.snap_l)) : t('sSnap', pct(u.snap_s))); }
+      const rz = (u.rz_tg_pg || 0) + (u.rz_car_pg || 0), hiT = p.pos === 'RB' ? 3 : 1.2, loT = p.pos === 'RB' ? 1.2 : 0.5;
+      add(rz >= hiT ? 'p' : rz < loT ? 'm' : 'n', t('sRz', f1(rz), f2(u.ez_pg), f2(u.gl_pg), t(rz >= hiT ? 'sRzHi' : rz < loT ? 'sRzLo' : 'sRzMid')));
+      if (p.pos !== 'RB' && u.adot) add('n', t('sAdot', f1(u.adot), t(u.adot >= 12 ? 'sAdotDeep' : u.adot <= 6.5 ? 'sAdotShort' : 'sAdotMid')));
+      if (D.cell_bl != null && u.depth && u.tsh > 0.04) {
+        const dk = ['bl', 'sh', 'md', 'dp'], dl = ['depthBL', 'depthSH', 'depthMD', 'depthDP'], i = u.depth.indexOf(Math.max(...u.depth)), a = D['cell_' + dk[i]];
+        add(a > 0.04 ? 'p' : a < -0.04 ? 'm' : 'n', t('sDepth', esc(p.name), t(dl[i]), pct(u.depth[i]), p.opp, `<b>${sgp(Math.exp(a) - 1)}</b>`));
+        const sk = ['left', 'middle', 'right'], j = u.side.indexOf(Math.max(...u.side)), b = D['cell_' + sk[j]];
+        if (Math.abs(b) > 0.05) add(b > 0 ? 'p' : 'm', t('sSide', t(sk[j]), pct(u.side[j]), p.opp, `<b>${sgp(Math.exp(b) - 1)}</b>`));
+      }
+      const f = D['funnel_' + p.pos], dv = dvp(p);
+      if (f != null && dv) add(f > 1.06 && dv.shrunk > 0 ? 'p' : f < 0.94 && dv.shrunk < 0 ? 'm' : 'n', t('sFunnel', p.opp, p.pos, `<b>${pct(f)}</b>`, ord(dv.rank), sg(dv.shrunk)));
+      if (p.pos === 'RB' && D.adj_ypc != null) add(toneOf(DR.adj_ypc), t('sRunD', p.opp, `<b>${sgp(D.adj_ypc - 1, 1)}</b>`, DR.adj_ypc, pct(D.stuff)));
+      if ((p.pos !== 'RB' || u.tsh > 0.1) && D.adj_ypt != null) add(toneOf(DR.adj_ypt), t('sPassD', p.opp, `<b>${sgp(D.adj_ypt - 1, 1)}</b>`, DR.adj_ypt, softWord(DR.adj_ypt)));
+      const sk = p.pos === 'RB' ? u.sk_ypc : u.sk_ypt;
+      if (sk != null && Math.abs(sk - 1) >= 0.02) add(sk > 1 ? 'p' : 'm', t('sSkill', t(p.pos === 'RB' ? 'sSkC' : 'sSkT'), `<b>${sgp(sk - 1)}</b>`));
+    }
+    if (p.pos === 'QB') {
+      if (D.adj_ypt != null) add(toneOf(DR.adj_ypt), t('sPassD', p.opp, `<b>${sgp(D.adj_ypt - 1, 1)}</b>`, DR.adj_ypt, softWord(DR.adj_ypt)));
+      if (D.pressure != null) add(DR.pressure <= 8 ? 'm' : DR.pressure >= 25 ? 'p' : 'n', t('sQbP', p.opp, pct(D.pressure), DR.pressure, pct(D.blitz), DR.blitz, sgp(D.adj_sack - 1)));
+      if (sd && sd.qb_n >= 150 && Math.abs(sd.qb_blitz_delta) > 0.02) add(sd.qb_blitz_delta > 0 ? 'p' : 'm', t('sQbBlitz', sg(sd.qb_blitz_delta, 2)));
+      const s = view(p).st, rp = s.ry / 10 + 6 * s.rtd;
+      if (rp > 1) add(rp > 4 ? 'p' : 'n', t('sQbRun', f0(s.ry), f2(s.rtd), pct(rp / Math.max(proj(p), 1))));
+    }
+    if (g && sd && p.pos !== 'DST') {
+      const i = g.away === p.team ? 0 : 1, spr = i === 1 ? g.spread_home : -g.spread_home, v = view2(g, i), lg = H.games.reduce((s0, x) => s0 + x.total, 0) / H.games.length / 2;
+      add(sd.implied - lg > 2 ? 'p' : sd.implied - lg < -2 ? 'm' : 'n', t('sScript', p.team, `<b>${f1(sd.implied)}</b>`, f1(lg), spr >= 2.5 ? t('sFav', spr.toFixed(1)) : spr <= -2.5 ? t('sDog', Math.abs(spr).toFixed(1)) : t('sEven'), pct(v.pass_rate, 1), f1(v.plays)));
+      const w = curWx(g);
+      if (isIndoor(g)) add('n', t('sIndoor')); else { const m = wmult('ypt', w) - 1; add(m < -0.02 ? 'm' : 'n', t('sWx', f0(w.temp), f0(w.wind), w.precip ? (zh ? '、有降水' : ', wet') : '', `<b>${sgp(m, 1)}</b>`)); }
+    }
+    const a = quant(p, 'q10'), e = quant(p, 'q90'), pr = proj(p);
+    if (a != null && pr > 2) { const wd = e - a, k = wd / pr, same = H.players.filter((x) => x.pos === p.pos && proj(x) >= 5 && x.q && x.q[S.fmt]).map((x) => (quant(x, 'q90') - quant(x, 'q10')) / proj(x)), med = same.length ? qtile(same, 0.5) : k;
+      add('n', k > med * 1.15 ? t('sVolHi', f1(wd), k.toFixed(1)) : k < med * 0.87 ? t('sVolLo', f1(wd), k.toFixed(1)) : t('sVolMid', f1(a), f1(e))); }
+    if (p.log && p.log.length >= 3 && p.avg) { const key = S.fmt === 'ppr' ? (r) => r.ppr : S.fmt === 'std' ? (r) => r.std : (r) => (r.ppr + r.std) / 2, l3 = p.log.slice(-3), m3 = l3.reduce((s0, r) => s0 + key(r), 0) / l3.length, df = m3 - p.avg[S.fmt];
+      add(df > 3 ? 'p' : df < -3 ? 'm' : 'n', t('sForm', l3.length, `<b>${f1(m3)}</b>`, f1(p.avg[S.fmt])) + ' ' + (zh ? '' : '(') + t(df > 3 ? 'sFormHot' : df < -3 ? 'sFormCold' : 'sFormEven') + (zh ? '。' : ').')); }
+    const d = rawGap(p);
+    if (d != null && p.cons[S.fmt] >= 0.5) { const b = edgeBin(p.raw.ppr - p.cons.ppr), tail = b && b.lo !== -1 ? (zh ? `同等分歧历史上 ${b.n} 次,实际平均比共识 ${sg(b.act_minus_cons, 2)}。` : `At gaps like this (${b.n} cases) actual scores averaged ${sg(b.act_minus_cons, 2)} vs consensus.`) : '';
+      add(Math.abs(d) < 1 ? 'n' : d > 0 ? 'p' : 'm', Math.abs(d) < 1 ? t('sEdgeEq', sg(d)) : t(d > 0 ? 'sEdgeUp' : 'sEdgeDn', `<b>${f1(Math.abs(d))}</b>`, [driver(p, d), tail].filter(Boolean).join(zh ? '。' : '. '))); }
+    return out;
+  }
+  function verdictStrip(p) {
+    const v = verdict(p), d = rawGap(p);
+    return `<div class="verdict t${v.tier}"><div class="vt"><span>${t('vT')}</span><b>${t('vTier' + v.tier)}</b></div>
+      <div class="vi"><span>${S.lang === 'zh' ? t('vRank', p.pos, v.rk, v.n) : `${p.pos}${v.rk} / ${v.n}`}</span><span>${t('finTop', v.startN)} <b>${pct(v.pStart)}</b></span>${d != null ? `<span>${t('edgeH')} ${edgeChip(p)}</span>` : ''}</div></div>`;
+  }
+  /* ---- unit vs unit ---- */
+  function unitCard(g, i) {
+    const o = g.sides[i], dTeam = g.sides[1 - i].team, O = (H.teams[o.team] || {}).off || {}, OR = (H.teams[o.team] || {}).off_rank || {}, D = (H.teams[dTeam] || {}).def || {}, DR = (H.teams[dTeam] || {}).def_rank || {};
+    if (O.ypt == null || D.ypt == null) return '';
+    /* [label, off key, def key, high value is good for the offense?, format] ; ranks: 1 = highest value on both sides */
+    const M = [['u_pts', 'pts', 'pts', 1, f1], ['u_ypt', 'ypt', 'ypt', 1, f2], ['u_epa_pass', 'epa_pass', 'epa_pass', 1, (v) => sg(v, 2)], ['u_ypc', 'ypc', 'ypc', 1, f2], ['u_epa_rush', 'epa_rush', 'epa_rush', 1, (v) => sg(v, 2)],
+      ['u_rz', 'rz_td', 'rz_td', 1, (v) => pct(v, 1)], ['u_press', 'press_allowed', 'pressure', 0, (v) => pct(v, 1)], ['u_sack', 'sack_rate', 'sack_rate', 0, (v) => pct(v, 1)], ['u_int', 'int_rate', 'int_rate', 0, (v) => pct(v, 1)], ['u_stuff', 'stuffed', 'stuff', 0, (v) => pct(v, 1)]];
+    let sum = 0, cnt = 0;
+    const rows = M.filter(([, ok, dk]) => O[ok] != null && D[dk] != null && OR[ok] != null && DR[dk] != null).map(([lab, ok, dk, hi, fm]) => {
+      const og = hi ? (32 - OR[ok]) / 31 : (OR[ok] - 1) / 31, dg = hi ? (32 - DR[dk]) / 31 : (DR[dk] - 1) / 31, e = og + dg - 1; sum += e; cnt++;
+      const w = Math.abs(e) * 50, rk = (r, good) => `<span class="rk ${good > 0.69 ? 'up' : good < 0.31 ? 'dn' : ''}">${t('uRank', r)}</span>`;
+      return `<div class="uv" data-tip="${esc(t(lab))}\n${o.team} ${fm(O[ok])} · ${t('uRank', OR[ok])}/32\n${dTeam} ${fm(D[dk])} · ${t('uRank', DR[dk])}/32"><span class="ul">${t(lab)}</span><span class="uo"><b>${fm(O[ok])}</b>${rk(OR[ok], og)}</span>
+        <div class="ut"><i class="${e < 0 ? 'neg' : ''}" style="${e < 0 ? `right:50%;width:${w.toFixed(1)}%` : `left:50%;width:${w.toFixed(1)}%`}"></i></div><span class="ud"><b>${fm(D[dk])}</b>${rk(DR[dk], dg)}</span></div>`;
+    }).join('');
+    const net = cnt ? sum / cnt : 0;
+    const chip = (lab, v, r) => (v == null ? '' : `<span class="idc"><span>${t(lab)}</span><b>${v}</b>${r != null ? `<i>${t('uRank', r)}</i>` : ''}</span>`);
+    const idO = [chip('id_plays', f1(O.plays), OR.plays), chip('id_proe', sgp(O.proe, 1), OR.proe), chip('id_pa', pct(O.pa_rate), OR.pa_rate), chip('id_motion', pct(O.motion), OR.motion), chip('id_shotgun', pct(O.shotgun), OR.shotgun), chip('id_nohuddle', pct(O.no_huddle, 1), OR.no_huddle), chip('id_screen', pct(O.screen, 1), OR.screen), chip('id_qbrun', pct(O.qb_run, 1), OR.qb_run)].join('');
+    const idD = [chip('id_blitz', pct(D.blitz), DR.blitz), chip('id_pressure', pct(D.pressure), DR.pressure), chip('id_box8', pct(D.box8), DR.box8), chip('id_boxl', pct(D.box_light), DR.box_light), chip('id_deep', pct(D.deep_rate), DR.deep_rate), chip('id_dadot', f1(D.adot), DR.adot)].join('');
+    return `<section class="card"><h3>${t('uvuT', o.team, dTeam)}<small class="${net > 0.08 ? 'up' : net < -0.08 ? 'dn' : ''}">${sg(net * 100, 0)}</small></h3>
+      <div class="uvh"><span></span><span>${badge(o.team, 20)} ${t('uOff')}</span><span></span><span>${t('uDef')} ${badge(dTeam, 20)}</span></div><div class="uvs">${rows}</div>
+      <div class="idh">${t('idT')} · ${o.team}</div><div class="ids">${idO}</div><div class="idh">${t('idD')} · ${dTeam}</div><div class="ids">${idD}</div></section>`;
+  }
+  /* ---- model page: the scoreboard ---- */
+  function weekBars(rows) {
+    const Wd = 640, Ht = 190, pl = 34, pr = 8, pt = 12, pb = 26, dv = rows.map((r) => r.cons - r.final), mx = Math.max(0.1, ...dv.map(Math.abs)) * 1.15;
+    const bw = (Wd - pl - pr) / rows.length, y0 = pt + (Ht - pt - pb) / 2, sc = (Ht - pt - pb) / 2 / mx;
+    let lastS = null, lab = '';
+    const bars = rows.map((r, i) => { const v = dv[i], h = Math.abs(v) * sc, x = pl + i * bw + 1; if (r.season !== lastS) { lab += `<text x="${x}" y="${Ht - 8}">${r.season}</text><line class="gridl" x1="${x - 1}" x2="${x - 1}" y1="${pt}" y2="${Ht - pb}"/>`; lastS = r.season; }
+      return `<rect x="${x.toFixed(1)}" y="${(v >= 0 ? y0 - h : y0).toFixed(1)}" width="${Math.max(bw - 2, 2).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="2" fill="${v >= 0 ? 'var(--good)' : 'var(--bad)'}" data-tip="${esc(t('bWkTip', r.season, r.week, r.n, r.final.toFixed(2), r.cons.toFixed(2)))}"/>`; }).join('');
+    const tick = [mx / 1.15, 0, -mx / 1.15].map((v) => `<text x="${pl - 5}" y="${y0 - v * sc + 3}" text-anchor="end">${sg(v, 1)}</text>`).join('');
+    return `<svg viewBox="0 0 ${Wd} ${Ht}" width="100%" role="img" aria-label="${t('bWkT')}"><line class="gridl" x1="${pl}" x2="${Wd - pr}" y1="${y0}" y2="${y0}" style="stroke:var(--ink);opacity:.5"/>${lab}${tick}${bars}</svg>`;
+  }
+  function benchBlock() {
+    if (!B) return '';
+    const m = H.meta, row = (lab, r, strong) => { const g = r.final.mae / r.cons.mae - 1; return `<tr class="static"><td>${lab}</td><td class="n dim">${r.n.toLocaleString()}</td><td class="n"><b class="${strong ? 'hl' : ''}">${r.final.mae.toFixed(2)}</b></td><td class="n">${r.cons.mae.toFixed(2)}</td><td class="n">${r.raw.mae.toFixed(2)}</td><td class="n dim">${r.naive ? r.naive.mae.toFixed(2) : '–'}</td><td class="n ${g < 0 ? 'up' : 'dn'}">${sgp(g, 1)}</td><td class="n">${r.final.rmse.toFixed(2)} <span class="dim">/ ${r.cons.rmse.toFixed(2)}</span></td><td class="n">${r.final.r.toFixed(3)} <span class="dim">/ ${r.cons.r.toFixed(3)}</span></td></tr>`; };
+    const tbl = row(`<b>${t('all')}</b>`, B.all, true) + ['QB', 'RB', 'WR', 'TE'].filter((k) => B.pos[k]).map((k) => row(posChip(k), B.pos[k])).join('') + Object.keys(B.season).map((k) => row(k, B.season[k])).join('');
+    const emax = Math.max(...B.edge.map((b) => Math.abs(b.act_minus_cons)), 0.5), fl = flatBin();
+    const eRows = B.edge.map((b) => { const w = Math.abs(b.act_minus_cons) / emax * 50, lab = b.lo < -50 ? `≤ ${b.hi}` : b.hi > 50 ? `≥ +${b.lo}` : `${sg(b.lo, 0)} … ${sg(b.hi, 0)}`;
+      return `<tr class="static"><td><b>${lab}</b></td><td class="n dim">${b.n.toLocaleString()}</td><td class="n">${sg(b.gap, 2)}</td><td class="n ${b.act_minus_cons > 0.3 ? 'up' : b.act_minus_cons < -0.3 ? 'dn' : 'dim'}"><b>${sg(b.act_minus_cons, 2)}</b></td> <td style="min-width:90px"><div class="imp" style="grid-template-columns:1fr;padding:0"><div class="track"><span class="fill ${b.act_minus_cons < 0 ? 'neg' : ''}" style="${b.act_minus_cons < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`}"></span></div></div></td><td class="n">${pct(b.beat_cons, 1)}${fl ? ` <span class="dim">(${sgp(b.beat_cons - fl.beat_cons, 1)})</span>` : ''}</td></tr>`; }).join('');
+    const kd = (lab, r) => (r ? `<tr><td>${lab}</td><td>${r.n.toLocaleString()}</td><td><b>${r.raw.mae.toFixed(2)}</b></td><td>${r.cons.mae.toFixed(2)}</td><td class="${r.raw.mae < r.cons.mae ? 'up' : 'dn'}">${sgp(r.raw.mae / r.cons.mae - 1, 1)}</td><td>${r.raw.r.toFixed(2)} / ${r.cons.r.toFixed(2)}</td></tr>` : '');
+    const wks = [...new Set(B.calls.map((r) => r[0]))].sort((a, b) => a - b), cw = S.callWeek && wks.includes(S.callWeek) ? S.callWeek : wks[wks.length - 1], cs = B.calls.filter((r) => r[0] === cw);
+    const closer = cs.filter((r) => Math.abs(r[4] - r[7]) < Math.abs(r[5] - r[7])).length, mean = (k) => (cs.length ? cs.reduce((s0, r) => s0 + Math.abs(r[k] - r[7]), 0) / cs.length : 0);
+    const cRows = cs.map((r) => { const hm = Math.abs(r[4] - r[7]) < Math.abs(r[5] - r[7]); return `<tr class="static"><td class="who"><span class="tmc">${badge(r[3], 24)}<b>${esc(r[1])}</b> <span class="dim">${posChip(r[2])} ${r[3]}</span></span></td><td class="n">${r[4].toFixed(1)}</td><td class="n">${r[5].toFixed(1)}</td><td class="n"><span class="edge ${r[4] > r[5] ? 'up' : 'dn'}">${sg(r[4] - r[5])}</span></td><td class="n dim">${r[6].toFixed(1)}</td><td class="n"><b>${r[7].toFixed(1)}</b></td><td><span class="win ${hm ? 'h' : 'c'}">${hm ? t('rcH') : t('rcC')}</span></td></tr>`; }).join('');
+    const W0 = B.window, ww = B.weeks_won;
+    return `<section class="card bench"><h3>${t('bT')}<small>${t('bS', W0[0], W0[1], W0[2], W0[3], B.all.n.toLocaleString())}</small></h3>
+        <div class="bigs"><div class="bg f"><b>${B.all.final.mae.toFixed(2)}</b><span>${t('bFinal')}</span></div><div class="bg"><b>${B.all.cons.mae.toFixed(2)}</b><span>${t('bCons')}</span></div><div class="bg"><b>${B.all.raw.mae.toFixed(2)}</b><span>${t('bRaw')}</span></div><div class="bg"><b>${B.all.naive.mae.toFixed(2)}</b><span>${t('bNaive')}</span></div><div class="bg w"><b>${ww.final_beats_cons}<small>/${ww.n}</small></b><span>${t('kWeeks', ww.n)}</span></div></div>
+        <div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">${t('aN')}</th><th class="n">${t('bFinal')}</th><th class="n">${t('bCons')}</th><th class="n">${t('bRaw')}</th><th class="n">${t('bNaive')}</th><th class="n">${t('bVs')}</th><th class="n">${t('bRmse')}</th><th class="n">${t('bR')}</th></tr></thead><tbody>${tbl}</tbody></table></div>
+        <div class="pad prose"><p>${t('hon5', B.all.cons.mae.toFixed(2), B.all.final.mae.toFixed(2), B.all.raw.mae.toFixed(2), ww.n, ww.final_beats_cons)}</p><p>${t('hon6')}</p></div></section>
+      <div class="g2"><section class="card"><h3>${t('bWkT')}</h3><div class="pad">${weekBars(B.weekly)}<div class="note">${t('bWkS', ww.n, ww.final_beats_cons)}</div></div></section>
+        <section class="card"><h3>${t('eT')}<small>${t('eS')}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>${t('eGap')}</th><th class="n">${t('aN')}</th><th class="n">${t('eAvg')}</th><th class="n">${t('eAct')}</th><th></th><th class="n">${t('eBeat')}</th></tr></thead><tbody>${eRows}</tbody></table></div><div class="pad note">${t('eNote', B.slope.toFixed(2))}</div></section></div>
+      <div class="g2"><section class="card"><h3>${t('rcT')}<small>${t('rcS', m.season)}</small></h3>
+          <div class="bar"><div class="chips">${wks.map((x) => `<button type="button" data-cw="${x}" aria-pressed="${x === cw}">${x}</button>`).join('')}</div><span class="note grow">${t('rcSum', cs.length, closer, mean(4).toFixed(2), mean(5).toFixed(2), mean(6).toFixed(2))}</span></div>
+          <div class="tablebox" style="max-height:420px;overflow-y:auto"><table class="grid"><thead><tr><th>${t('player')}</th><th class="n">${t('cRaw')}</th><th class="n">${t('cCons')}</th><th class="n">${t('cGap')}</th><th class="n">${t('cFin')}</th><th class="n">${t('actual')}</th><th>${t('rcWho')}</th></tr></thead><tbody>${cRows}</tbody></table></div></section>
+        <section class="card"><h3>${t('kdT')}<small>${t('kdS')}</small></h3><table class="mini"><tr><th></th><th>${t('aN')}</th><th>Hashmark</th><th>${t('bCons')}</th><th>Δ</th><th>r</th></tr>${kd(posChip('K'), B.k)}${kd(posChip('DST'), B.dst)}</table></section></div>`;
   }
 
   /* ------------------------------------------------------------------ PLAYER SHEET */
@@ -537,6 +830,7 @@
     let why = '';
     if (p.why) {
       const items = [['fMarket', p.why.market], ['fDefense', p.why.defense], ['fTilt', p.why.tilt], ['fWeather', p.why.weather], ['fAbs', p.why.absences]];
+      if (p.why.consensus != null && p.cons) items.push(['fCons', p.why.consensus]);
       const span = Math.max(1.5, ...items.map((x) => Math.abs(x[1])));
       why = `<section class="card"><h3>${t('why')}<small>${t('whyS')}</small></h3><div style="padding:8px 0">${items.map(([k, val]) => {
         const w = Math.abs(val) / span * 50;
@@ -583,7 +877,11 @@
       <div class="sh-body">
         <div class="hero"><div class="big">${f1(pr)}<small>${t('projected')} · ${FMT[S.fmt]}</small></div>
           <div class="qrow">${[['q10', 'p10'], ['q25', 'p25'], ['q50', 'p50'], ['q75', 'p75'], ['q90', 'p90']].map(([q, l]) => `<div><b>${f1(quant(p, q))}</b><span>${t(l)}</span></div>`).join('')}</div></div>
+        ${verdictStrip(p)}
+        ${(() => { const sc = scout(p, g, dr); return sc.length ? `<section class="card"><h3>${t('scT')}<small>${t('scS')}</small></h3><div class="notes">${sc.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('')}</div></section>` : ''; })()}
+        ${compareCard(p)}
         <section class="card"><h3>${t('dist')}<small>${t('distS', H.meta.sims.toLocaleString(), p.d.length)}</small></h3><div class="pad">${histogram(act, pr, dnpShare)}</div></section>
+        ${oddsCard(p, dr)}
         <section class="card"><h3>${t('statline')}</h3><table class="mini">${statT}</table></section>
         ${why}${mt}${use}${log}
         <div><button type="button" class="btn ${inR ? 'alt' : 'flag'}" id="rosterBtn">${inR ? t('remove') : t('addRoster')}</button></div>
@@ -622,7 +920,7 @@
     if (O.pa_rate != null && (OR.pa_rate <= 4 || OR.motion <= 4)) add('n', t('nPA', o.team, pct(O.pa_rate), ord(OR.pa_rate), pct(O.motion)), 1.2);
     const w = curWx(g);
     if (!isIndoor(g) && (w.wind >= 13 || w.temp <= 32 || w.precip)) add('m', t('nWx', f0(w.wind), f0(w.temp), w.precip ? (S.lang === 'zh' ? '、有降水' : ', wet') : '', sgp(wmult('ypt', w) - 1, 1), sgp(wmult('db_share', w) - 1, 1)), 3.2);
-    return out.sort((a, b) => b.wgt - a.wgt).slice(0, 6);
+    return out.sort((a, b) => b.wgt - a.wgt).slice(0, 10);
   }
   /* team numbers under the active weather */
   function view2(g, i) {
@@ -662,7 +960,9 @@
             <div class="field"><span>${t('precip')}</span><div class="chips"><button type="button" data-precip="0" aria-pressed="${!w.precip}">${t('dry')}</button><button type="button" data-precip="1" aria-pressed="${!!w.precip}">${t('wet')}</button></div></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn alt" id="wxReset" ${S.wx[g.id] ? '' : 'disabled'}>${t('reset')}</button><button type="button" class="btn alt" id="wxLive">${t('live')}</button></div></div>
           <div class="pad note" id="wxMsg" style="padding-top:0">${t('wxEff', `<b>${sgp(wmult('ypt', w) - 1, 1)}</b>`, `<b>${sgp(wmult('cr', w) - 1, 1)}</b>`, `<b>${sgp(wmult('db_share', w) - 1, 1)}</b>`)}</div>`}</section>
+        <div class="two">${unitCard(g, 0)}${unitCard(g, 1)}</div>
         <div class="two">${noteCard(0)}${noteCard(1)}</div>
+        ${B ? (() => { const cb = callsBlock(H.players.filter((p) => p.game === g.id && ['QB', 'RB', 'WR', 'TE'].includes(p.pos)), 3); return cb ? `<section class="card"><h3>${t('muCalls')}<small>${t('callsS')}</small></h3>${cb}</section>` : ''; })() : ''}
         <section class="card"><h3>${t('topPlays')}</h3><div class="tablebox"><table class="grid roomy"><tbody>${tops.map((p, i) => `<tr data-pid="${p.id}"><td class="rk">${i + 1}</td><td class="who">${who(p, p.team)}</td><td class="proj n"><b>${f1(proj(p))}</b></td><td>${ruler(p, 40)}</td><td class="dim hide-s">${lineOf(p)}</td></tr>`).join('')}</tbody></table></div></section>
       </div></div>`;
   }
@@ -793,9 +1093,10 @@
     const weeks = [...new Set(H.track.map((r) => r[0]))].sort((a, b) => a - b), tw = S.trackWeek || weeks[weeks.length - 1], tq = S.trackQ.toLowerCase();
     const tr = H.track.filter((r) => (tq ? r[1].toLowerCase().includes(tq) : r[0] === tw)).sort((a, b) => (tq ? b[0] - a[0] : b[5] - a[5])).slice(0, 60);
     const tmae = tr.length ? tr.reduce((s, r) => s + Math.abs(r[5] - r[6]), 0) / tr.length : 0;
-    app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats"><span><b>${m.headline.mae.toFixed(2)}</b>Hashmark · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
+    app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats">${B ? `<span><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span>` : ''}<span><b>${m.headline.mae.toFixed(2)}</b>${B ? t('bRaw') : 'Hashmark'} · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
-        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<div class="layer" style="--i:${i}"><div class="no">0${i}</div><h4>${t('l' + i)}</h4><p>${t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
+        ${benchBlock()}
+        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">0${i}</div><h4>${t('l' + i)}</h4><p>${i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>
           <div class="tablebox"><table class="grid"><thead><tr><th>${t('aPos')}</th><th class="n">${t('aN')}</th><th class="n">${t('aModel')}</th><th class="n">${t('aEwm')}</th><th class="n">${t('aSeason')}</th><th class="n">${t('aLast4')}</th><th class="n">${t('aGain')}</th><th class="n">${t('aR')}</th><th class="n">${t('aBias')}</th></tr></thead><tbody>${accT}</tbody></table></div></section>
@@ -879,7 +1180,7 @@
   }
 
   document.addEventListener('click', (ev) => {
-    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-dsort],[data-precip],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive');
+    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-dsort],[data-precip],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive');
     if (!el) { $$('.sugg ul').forEach((u) => { u.hidden = true; }); return; }
     const d = el.dataset;
     if (el.id === 'langBtn') { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('lang', S.lang); return render(); }
@@ -898,6 +1199,7 @@
     if (d.cal) { S.calPos = d.cal; return render(); }
     if (d.lab) { S.lab = d.lab; return render(); }
     if (d.tw) { S.trackWeek = +d.tw; S.trackQ = ''; return render(); }
+    if (d.cw) { S.callWeek = +d.cw; return render(); }
     if (d.dsort) { S.defSort = { k: d.dsort, d: S.defSort.k === d.dsort ? -S.defSort.d : -1 }; return render(); }
     if (d.precip != null) { const g = GBY.get(S.mu); S.wx[g.id] = { ...curWx(g), precip: +d.precip, live: false }; return render(); }
     if (el.id === 'moreBtn') { S.limit += 60; return render(); }

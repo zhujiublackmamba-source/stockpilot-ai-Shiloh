@@ -19,6 +19,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 import data as D
 import evaluate as EV
+import consensus as CN
 import sim as SM
 import weatherlab as WL
 from features import DEPTHS, LOCS, decayed, asof
@@ -220,7 +221,12 @@ def main():
         g0 = pd.read_csv(D.CACHE / "games.csv")
         g0 = g0[(g0.season == current_season()) & (g0.game_type == "REG") & g0.result.isna()]
         if len(g0):
-            print("      live:", live.fetch(current_season(), a.week or int(g0.week.min())), flush=True)
+            wk0 = a.week or int(g0.week.min())
+            try:                                              # pull the consensus first: its status flags feed the injury list
+                CN._week(current_season(), wk0, CN._idmap(), fresh=True)
+            except Exception as ex:
+                print("      consensus pull failed:", ex, flush=True)
+            print("      live:", live.fetch(current_season(), wk0), flush=True)
     cs = current_season()
     print(f"[1/7] season {cs}: loading plays", flush=True)
     e = Engine(cs, verbose=False)
@@ -245,6 +251,28 @@ def main():
                                 for r in sc.to_dict("records")]
     sc = EV.score(e.proj, e.truth, seasons)
     all_row = sc[sc.pos == "ALL"].iloc[0]
+
+    # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
+    bench = None
+    try:
+        cons = CN.load(cs, week, offline=a.offline)
+        j = CN.attach(e.proj, cons)
+        assert len(j) == len(e.proj)
+        j, binfo = CN.blend(j, e.truth, cs, week)
+        bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
+        bench["blend"] = binfo
+        e.proj = e.proj.reset_index(drop=True)
+        for f in ("ppr", "half", "std"):
+            e.proj["raw_" + f] = e.proj["fp_" + f]
+            e.proj["fp_" + f] = j["fin_" + f].to_numpy()
+        for c_ in [c for c in j.columns if c.startswith("c_")]:
+            e.proj[c_] = j[c_].to_numpy()
+        print("      benchmark:", {k: bench["all"][k]["mae"] for k in ("raw", "cons", "final", "naive")}, bench["weeks_won"], binfo, flush=True)
+    except Exception as ex:
+        print("      benchmark skipped:", repr(ex), flush=True)
+        cons = None
+        for f in ("ppr", "half", "std"):
+            e.proj["raw_" + f] = e.proj["fp_" + f]
     kt, dt = kicker_truth(e.truth), dst_truth(e)
     kd = e.kick.assign(fp=e.kick.fp)[["player_id", "season", "week", "fp"]]
     dd = e.dst.copy()
@@ -258,6 +286,19 @@ def main():
     e.dst = dd
     acc_k = simple_eval(kd, kt, "player_id", seasons)
     acc_d = simple_eval(dd[["team", "season", "week", "fp"]], dt, "team", seasons)
+    ck = cd = None
+    if cons is not None and bench is not None:
+        try:
+            ck = cons[(cons.pos == "K") & cons.key.notna()].rename(columns={"key": "player_id", "k_fp": "fp"})[
+                ["player_id", "season", "week", "fp"]].drop_duplicates(["player_id", "season", "week"])
+            cd = cons[cons.pos == "DST"].assign(team=lambda x: x.key.str[4:], fp=lambda x: x.d_sack + 2 * x.d_int + 2 * x.d_fr
+                                               + 6 * x.d_td + np.polyval(tier_fit, x.d_pa.fillna(22)))[
+                ["team", "season", "week", "fp"]].drop_duplicates(["team", "season", "week"])
+            bench["k"] = CN.simple_h2h(kd, ck, kt, "player_id", seasons, cs, week)
+            bench["dst"] = CN.simple_h2h(dd[["team", "season", "week", "fp"]], cd, dt, "team", seasons, cs, week)
+            print("      K h2h:", bench["k"], "\n      DST h2h:", bench["dst"], flush=True)
+        except Exception as ex:
+            print("      K/DST benchmark skipped:", repr(ex), flush=True)
     # weekly series for the current season
     tr = e.truth[["player_id", "season", "week", "fp_ppr"]].rename(columns={"fp_ppr": "a"})
     hist = e.proj[(e.proj.season == cs) & (e.proj.week < week)].merge(tr, on=["player_id", "season", "week"]) \
@@ -319,6 +360,8 @@ def main():
                        "snap": R(snap.get((pid, int(r.week)), np.nan), 2)})
         c = cf.loc[pid] if pid in cf.index else None
         sa = season_avg.loc[pid] if pid in season_avg.index else None
+        has_c = ("c_ppr" in P.columns) and pd.notna(p.c_ppr)
+        sc_ = float(np.clip(p.fp_ppr / p.raw_ppr, 0.25, 2.5)) if p.raw_ppr > 0.5 else 1.0
         players.append({
             "id": pid, "name": p.full_name, "pos": p.pos, "team": p.team, "opp": p.opp, "home": int(p.home),
             "game": p.game_id, "img": head.get(pid), "qb1": int(p.is_qb1),
@@ -326,10 +369,21 @@ def main():
             "injury": None if pd.isna(p.report_primary_injury) else p.report_primary_injury,
             "stale": int(p.stale_inj), "p_play": R(p.p_play, 2),
             "proj": {"ppr": R(p.fp_ppr), "half": R(p.fp_half), "std": R(p.fp_std)},
+            "raw": {"ppr": R(p.raw_ppr), "half": R(p.raw_half), "std": R(p.raw_std),
+                    "st": {"pa": R(p.pass_att, 1), "py": R(p.pass_yds, 1), "ptd": R(p.pass_td), "int": R(p.ints),
+                           "ra": R(p.rush_att, 1), "ry": R(p.rush_yds, 1), "rtd": R(p.rush_td), "tg": R(p.tgt, 1),
+                           "rec": R(p.rec, 1), "rcy": R(p.rec_yds, 1), "rctd": R(p.rec_td)}},
+            "cons": None if not has_c else {
+                "ppr": R(p.c_ppr), "half": R(p.c_half), "std": R(p.c_std),
+                "st": {"pa": R(p.c_patt, 1), "py": R(p.c_passyd, 1), "ptd": R(p.c_passtd), "int": R(p.c_int),
+                       "ra": R(p.c_car, 1), "ry": R(p.c_rushyd, 1), "rtd": R(p.c_rushtd), "tg": R(p.c_tgt, 1),
+                       "rec": R(p.c_rec, 1), "rcy": R(p.c_recyd, 1), "rctd": R(p.c_rectd)}},
             "q": qs,
-            "st": {"pa": R(p.pass_att, 1), "pc": R(p.pass_cmp, 1), "py": R(p.pass_yds, 1), "ptd": R(p.pass_td),
-                   "int": R(p.ints), "ra": R(p.rush_att, 1), "ry": R(p.rush_yds, 1), "rtd": R(p.rush_td),
-                   "tg": R(p.tgt, 1), "rec": R(p.rec, 1), "rcy": R(p.rec_yds, 1), "rctd": R(p.rec_td), "fum": R(p.fum)},
+            # stat line of the raw model, rescaled so that it adds up to the final (blended) points
+            "st": {"pa": R(p.pass_att, 1), "pc": R(p.pass_cmp, 1), "py": R(p.pass_yds * sc_, 1), "ptd": R(p.pass_td * sc_),
+                   "int": R(p.ints), "ra": R(p.rush_att * sc_, 1), "ry": R(p.rush_yds * sc_, 1), "rtd": R(p.rush_td * sc_),
+                   "tg": R(p.tgt * sc_, 1), "rec": R(p.rec * sc_, 1), "rcy": R(p.rec_yds * sc_, 1), "rctd": R(p.rec_td * sc_),
+                   "fum": R(p.fum)},
             "use": {"tsh": R(p.tshare, 3), "tsh_base": R(p.t_share, 3), "csh": R(p.cshare, 3), "csh_base": R(p.c_share, 3),
                     "tsh_s": R(p.tsh_s, 3), "tsh_l": R(p.tsh_l, 3), "csh_s": R(p.csh_s, 3), "csh_l": R(p.csh_l, 3),
                     "snap_s": R(p.snp_s, 3), "snap_l": R(p.snp_l, 3), "adot": R(p.adot, 1),
@@ -339,7 +393,8 @@ def main():
                     "depth": [R(p[f"pd_{d}"], 3) for d in DEPTHS], "side": [R(p[f"pl_{l}"], 3) for l in LOCS]},
             "mt": {"tilt": R(p.tilt, 4), "pos": R(p.mt_pos, 4), "depth": R(p.mt_depth, 4), "side": R(p.mt_loc, 4)},
             "why": None if c is None else {"market": R(c.market), "defense": R(c.defense), "tilt": R(c.tilt),
-                                           "weather": R(c.wx), "absences": R(c.absences)},
+                                           "weather": R(c.wx), "absences": R(c.absences),
+                                           "consensus": R(p.fp_ppr - p.raw_ppr)},
             "avg": None if sa is None else {"g": int(sa.g), "ppr": R(sa.ppr, 1), "half": R(sa.half, 1), "std": R(sa["std"], 1)},
             "log": lg, "d": d_std, "r": d_rec,
         })
@@ -439,6 +494,7 @@ def main():
         "games": games, "players": players, "teams": team_profiles(e, cs, week), "dvp": dvp_table(e, cs),
         "accuracy": {"by_season": acc, "weekly": wk, "kicker": acc_k, "dst": acc_d, "calibration": cal},
         "track": track,
+        "bench": bench,
         "weather": {"lab": lab, "coef": e.wx},
         "model": {"params": e.P.__dict__, "team_models": models, "tilt": {str(k): v for k, v in e.betas.items()},
                   "level": {f"{k[0]}_{k[1]}": v for k, v in e.level.items() if k[0] == cs},

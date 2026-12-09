@@ -825,7 +825,8 @@ class Engine:
         m = (self.tgf.season == season) & (self.tgf.week == week)
         base_tg = self.tgf[m]
         cand = self.cand[(self.cand.season == season) & (self.cand.week == week)]
-        full = self.proj[(self.proj.season == season) & (self.proj.week == week)].set_index("player_id").fp_ppr
+        full = self.proj[(self.proj.season == season) & (self.proj.week == week)].set_index("player_id")
+        full = full["raw_ppr"] if "raw_ppr" in full.columns else full["fp_ppr"]      # layers explain the raw model
         out = pd.DataFrame({"fp": full})
 
         def go(tg, cand=cand, weather=True, tilt=True):

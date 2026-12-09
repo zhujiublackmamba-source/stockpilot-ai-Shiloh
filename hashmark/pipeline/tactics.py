@@ -7,6 +7,7 @@ Three outputs:
   audit  -- walk-forward check of that expectation against what defenses then actually did
 """
 from __future__ import annotations
+import math
 from pathlib import Path
 import numpy as np, pandas as pd
 import data as D
@@ -345,3 +346,242 @@ def build(cs: int, week: int, games: pd.DataFrame) -> dict:
     except Exception as ex:                                       # optional
         print("      coverage skipped:", repr(ex), flush=True)
     return {"teams": teams, "lg": lgs, "deploy": dep, "audit": audit, "cov": cov, "through_week": int(week - 1)}
+
+
+# ============================================================================= layer 9: tactics inside the number
+# Every factor is a *structural* statement ("if this defense shows the boxes we expect, this offense's yards per
+# carry moves by x%") computed from splits available before the game. How much of each statement reaches the
+# projection is decided by history: a sign-constrained ridge on the residual of the blended projection.
+CAP_RATIO, CAP_EPA = 1.5, 3.0
+K_DB, K_RUN = 120.0, 60.0                       # shrinkage, in plays
+FEATS = {"QB": ["blitz", "pa", "depth", "pace", "script"],
+         "WR": ["blitz", "pa", "depth", "pace", "script", "gl"],
+         "TE": ["blitz", "pa", "depth", "pace", "script", "gl"],
+         "RB": ["box", "lane", "runshift", "screen", "pace", "script", "gl"]}
+
+
+def _gm(df, key, col, mask=None):
+    d = df if mask is None else df[mask]
+    g = d.groupby(key)[col].agg(["mean", "count"])
+    return g["mean"], g["count"]
+
+
+def _shr(mean, n, prior, k):
+    """Team split shrunk toward the league value by sample size."""
+    n = n.reindex(mean.index).fillna(0)
+    return (mean.fillna(prior) * n + prior * k) / (n + k)
+
+
+def splits(cur: pd.DataFrame) -> dict:
+    """As-of team splits used by the structural factors (and by the what-if on the site)."""
+    dbs, runs = cur[cur.db == 1], cur[cur.run == 1]
+    teams = sorted(set(cur.posteam) | set(cur.defteam))
+    ix = pd.Index(teams)
+    S = {"teams": teams}
+    lg = {}
+    # offense: yards per dropback blitzed / not
+    for nm, m in (("yb", dbs.blitz == 1), ("yn", dbs.blitz == 0)):
+        lg[nm] = float(dbs.yards_gained[m].mean())
+        a, n = _gm(dbs, "posteam", "yards_gained", m)
+        S[nm] = _shr(a.reindex(ix), n, lg[nm], K_DB)
+    # offense: yards per carry and run rate by box state
+    box = cur.box
+    states = {"l": box <= 6, "m": box == 7, "h": box >= 8}
+    for s_, m in states.items():
+        lg["yc_" + s_] = float(runs.yards_gained[m.reindex(runs.index)].mean())
+        a, n = _gm(runs, "posteam", "yards_gained", m.reindex(runs.index))
+        S["yc_" + s_] = _shr(a.reindex(ix), n, lg["yc_" + s_], K_RUN)
+        lg["rr_" + s_] = float(cur.run[m].mean())
+        a, n = _gm(cur, "posteam", "run", m)
+        S["rr_" + s_] = _shr(a.reindex(ix), n, lg["rr_" + s_], K_DB)
+    # run lanes: offense share by gap, defense yards per carry allowed by gap
+    rg = runs[runs.gap != ""]
+    sh = (rg.groupby(["posteam", "gap"]).size() / rg.groupby("posteam").size()).unstack(fill_value=0).reindex(ix).fillna(1 / 7)
+    lgy = rg.groupby("gap").yards_gained.mean()
+    dy, dn = rg.groupby(["defteam", "gap"]).yards_gained.mean().unstack(), rg.groupby(["defteam", "gap"]).size().unstack()
+    lane_def = pd.DataFrame({k: _shr(dy[k].reindex(ix), dn[k], float(lgy[k]), 25.0) / float(lgy[k]) - 1 for k in GAPS if k in dy})
+    S["gap_sh"], S["gap_def"] = sh, lane_def
+    # concepts: offense usage, defense EPA allowed relative to league
+    for nm, col, base in (("pa", "is_play_action", dbs), ("screen", "is_screen_pass", dbs)):
+        use, _ = _gm(base, "posteam", col)
+        S[nm + "_use"] = use.reindex(ix).fillna(float(base[col].mean()))
+        lg[nm + "_epa"] = float(base.epa[base[col] == 1].mean())
+        a, n = _gm(base, "defteam", "epa", base[col] == 1)
+        S[nm + "_def"] = _shr(a.reindex(ix), n, lg[nm + "_epa"], 60.0) - lg[nm + "_epa"]
+    thr = dbs[dbs.depth != ""]
+    dsh = (thr.groupby(["posteam", "depth"]).size() / thr.groupby("posteam").size()).unstack(fill_value=0).reindex(ix).fillna(0.25)
+    lge = thr.groupby("depth").epa.mean()
+    de_, dn_ = thr.groupby(["defteam", "depth"]).epa.mean().unstack(), thr.groupby(["defteam", "depth"]).size().unstack()
+    S["depth_sh"] = dsh
+    S["depth_def"] = pd.DataFrame({k: _shr(de_[k].reindex(ix), dn_[k], float(lge[k]), 60.0) - float(lge[k]) for k in DEPTH if k in de_})
+    # pace (seconds per snap, neutral), offense and what defenses see
+    q = cur[cur.neutral].sort_values(["game_id", "fixed_drive", "game_seconds_remaining"], ascending=[True, True, False])
+    q = q.assign(dt=q.groupby(["game_id", "fixed_drive"]).game_seconds_remaining.diff(-1))
+    q = q[(q.dt > 5) & (q.dt < 50)]
+    lg["pace"] = float(q.dt.mean())
+    for nm, key in (("pace_o", "posteam"), ("pace_d", "defteam")):
+        a, n = _gm(q, key, "dt")
+        S[nm] = _shr(a.reindex(ix), n, lg["pace"], 150.0)
+    # situational pass rates
+    for nm, f in (("gl", SITS[7][1]), ("lead", SITS[8][1]), ("trail", SITS[9][1])):
+        m = f(cur)
+        lg[nm] = float(cur.db[m].mean())
+        a, n = _gm(cur, "posteam", "db", m)
+        S[nm] = _shr(a.reindex(ix), n, lg[nm], 40.0)
+    neu = cur.neutral & (cur.down <= 2)
+    lg["early"] = float(cur.db[neu].mean())
+    a, n = _gm(cur, "posteam", "db", neu)
+    S["early"] = _shr(a.reindex(ix), n, lg["early"], 100.0)
+    S["lg"] = lg
+    return S
+
+
+def factors(S: dict, off: str, de: str, dep: dict) -> dict:
+    """Structural deltas for one offense against one defense. dep[m] = {'pred','def','off'} from the two-way fit."""
+    lg = S["lg"]
+    if off not in S["yb"].index or de not in S["yb"].index:
+        return {}
+    b, b0 = dep["blitz"]["pred"], dep["blitz"]["off"]
+    yb, yn = S["yb"][off], S["yn"][off]
+    f = {"blitz": (b * yb + (1 - b) * yn) / max(b0 * yb + (1 - b0) * yn, 1.0) - 1}
+    mix = lambda l, h: (min(max(l, 0.05), 0.9), max(1 - min(max(l, 0.05), 0.9) - min(max(h, 0.0), 0.5), 0.02), min(max(h, 0.0), 0.5))
+    m1, m0 = mix(dep["light"]["pred"], dep["box8"]["pred"]), mix(dep["light"]["off"], dep["box8"]["off"])
+    yc = [S["yc_l"][off], S["yc_m"][off], S["yc_h"][off]]
+    rr = [S["rr_l"][off], S["rr_m"][off], S["rr_h"][off]]
+    f["box"] = sum(a * y for a, y in zip(m1, yc)) / max(sum(a * y for a, y in zip(m0, yc)), 1.0) - 1
+    f["runshift"] = sum(a * r for a, r in zip(m1, rr)) / max(sum(a * r for a, r in zip(m0, rr)), 0.1) - 1
+    f["lane"] = float((S["gap_sh"].loc[off] * S["gap_def"].loc[de].reindex(S["gap_sh"].columns).fillna(0)).sum())
+    f["pa"] = float(S["pa_use"][off] * S["pa_def"][de])
+    f["screen"] = float(S["screen_use"][off] * S["screen_def"][de])
+    f["depth"] = float((S["depth_sh"].loc[off] * S["depth_def"].loc[de].reindex(S["depth_sh"].columns).fillna(0)).sum())
+    f["pace"] = -((S["pace_o"][off] + S["pace_d"][de]) / 2 - lg["pace"]) / lg["pace"]
+    f["gl"] = float(S["gl"][off] - lg["gl"])
+    f["leadgap"], f["trailgap"] = float(S["lead"][off] - lg["lead"]), float(S["trail"][off] - lg["trail"])
+    return {k: float(v) for k, v in f.items()}
+
+
+def _row_feats(d: pd.DataFrame) -> dict:
+    """Factor x the part of the player's projection it acts on, in fantasy points."""
+    passp = d.pass_yds / 25 + 4 * d.pass_td
+    recp = d.rec + d.rec_yds / 10 + 6 * d.rec_td
+    rushp = d.rush_yds / 10 + 6 * d.rush_td
+    X = {}
+    for pos in FEATS:
+        m = (d.pos == pos).to_numpy()
+        base = {"QB": passp, "WR": recp, "TE": recp, "RB": rushp}[pos]
+        for k in FEATS[pos]:
+            src = base
+            sign = 1.0
+            if pos == "RB" and k == "screen":
+                src = recp
+            if k == "pace":
+                src = passp + recp + rushp
+            if pos == "RB" and k in ("gl", "script"):
+                sign = -1.0                                   # more passing at the goal line / in the script hurts the back
+            X[(pos, k)] = np.where(m, sign * d["tf_" + k].fillna(0) * src, 0.0)
+    return X
+
+
+def layer(j: pd.DataFrame, cs: int, week: int, games: pd.DataFrame, p: pd.DataFrame | None = None, lam: float = 40.0):
+    """j: model rows with fin_ppr, act, stat projections. Returns (adjustment in PPR points, info)."""
+    if p is None:
+        p = load([cs - 3, cs - 2, cs - 1, cs])
+    G = _game_table(p)
+    gm = games[games.game_type == "REG"][["game_id", "season", "week", "home_team", "away_team"]]
+    rows, live = [], {}
+    for s in sorted(j.season.unique()):
+        for w in sorted(j[(j.season == s) & (j.week >= 5)].week.unique()):
+            if (s, w) > (cs, week) or s < cs - 2:
+                continue
+            cur = p[(p.season == s) & (p.week < w)]
+            if cur.game_id.nunique() < 40:
+                continue
+            S = splits(cur)
+            fit = {m: _fit(_train(G, m, s, w), 3.0) for m in ("blitz", "box8", "light")}
+            for r in gm[(gm.season == s) & (gm.week == w)].itertuples():
+                for off, de in ((r.away_team, r.home_team), (r.home_team, r.away_team)):
+                    dep = {m: {"pred": mu + a.get(de, 0) + b.get(off, 0), "off": mu + b.get(off, 0)} for m, (mu, a, b) in fit.items()}
+                    f = factors(S, off, de, dep)
+                    if f:
+                        rows.append({"season": s, "week": w, "team": off, **{"tf_" + k: v for k, v in f.items()}})
+            if (s, w) == (cs, week):
+                live = {"S": S, "fit": fit}
+    F = pd.DataFrame(rows)
+    d = j.merge(F, on=["season", "week", "team"], how="left")
+    assert len(d) == len(j)
+    sp = (d.spread.fillna(0).clip(-10, 10) / 10).to_numpy()      # positive = this team is favoured
+    d["tf_script"] = np.where(sp > 0, sp * d.tf_leadgap, -sp * d.tf_trailgap)
+    X = _row_feats(d)
+    cols = list(X)
+    M = np.column_stack([X[c] for c in cols])
+    has = d.tf_blitz.notna().to_numpy()
+    y = (d.act - d.fin_ppr).to_numpy()
+    ok = has & np.isfinite(y) & ((d.fin_ppr >= 5).to_numpy())
+    tt = ((d.season - d.season.min()) * 18 + d.week).to_numpy()
+    adj = np.zeros(len(d))
+    coef_live = np.zeros(len(cols))
+    sd = M[ok].std(0) + 1e-9
+    cap = np.array([CAP_EPA if c[1] in ("pa", "depth", "screen") else CAP_RATIO for c in cols])
+    for t in np.unique(tt[has]):
+        tr = ok & (tt < t)
+        if tr.sum() < 1500:
+            continue
+        A, b = M[tr] / sd, y[tr]
+        act = np.ones(len(cols), bool)
+        for _ in range(3):                                      # ridge, then drop factors whose sign contradicts the logic
+            beta = np.zeros(len(cols))
+            Aa = A[:, act]
+            beta[act] = np.linalg.solve(Aa.T @ Aa + lam * np.eye(act.sum()), Aa.T @ b)
+            if (beta >= 0).all():
+                break
+            act &= beta > 0
+            if not act.any():
+                beta[:] = 0
+                break
+        beta = np.minimum(np.maximum(beta, 0) / sd, cap)     # never more than the structural statement itself implies
+        te = has & (tt == t)
+        adj[te] = M[te] @ beta
+        if t == (cs - d.season.min()) * 18 + week:
+            coef_live = beta
+    lim = np.minimum(2.5, 0.15 * d.fin_ppr.clip(lower=0).to_numpy())
+    adj = np.clip(adj, -lim, lim)
+    # self-gating: a position only receives the adjustment while its own out-of-sample record says it helps
+    raw_adj, posv, fin, actv = adj.copy(), d.pos.to_numpy(), d.fin_ppr.to_numpy(), d.act.to_numpy()
+    gate_live, t_live = {}, (cs - d.season.min()) * 18 + week
+    for pos in FEATS:
+        pm = posv == pos
+        for t in np.unique(tt[has & pm]):
+            pr = ok & pm & (tt < t) & (raw_adj != 0)
+            gain = np.abs(fin[pr] - actv[pr]) - np.abs(fin[pr] + raw_adj[pr] - actv[pr])      # paired, per player-week
+            tstat = gain.mean() / (gain.std() / np.sqrt(len(gain)) + 1e-12) if pr.sum() > 1 else 0.0
+            # confidence dial, not a switch: weight = 2*Phi(t)-1, the excess probability that the edge is real (0 when t <= 0)
+            wgt = max(0.0, math.erf(tstat / math.sqrt(2))) if pr.sum() >= 600 else 0.0
+            good = wgt > 0
+            adj[pm & (tt == t)] *= wgt
+            if t == t_live:
+                gate_live[pos] = {"open": bool(good), "n": int(pr.sum()), "t": R(tstat, 2), "w": R(wgt, 3),
+                                  "before": R(np.abs(fin[pr] - actv[pr]).mean(), 4) if pr.sum() else None,
+                                  "after": R(np.abs(fin[pr] + raw_adj[pr] - actv[pr]).mean(), 4) if pr.sum() else None}
+    T = ok & (adj != 0) & ~((d.season == cs) & (d.week >= week)).to_numpy()
+    info = {"coef": {f"{c[0]}_{c[1]}": R(v, 3) for c, v in zip(cols, coef_live)}, "n": int(T.sum()), "cap": [CAP_RATIO, CAP_EPA], "gate": gate_live}
+    for pos in FEATS:
+        m = T & (d.pos == pos).to_numpy()
+        if m.sum():
+            a_, f_ = d.act.to_numpy()[m], d.fin_ppr.to_numpy()[m]
+            info.setdefault("pos", {})[pos] = {"n": int(m.sum()), "before": R(np.abs(f_ - a_).mean(), 4), "after": R(np.abs(f_ + adj[m] - a_).mean(), 4)}
+    if T.sum():
+        a, f0, f1_ = d.act.to_numpy()[T], d.fin_ppr.to_numpy()[T], d.fin_ppr.to_numpy()[T] + adj[T]
+        info.update({"mae_before": R(np.abs(f0 - a).mean(), 4), "mae_after": R(np.abs(f1_ - a).mean(), 4),
+                     "rmse_before": R(np.sqrt(((f0 - a) ** 2).mean()), 4), "rmse_after": R(np.sqrt(((f1_ - a) ** 2).mean()), 4),
+                     "mean_abs_adj": R(np.abs(adj[T]).mean(), 3)})
+    # per-row contributions for the live week (which factor moved the number)
+    parts = {}
+    for i, c in enumerate(cols):
+        parts.setdefault(c[1], np.zeros(len(d)))
+        parts[c[1]] += M[:, i] * coef_live[i]
+    out = pd.DataFrame({"tac_adj": adj, "tac_raw": raw_adj}, index=j.index)
+    for k, v in parts.items():
+        out["tc_" + k] = v
+    for k in ("blitz", "box", "runshift", "lane", "pa", "screen", "depth", "pace", "gl", "script"):
+        out["tf_" + k] = d["tf_" + k].to_numpy()
+    return out, info, live

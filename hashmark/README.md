@@ -105,3 +105,26 @@ Cover 1–6) are only published after a season ends, so the site shows last seas
 and packs them into `site/data/faces.jpg`, `site/data/logos.png` and `site/data/photos.js`. They are
 third-party images, included for personal use; without them the site falls back to drawn avatars and
 badges. Remove those three files before publishing the site for anyone else.
+
+## Tactics in the number (layer 9) and the deployment what-if
+
+`pipeline/tactics.py::layer` puts the tactical read into the projection itself, under three rules:
+
+1. **Structure first.** Ten factors (blitz response, box count, run lanes, run/pass tilt, play action, screens,
+   pass depth, pace, goal-line tendency, game script) are each turned into a face-value effect on the part of a
+   player's projection they act on, using the offense's own shrunk splits and the expected deployment.
+2. **History sets the weight.** A walk-forward ridge on the residual of the blended projection learns one weight
+   per position x factor. A weight whose sign contradicts the football logic is dropped; none may exceed 1.5x
+   (3x for EPA-scaled factors) the face value. The total is clipped to min(2.5 pts, 15% of the projection).
+3. **Confidence dial per position.** The adjustment is multiplied by `max(0, 2*Phi(t)-1)`, where `t` is the paired
+   t-statistic of the layer's own out-of-sample improvement for that position in earlier weeks (>= 600 rows).
+   Unproven positions get zero; weak evidence moves the number a little.
+
+Current honest reading (2026 wk 14): RB t = +0.71 -> 52% dial (MAE 5.479 -> 5.470 on 1,413 rows); QB, WR and TE
+did not improve in the back-test and sit at 0%. On the rows where the gated layer was actually applied (n = 738)
+MAE went 5.321 -> 5.327, i.e. no demonstrated edge yet; the dials are recomputed on every refresh.
+
+The matchup page also has a **deployment what-if** per offense: drag the opponent's blitz rate, light-box and
+stacked-box share, or flip the game script, and every projection on that team is recomputed from the offense's
+own splits (yards per dropback vs blitz / no blitz, yards per carry and run rate by box count, situational
+pass rate). This is a face-value scenario tool and is deliberately not weight-adjusted.

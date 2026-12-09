@@ -15,7 +15,7 @@
   const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DST'];
   const S = {
     lang: store.get('lang', 'zh'), fmt: store.get('fmt', 'ppr'), page: 'board',
-    pos: 'ALL', q: '', game: null, sort: 'proj', limit: 60, sel: null, wx: {},
+    pos: 'ALL', q: '', game: null, sort: 'proj', limit: 60, sel: null, wx: {}, tx: {},
     roster: store.get('roster', null), slots: store.get('slots', { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, K: 1, DST: 1 }),
     mode: 'mean', h2h: store.get('h2h', null), mu: null, defSort: { k: 'adj_ypt', d: -1 },
     accSeason: null, calPos: 'WR', trackWeek: null, callWeek: null, trackQ: '', lab: 'ypt',
@@ -237,12 +237,27 @@
 
   /* weather override -> stat ratios for one side */
   function ratios(g, side) {
-    const o = S.wx[g.id];
-    if (!o || isIndoor(g)) return null;
-    const rypt = wmult('ypt', o) / side.wm.ypt, rcr = wmult('cr', o) / side.wm.cr, rdbm = wmult('db_share', o) / side.wm.db;
-    const db2 = clamp(side.db * rdbm, 18, 55), runs2 = Math.max(side.runs + side.db - db2, 8);
-    const pt2 = clamp(side.ptd_share * Math.pow(rypt, 1.5), 0.3, 0.88);
-    return { rypt, rcr, rdb: db2 / side.db, rr: runs2 / side.runs, rptd: pt2 / side.ptd_share, rrtd: (1 - pt2) / (1 - side.ptd_share), db2, runs2 };
+    const o = S.wx[g.id], i = g.sides.indexOf(side), x = S.tx[g.id + '|' + i], wxOn = o && !isIndoor(g), tx = x ? tacRatios(g, i, x) : null;
+    if (!wxOn && !tx) return null;
+    let rypt = 1, rcr = 1, rdbm = 1, rypc = 1;
+    if (wxOn) { rypt = wmult('ypt', o) / side.wm.ypt; rcr = wmult('cr', o) / side.wm.cr; rdbm = wmult('db_share', o) / side.wm.db; }
+    const P = side.db + side.runs;
+    let db2 = clamp(side.db * rdbm, 18, 55), runs2 = Math.max(P - db2, 8);
+    if (tx) { runs2 = clamp(runs2 * tx.rrun + tx.dpr * -P, 8, P - 18); db2 = P - runs2; rypt *= tx.rypt; rypc = tx.rypc; }
+    const pt2 = clamp(side.ptd_share * Math.pow(rypt, 1.5) * Math.pow(rypc, -1), 0.3, 0.88);
+    return { rypt, rcr, rypc, rdb: db2 / side.db, rr: runs2 / side.runs, rptd: pt2 / side.ptd_share, rrtd: (1 - pt2) / (1 - side.ptd_share), db2, runs2 };
+  }
+  /* opponent-deployment what-if: the offense's own splits re-mixed under an assumed blitz rate / box mix / game script (face value, unweighted) */
+  function tacRatios(g, i, x) {
+    const o = g.sides[i].team, sp = TAC && TAC.sp ? TAC.sp[o] : null, dp = depOf(g, i), O = tacT(o);
+    if (!sp || !dp) return null;
+    const b0 = dp.blitz.pred, l0 = dp.light.pred, h0 = dp.box8.pred, b = x.blitz ?? b0;
+    let l = x.light ?? l0, h = x.box8 ?? h0; if (l + h > 0.98) { const k = 0.98 / (l + h); l *= k; h *= k; }
+    const mix = (v, L, Hh) => L * v[0] + (1 - L - Hh) * v[1] + Hh * v[2];
+    const rypt = (b * sp.yb + (1 - b) * sp.yn) / (b0 * sp.yb + (1 - b0) * sp.yn), rypc = mix(sp.yc, l, h) / mix(sp.yc, l0, h0), rrun = mix(sp.rr, l, h) / mix(sp.rr, l0, h0);
+    let dpr = 0;
+    if (x.script && O && O.off.sit[x.script][0] != null) { const s0 = g.sides[i]; dpr = 0.5 * (O.off.sit[x.script][0] - s0.db / (s0.db + s0.runs)); }
+    return { rypt: clamp(rypt, 0.8, 1.2), rypc: clamp(rypc, 0.75, 1.3), rrun: clamp(rrun, 0.75, 1.3), dpr: clamp(dpr, -0.12, 0.12), b, l, h, b0, l0, h0 };
   }
   const stdOf = (s) => (s.py || 0) / 25 + 4 * (s.ptd || 0) - 2 * (s.int || 0) + ((s.ry || 0) + (s.rcy || 0)) / 10 + 6 * ((s.rtd || 0) + (s.rctd || 0)) - 2 * (s.fum || 0);
   /* current view of a player: stats, projection and draw scalers under the active weather */
@@ -255,7 +270,7 @@
     const s = p.st, q = p.pos === 'QB';
     const n = {
       ...s, tg: s.tg * r.rdb, rec: s.rec * r.rdb * r.rcr, rcy: s.rcy * r.rdb * r.rypt, rctd: s.rctd * r.rptd,
-      ra: q ? s.ra : s.ra * r.rr, ry: q ? s.ry : s.ry * r.rr, rtd: s.rtd * r.rrtd,
+      ra: q ? s.ra : s.ra * r.rr, ry: q ? s.ry : s.ry * r.rr * r.rypc, rtd: s.rtd * r.rrtd,
       pa: s.pa * r.rdb, pc: s.pc * r.rdb * r.rcr, py: s.py * r.rdb * r.rypt, ptd: s.ptd * r.rptd, int: s.int * r.rdb,
     };
     const std = Math.max(base.std + stdOf(n) - stdOf(s), 0), rec = n.rec;
@@ -533,6 +548,14 @@
     callsT: '本周独立判断', callsS: '独立模型与行业共识分歧最大的球员。历史上同等分歧时实际结果偏向哪边,见"模型与回测"',
     callUp: 'Hashmark 看高', callDn: 'Hashmark 看低', callRow: '独立 {0} · 共识 {1}', noCons: '共识没有给出预测',
     drv_market: '盘口环境', drv_defense: '对手防守', drv_tilt: '对位', drv_weather: '天气', drv_absences: '队友缺阵', drv_role: '近期角色', drvLead: '主因:{0}',
+    fTac: '战术层(第 9 层)', l9: '战术进入数字', l9p: '十个战术因素(闪击应对、箱内人数、冲球路线、假跑真传、屏风、传球深度、节奏、门线、比赛剧本、冲传倾斜)先按结构算出"照字面该加减多少分",再由历史残差学出每个因素的权重(方向必须符合战术逻辑,否则归零;权重不超过字面值的 {0} 倍)。每个位置再乘一个"置信度旋钮"= 该位置历史上这层修正确实有效的超额概率,没被数据证明的位置权重为 0。',
+    txT: '对手布置推演', txS: '拖动假设,{0} 全队预测即时重算', txBlitz: '闪击率', txLight: '轻箱(≤6 人)', txBox8: '堆箱(≥8 人)', txScript: '比赛剧本', txExp: '按盘口', txLead: '领先控场', txTrail: '落后追分',
+    txEff: '按 {0} 本季自己的分项数据推演:传球每次 {1} · 冲球每次 {2} · 冲球次数 {3} · 传球次数 {4}。这是"如果布置变成这样"的字面推演,不经过权重折算。', txBase: '模型预计 {0}',
+    tcT: '战术修正明细', tcS: '结构读数 × 学到的权重 × 位置置信度', tcF: '战术因素', tcV: '结构读数', tcW: '权重', tcC: '字面修正', tcSum: '字面合计 {0} 分 × {1} 位置置信度 {2} = 实际计入 <b>{3}</b> 分。',
+    tcOff: '{0} 位置的战术修正在历史回测里没有证明有效({1} 个样本,t = {2}),所以置信度为 0,数字不动;上面的结构读数只作参考。', tcOn: '{0} 位置历史回测:修正前 MAE {1} → 修正后 {2}({3} 个样本,t = {4})。',
+    tf_blitz: '闪击应对', tf_box: '箱内人数', tf_runshift: '冲传倾斜', tf_lane: '冲球路线', tf_pa: '假跑真传', tf_screen: '屏风短传', tf_depth: '传球深度', tf_pace: '节奏', tf_gl: '门线倾向', tf_script: '比赛剧本',
+    tlT: '第 9 层 · 战术进入数字的审计', tlS: '每个位置的置信度旋钮,只用更早的周算', tlPos: '位置', tlN: '样本', tlB: '修正前 MAE', tlA: '修正后 MAE', tlTt: 't 值', tlW: '置信度', tlCoef: '当前各因素权重(0 = 方向不符合逻辑或无信号,被剔除)',
+    tlNote: '诚实结论:目前有正向证据的位置:{3};回测里没有改善、置信度为 0 的位置:{4}。全部因素都在机制里,但只有被证明的部分会动数字,而且证据越弱动得越少;每天更新时置信度会随新数据自动变化。实际生效样本 {0} 个:MAE {1} → {2}。',
     fCons: '共识校准',
     vT: '结论', vTier1: '必上', vTier2: '稳定首发', vTier3: '可首发', vTier4: '看对位', vTier5: '板凳', vRank: '{0} 第 {1} 名 / {2}',
     finT: '位置排名概率', finS: '{0} 次模拟里,他在同位置的名次', finTop: '前 {0}', finMed: '名次中位数 {0}',
@@ -583,6 +606,14 @@
     callsT: 'Independent calls this week', callsS: 'Largest gaps between the independent model and the consensus. What happened historically at gaps like these is on the Model page',
     callUp: 'Hashmark higher', callDn: 'Hashmark lower', callRow: 'model {0} · consensus {1}', noCons: 'No consensus projection',
     drv_market: 'market', drv_defense: 'opposing defense', drv_tilt: 'matchup', drv_weather: 'weather', drv_absences: 'absences', drv_role: 'recent role', drvLead: 'Driver: {0}',
+    fTac: 'Tactics (layer 9)', l9: 'Tactics in the number', l9p: 'Ten tactical factors (blitz response, box count, run lanes, play action, screens, pass depth, pace, goal line, game script, run/pass tilt) are first turned into a face-value point change, then history learns a weight for each (sign must match the football logic or it is dropped; never above {0}× face value). Each position then gets a confidence dial = the excess probability that the correction has really helped that position; unproven positions get zero.',
+    txT: 'Opponent deployment what-if', txS: 'Drag the assumption; every {0} projection recomputes', txBlitz: 'Blitz rate', txLight: 'Light box (≤6)', txBox8: 'Stacked box (≥8)', txScript: 'Game script', txExp: 'Per the line', txLead: 'Leading', txTrail: 'Trailing',
+    txEff: 'From {0}\'s own splits this season: yards per dropback {1} · yards per carry {2} · carries {3} · dropbacks {4}. A face-value what-if, not weight-adjusted.', txBase: 'model expects {0}',
+    tcT: 'Tactical correction detail', tcS: 'structural reading × learned weight × position confidence', tcF: 'Factor', tcV: 'Structural', tcW: 'Weight', tcC: 'Face value', tcSum: 'Face-value total {0} pts × {1} confidence {2} = <b>{3}</b> pts applied.',
+    tcOff: 'The tactical correction has not proven itself for {0} in the back-test ({1} samples, t = {2}), so its confidence is 0 and the number is untouched; the structural readings above are for reference.', tcOn: '{0} back-test: MAE {1} before → {2} after ({3} samples, t = {4}).',
+    tf_blitz: 'Blitz response', tf_box: 'Box count', tf_runshift: 'Run/pass tilt', tf_lane: 'Run lanes', tf_pa: 'Play action', tf_screen: 'Screens', tf_depth: 'Pass depth', tf_pace: 'Pace', tf_gl: 'Goal line', tf_script: 'Game script',
+    tlT: 'Layer 9 · audit of tactics in the number', tlS: 'confidence dial per position, from earlier weeks only', tlPos: 'Position', tlN: 'Samples', tlB: 'MAE before', tlA: 'MAE after', tlTt: 't', tlW: 'Confidence', tlCoef: 'Current factor weights (0 = wrong-signed or no signal, dropped)',
+    tlNote: 'Honest reading: positions with positive evidence so far: {3}; positions where the back-test did not improve (confidence 0): {4}. Every factor is in the mechanism, but only the proven part moves the number, and weaker evidence moves it less; the dials update with each daily refresh. Applied sample {0}: MAE {1} → {2}.',
     fCons: 'Consensus pull',
     vT: 'Verdict', vTier1: 'Must start', vTier2: 'Solid starter', vTier3: 'Startable', vTier4: 'Matchup play', vTier5: 'Bench', vRank: '{0}{1} of {2}',
     finT: 'Positional finish odds', finS: 'Where he ranks at his position across {0} simulations', finTop: 'Top {0}', finMed: 'Median rank {0}',
@@ -654,7 +685,7 @@
   /* ---- positional finish odds from index-aligned draws ---- */
   const RANKS = new Map();
   function finishOdds(p) {
-    const key = S.fmt + '|' + JSON.stringify(S.wx) + '|' + p.pos;
+    const key = S.fmt + '|' + JSON.stringify(S.wx) + JSON.stringify(S.tx) + '|' + p.pos;
     if (!RANKS.has(key)) {
       if (RANKS.size > 12) RANKS.clear();
       const ps = H.players.filter((x) => x.pos === p.pos), D = ps.map((x) => draws(x)), n = D[0] ? D[0].length : 0, R = ps.map(() => new Array(n));
@@ -948,13 +979,38 @@
     return `<section class="card tac"><h3>${t('tbT', o)}<small>${t('tbS', o, dTeam, TAC.through_week)}</small></h3>
       <div class="tacg">
         <div class="tb"><h4>${t('tbPlan')}<small>${t('tbPlanS')}</small></h4><div class="notes">${plan.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('')}</div></div>
-        <div class="tb"><h4>${t('tbDep', dTeam)}<small>${t('tbDepS', dTeam, o)}</small></h4><div class="gzs">${gz}</div>
+        <div class="tb"><h4>${t('tbDep', dTeam)}<small>${t('tbDepS', dTeam, o)}</small></h4><div class="gzs">${gz}</div>${tacWhatIf(g, i)}
           <div class="pad note">${t('dSit', dTeam, pct(dd.blitz_d12), pct(dd.blitz_d3s), pct(dd.blitz_d3l), pct(dd.blitz_rz))}<br>${t('dBox', dTeam, pct(dd.box8_uc), pct(dd.box8_gun))}
             ${cv ? `<br><span class="dim">${t('tbCov', TAC.cov.season)}</span><br>${t('covLine', dTeam, pct(cv.man), cv.man_rk, pct(cv.two_high), cv.two_high_rk, cv.shells.map((s0) => `${shell(s0[0])} ${pct(s0[1])}`).join(' · '), e3(cv.epa_man), e3(cv.epa_zone))}${co ? ' ' + t('covOff', o, e3(co.epa_man), e3(co.epa_zone)) : ''}${cv.same_coach ? '' : ' ' + t('covNew')}` : ''}</div></div>
         <div class="tb"><h4>${t('tbCall')}<small>${t('tbCallS')}</small></h4><div class="srs">${sit}</div></div>
         <div class="tb"><h4>${t('tbRun')}<small>${t('tbRunS', o, dTeam)}</small></h4><div class="pad">${runLanes(o, dTeam)}<div class="scale"><i style="background:var(--lo)"></i>${t('tougher')}<i style="background:var(--mid)"></i><i style="background:var(--hi)"></i>${t('softer')}</div></div>
           <h4 style="border-top:1px solid var(--line-2)">${t('tbCon')}<small>${t('tbConS', o, dTeam)}</small></h4><div class="tablebox"><table class="mini"><tr><th></th><th>${t('cUse')}</th><th>${t('cEpa')}</th><th>${t('cDefEpa', dTeam)}</th></tr>${con}</table></div></div>
       </div></section>`;
+  }
+  const TFK = ['blitz', 'box', 'lane', 'runshift', 'pa', 'screen', 'depth', 'pace', 'gl', 'script'];
+  function tacDetail(p) {
+    const Ly = TAC && TAC.layer; if (!p.tac || !Ly) return '';
+    const gt = Ly.gate[p.pos] || { w: 0, n: 0, t: null }, rows = TFK.filter((k) => Ly.coef[p.pos + '_' + k] != null).map((k) => { const w = Ly.coef[p.pos + '_' + k], c = p.tac.c[k] || 0; return `<tr class="${w ? '' : 'off'}"><td>${t('tf_' + k)}</td><td>${sgp((p.pos === 'RB' && (k === 'gl' || k === 'script') ? -1 : 1) * p.tac.f[k], 1)}</td><td>${w ? '×' + w.toFixed(2) : '0'}</td><td class="${c > 0.04 ? 'up' : c < -0.04 ? 'dn' : 'dim'}">${w ? sg(c, 2) : '–'}</td></tr>`; }).join('');
+    return `<section class="card"><h3>${t('tcT')}<small>${t('tcS')}</small></h3><div class="tablebox"><table class="mini tcd"><tr><th>${t('tcF')}</th><th>${t('tcV')}</th><th>${t('tcW')}</th><th>${t('tcC')}</th></tr>${rows}</table></div>
+      <div class="pad note">${t('tcSum', sg(p.tac.raw, 2), p.pos, pct(gt.w || 0), sg(p.tac.adj, 2))} ${gt.w ? t('tcOn', p.pos, gt.before.toFixed(3), gt.after.toFixed(3), gt.n.toLocaleString(), sg(gt.t, 2)) : t('tcOff', p.pos, (gt.n || 0).toLocaleString(), gt.t == null ? '–' : sg(gt.t, 2))}</div></section>`;
+  }
+  function tacWhatIf(g, i) {
+    const o = g.sides[i].team, dp = depOf(g, i); if (!dp || !TAC.sp || !TAC.sp[o]) return '';
+    const key = g.id + '|' + i, x = S.tx[key] || {}, r = tacRatios(g, i, x), s0 = g.sides[i], v = view2(g, i);
+    const sl = (k, lab, base, max) => { const val = Math.round((x[k] ?? base) * 100); return `<label class="field"><span>${lab} <output>${val}%</output><em class="dim">${t('txBase', pct(base))}</em></span><input type="range" class="txS" data-k="${k}" data-key="${key}" min="0" max="${max}" step="1" value="${val}"></label>`; };
+    const chip = (val, lab) => `<button type="button" data-txs="${val}" data-key="${key}" aria-pressed="${(x.script || '') === val}">${lab}</button>`;
+    return `<div class="txw ${S.tx[key] ? 'on' : ''}"><h4>${t('txT')}<small>${t('txS', o)}</small></h4><div class="wxc txc">${sl('blitz', t('txBlitz'), dp.blitz.pred, 65)}${sl('light', t('txLight'), dp.light.pred, 85)}${sl('box8', t('txBox8'), dp.box8.pred, 60)}
+      <div class="field"><span>${t('txScript')}</span><div class="chips">${chip('', t('txExp'))}${chip('lead', t('txLead'))}${chip('trail', t('txTrail'))}</div></div>
+      <div><button type="button" class="btn alt" data-txr="${key}" ${S.tx[key] ? '' : 'disabled'}>${t('reset')}</button></div></div>
+      <div class="pad note" style="padding-top:0">${t('txEff', o, `<b>${sgp(r.rypt - 1, 1)}</b>`, `<b>${sgp(r.rypc - 1, 1)}</b>`, `<b>${sg(v.runs - s0.runs, 1)}</b>`, `<b>${sg(v.db - s0.db, 1)}</b>`)}</div></div>`;
+  }
+  function tacLayerAudit() {
+    const Ly = TAC && TAC.layer; if (!Ly) return '';
+    const P = ['QB', 'RB', 'WR', 'TE'], rows = P.map((k) => { const gt = Ly.gate[k]; if (!gt) return ''; return `<tr class="static"><td>${posChip(k)}</td><td class="n dim">${gt.n.toLocaleString()}</td><td class="n">${gt.before == null ? '–' : gt.before.toFixed(3)}</td><td class="n">${gt.after == null ? '–' : gt.after.toFixed(3)}</td><td class="n ${gt.t > 0 ? 'up' : 'dn'}">${sg(gt.t, 2)}</td><td class="n"><b>${pct(gt.w)}</b></td></tr>`; }).join('');
+    const coef = TFK.map((k) => `<tr class="static"><td>${t('tf_' + k)}</td>${P.map((q) => { const w = Ly.coef[q + '_' + k]; return `<td class="n ${w ? '' : 'dim'}">${w == null ? '' : w ? '×' + w.toFixed(2) : '0'}</td>`; }).join('')}</tr>`).join('');
+    return `<section class="card"><h3>${t('tlT')}<small>${t('tlS')}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>${t('tlPos')}</th><th class="n">${t('tlN')}</th><th class="n">${t('tlB')}</th><th class="n">${t('tlA')}</th><th class="n">${t('tlTt')}</th><th class="n">${t('tlW')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="pad dim" style="padding-bottom:0">${t('tlCoef')}</div><div class="tablebox"><table class="grid"><thead><tr><th>${t('tcF')}</th>${P.map((q) => `<th class="n">${q}</th>`).join('')}</tr></thead><tbody>${coef}</tbody></table></div>
+      <div class="pad note">${t('tlNote', (Ly.n || 0).toLocaleString(), Ly.mae_before == null ? '–' : Ly.mae_before.toFixed(3), Ly.mae_after == null ? '–' : Ly.mae_after.toFixed(3), P.filter((k) => Ly.gate[k] && Ly.gate[k].w > 0).map((k) => `${k} ${pct(Ly.gate[k].w)}`).join(' · ') || '–', P.filter((k) => !Ly.gate[k] || !(Ly.gate[k].w > 0)).join(' · ') || '–')}</div></section>`;
   }
   function tacAudit() {
     if (!TAC || !TAC.audit || !Object.keys(TAC.audit).length) return '';
@@ -992,6 +1048,7 @@
     if (p.why) {
       const items = [['fMarket', p.why.market], ['fDefense', p.why.defense], ['fTilt', p.why.tilt], ['fWeather', p.why.weather], ['fAbs', p.why.absences]];
       if (p.why.consensus != null && p.cons) items.push(['fCons', p.why.consensus]);
+      if (p.tac) items.push(['fTac', p.why.tactics || 0]);
       const span = Math.max(1.5, ...items.map((x) => Math.abs(x[1])));
       why = `<section class="card"><h3>${t('why')}<small>${t('whyS')}</small></h3><div style="padding:8px 0">${items.map(([k, val]) => {
         const w = Math.abs(val) / span * 50;
@@ -1044,7 +1101,7 @@
         <section class="card"><h3>${t('dist')}<small>${t('distS', H.meta.sims.toLocaleString(), p.d.length)}</small></h3><div class="pad">${histogram(act, pr, dnpShare)}</div></section>
         ${oddsCard(p, dr)}
         <section class="card"><h3>${t('statline')}</h3><table class="mini">${statT}</table></section>
-        ${why}${mt}${use}${log}
+        ${why}${tacDetail(p)}${mt}${use}${log}
         <div><button type="button" class="btn ${inR ? 'alt' : 'flag'}" id="rosterBtn">${inR ? t('remove') : t('addRoster')}</button></div>
       </div>`;
     el.classList.add('on'); $('#scrim').classList.add('on'); el.setAttribute('aria-hidden', 'false');
@@ -1088,7 +1145,7 @@
     const s = g.sides[i], r = ratios(g, s);
     if (!r) return s;
     const db = r.db2, runs = r.runs2;
-    return { ...s, db, runs, plays: db + runs, pass_rate: db / (db + runs), ypt: s.ypt * r.rypt, cr: s.cr * r.rcr, pass_yds: s.pass_yds * r.rdb * r.rypt, rush_yds: s.rush_yds * r.rr };
+    return { ...s, db, runs, plays: db + runs, pass_rate: db / (db + runs), ypt: s.ypt * r.rypt, cr: s.cr * r.rcr, pass_yds: s.pass_yds * r.rdb * r.rypt, rush_yds: s.rush_yds * r.rr * r.rypc };
   }
   function renderMatchups() {
     const g = GBY.get(S.mu) || H.games[0]; S.mu = g.id;
@@ -1258,7 +1315,7 @@
     app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats">${B ? `<span><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span>` : ''}<span><b>${m.headline.mae.toFixed(2)}</b>${B ? t('bRaw') : 'Hashmark'} · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
         ${benchBlock()}
-        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">0${i}</div><h4>${t('l' + i)}</h4><p>${i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
+        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">0${i}</div><h4>${t('l' + i)}</h4><p>${i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>
           <div class="tablebox"><table class="grid"><thead><tr><th>${t('aPos')}</th><th class="n">${t('aN')}</th><th class="n">${t('aModel')}</th><th class="n">${t('aEwm')}</th><th class="n">${t('aSeason')}</th><th class="n">${t('aLast4')}</th><th class="n">${t('aGain')}</th><th class="n">${t('aR')}</th><th class="n">${t('aBias')}</th></tr></thead><tbody>${accT}</tbody></table></div></section>
@@ -1284,7 +1341,7 @@
             <tr><td>${posChip('DST')}</td><td>${A.dst.n}</td><td><b>${A.dst.model_mae.toFixed(2)}</b></td><td>${A.dst.season_avg_mae.toFixed(2)}</td><td>${A.dst.model_r.toFixed(2)} / ${A.dst.season_avg_r.toFixed(2)}</td></tr></table>
             <h3 style="border-top:1px solid var(--line)">${t('srcT')}</h3><div class="pad prose" style="font-size:13px"><p>${t('src1')}</p><p>${t('src2')}</p><p>${t('src3', m.seasons[0], m.seasons[1], m.plays.toLocaleString(), m.player_games.toLocaleString(), m.generated.replace('T', ' ').replace('Z', ''))}</p></div></section>
         </div>
-        ${tacAudit()}
+        ${tacLayerAudit()}${tacAudit()}
         <section class="card"><h3>${t('trackT')}<small>${t('trackS', m.season)}</small></h3>
           <div class="bar"><div class="chips">${weeks.map((x) => `<button type="button" data-tw="${x}" aria-pressed="${!tq && x === tw}">${x}</button>`).join('')}</div>
             <label class="field" style="flex:1 1 180px"><span>${t('search')}</span><input id="trackQ" type="search" value="${esc(S.trackQ)}" autocomplete="off"></label>
@@ -1343,7 +1400,7 @@
   }
 
   document.addEventListener('click', (ev) => {
-    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-dsort],[data-precip],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive');
+    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-dsort],[data-precip],[data-txs],[data-txr],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive');
     if (!el) { $$('.sugg ul').forEach((u) => { u.hidden = true; }); return; }
     const d = el.dataset;
     if (el.id === 'langBtn') { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('lang', S.lang); return render(); }
@@ -1365,6 +1422,8 @@
     if (d.cw) { S.callWeek = +d.cw; return render(); }
     if (d.dsort) { S.defSort = { k: d.dsort, d: S.defSort.k === d.dsort ? -S.defSort.d : -1 }; return render(); }
     if (d.precip != null) { const g = GBY.get(S.mu); S.wx[g.id] = { ...curWx(g), precip: +d.precip, live: false }; return render(); }
+    if (d.txs != null) { const c = { ...(S.tx[d.key] || {}) }; if (d.txs) c.script = d.txs; else delete c.script; if (Object.keys(c).length) S.tx[d.key] = c; else delete S.tx[d.key]; return render(true); }
+    if (d.txr) { delete S.tx[d.txr]; return render(true); }
     if (el.id === 'moreBtn') { S.limit += 60; return render(); }
     if (el.id === 'sheetX' || el.id === 'scrim') return closeSheet();
     if (el.id === 'rosterBtn') { toggleRoster(S.sel); return render(); }
@@ -1378,13 +1437,14 @@
     if (el.id === 'q') { S.q = el.value; S.limit = 60; return render(true); }
     if (el.id === 'trackQ') { S.trackQ = el.value; return render(true); }
     if (el.id === 'addIn' || el.classList.contains('h2hIn')) return suggest(el);
+    if (el.classList.contains('txS')) { S.tx[el.dataset.key] = { ...(S.tx[el.dataset.key] || {}), [el.dataset.k]: +el.value / 100 }; el.closest('label').querySelector('output').textContent = el.value + '%'; return; }
     if (el.id === 'wxTemp' || el.id === 'wxWind') { const g = GBY.get(S.mu), w = { ...curWx(g), live: false }; w[el.id === 'wxTemp' ? 'temp' : 'wind'] = +el.value; S.wx[g.id] = w; el.closest('label').querySelector('output').textContent = el.value; }
   });
   document.addEventListener('change', (ev) => {
     const el = ev.target;
     if (el.id === 'sortSel') { S.sort = el.value; return render(); }
     if (el.dataset.slot) { S.slots[el.dataset.slot] = clamp(+el.value || 0, 0, 4); store.set('slots', S.slots); return render(true); }
-    if (el.id === 'wxTemp' || el.id === 'wxWind') return render(true);
+    if (el.id === 'wxTemp' || el.id === 'wxWind' || el.classList.contains('txS')) return render(true);
   });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.sel) closeSheet(); });
   /* one tooltip for every [data-tip] */

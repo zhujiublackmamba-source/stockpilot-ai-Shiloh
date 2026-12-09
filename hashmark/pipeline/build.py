@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import data as D
 import evaluate as EV
 import consensus as CN
+TKEYS = ["blitz", "box", "runshift", "lane", "pa", "screen", "depth", "pace", "gl", "script"]
 import sim as SM
 import weatherlab as WL
 from features import DEPTHS, LOCS, decayed, asof
@@ -253,19 +254,31 @@ def main():
     all_row = sc[sc.pos == "ALL"].iloc[0]
 
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
-    bench = None
+    bench, tac_layer = None, None
     try:
         cons = CN.load(cs, week, offline=a.offline)
         j = CN.attach(e.proj, cons)
         assert len(j) == len(e.proj)
         j, binfo = CN.blend(j, e.truth, cs, week)
+        try:                                                  # layer 9: tactics, weighted and gated by their own record
+            import tactics as TC
+            tout, tinfo, tlive = TC.layer(j, cs, week, e.games)
+            rr_ = (tout.tac_adj / j.fin_ppr.where(j.fin_ppr > 0.5)).fillna(0).to_numpy()
+            for f in ("ppr", "half", "std"):
+                j["fin_" + f] = j["fin_" + f] * (1 + rr_)
+            for c_ in tout.columns:
+                j[c_] = tout[c_].to_numpy()
+            tac_layer = {"info": tinfo, "live": tlive}
+            print("      tactics layer:", {k: v for k, v in tinfo.items() if k != "coef"}, flush=True)
+        except Exception as ex:
+            print("      tactics layer skipped:", repr(ex), flush=True)
         bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
         bench["blend"] = binfo
         e.proj = e.proj.reset_index(drop=True)
         for f in ("ppr", "half", "std"):
             e.proj["raw_" + f] = e.proj["fp_" + f]
             e.proj["fp_" + f] = j["fin_" + f].to_numpy()
-        for c_ in [c for c in j.columns if c.startswith("c_")]:
+        for c_ in [c for c in j.columns if c.startswith(("c_", "tac_", "tf_", "tc_"))]:
             e.proj[c_] = j[c_].to_numpy()
         print("      benchmark:", {k: bench["all"][k]["mae"] for k in ("raw", "cons", "final", "naive")}, bench["weeks_won"], binfo, flush=True)
     except Exception as ex:
@@ -361,6 +374,8 @@ def main():
         c = cf.loc[pid] if pid in cf.index else None
         sa = season_avg.loc[pid] if pid in season_avg.index else None
         has_c = ("c_ppr" in P.columns) and pd.notna(p.c_ppr)
+        has_t = ("tf_blitz" in P.columns) and pd.notna(p.tf_blitz)
+        tadj = float(p.tac_adj) if has_t else 0.0
         sc_ = float(np.clip(p.fp_ppr / p.raw_ppr, 0.25, 2.5)) if p.raw_ppr > 0.5 else 1.0
         players.append({
             "id": pid, "name": p.full_name, "pos": p.pos, "team": p.team, "opp": p.opp, "home": int(p.home),
@@ -394,7 +409,9 @@ def main():
             "mt": {"tilt": R(p.tilt, 4), "pos": R(p.mt_pos, 4), "depth": R(p.mt_depth, 4), "side": R(p.mt_loc, 4)},
             "why": None if c is None else {"market": R(c.market), "defense": R(c.defense), "tilt": R(c.tilt),
                                            "weather": R(c.wx), "absences": R(c.absences),
-                                           "consensus": R(p.fp_ppr - p.raw_ppr)},
+                                           "consensus": R(p.fp_ppr - p.raw_ppr - tadj), "tactics": R(tadj)},
+            "tac": None if not has_t else {"adj": R(p.tac_adj), "raw": R(p.tac_raw),
+                                            "f": {k: R(p["tf_" + k], 4) for k in TKEYS}, "c": {k: R(p["tc_" + k]) for k in TKEYS}},
             "avg": None if sa is None else {"g": int(sa.g), "ppr": R(sa.ppr, 1), "half": R(sa.half, 1), "std": R(sa["std"], 1)},
             "log": lg, "d": d_std, "r": d_rec,
         })
@@ -482,6 +499,13 @@ def main():
     try:
         import tactics
         tac = tactics.build(cs, week, e.games)
+        if tac_layer:
+            tac["layer"] = tac_layer["info"]
+            S_ = tac_layer["live"].get("S")
+            if S_:
+                tac["sp"] = {tm: {"yb": R(S_["yb"][tm], 2), "yn": R(S_["yn"][tm], 2),
+                                  "yc": [R(S_["yc_" + k][tm], 2) for k in "lmh"], "rr": [R(S_["rr_" + k][tm]) for k in "lmh"]}
+                             for tm in S_["teams"]}
         print("      tactics audit:", {k: (v["league"], v["def_only"], v["two_way"]) for k, v in tac["audit"].items()}, flush=True)
     except Exception as ex:
         print("      tactics skipped:", repr(ex), flush=True)

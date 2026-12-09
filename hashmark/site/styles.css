@@ -573,3 +573,14 @@ td.up, small.up, .rk.up { color: var(--good); } td.dn, small.dn, .rk.dn { color:
 .tac table.mini td span.up { color: var(--good); } .tac table.mini td span.dn { color: var(--bad); }
 @media (max-width: 900px) { .tacg { grid-template-columns: 1fr; } .tacg .tb:nth-child(odd) { border-right: 0; } }
 @media (max-width: 720px) { .sr { grid-template-columns: 96px 1fr 40px 34px; padding-inline: 10px; } .gz { grid-template-columns: 92px 1fr 44px 38px; padding-inline: 10px; } }
+
+/* v5: tactics in the number + deployment what-if */
+.txw { border-top: 1px solid var(--line-2); transition: background-color .2s ease; }
+.txw.on { background: color-mix(in srgb, var(--flag) 7%, transparent); }
+.txw h4 { border-top: 0 !important; }
+.txc { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 18px; padding: 10px 16px 14px !important; }
+.txc .field > span { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.txc output { font-size: 18px; }
+.txc em { font-style: normal; font-size: 11px; }
+table.tcd tr.off td { opacity: .5; }
+@media (max-width: 520px) { .txc { grid-template-columns: 1fr !important; } }

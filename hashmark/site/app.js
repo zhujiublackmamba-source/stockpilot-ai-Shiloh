@@ -815,7 +815,7 @@
       <div class="tri"><div class="trit"><i class="c" style="left:${x(p.cons[S.fmt])}%"></i><i class="r" style="left:${x(p.raw[S.fmt])}%"></i><i class="f" style="left:${x(p.proj[S.fmt])}%"></i><span class="span" style="left:${x(Math.min(p.raw[S.fmt], p.cons[S.fmt]))}%;width:${(Math.abs(p.raw[S.fmt] - p.cons[S.fmt]) / mx * 100).toFixed(1)}%"></span></div>
         <div class="tril"><span><i class="r"></i>${t('cRaw')} <b>${f1(p.raw[S.fmt])}</b></span><span><i class="c"></i>${t('cCons')} <b>${f1(p.cons[S.fmt])}</b></span><span><i class="f"></i>${t('cFin')} <b>${f1(p.proj[S.fmt])}</b></span><span>${t('cGap')} ${edgeChip(p)}</span></div></div>
       <table class="mini"><tr><th></th><th>${t('cRaw')}</th><th>${t('cCons')}</th><th>${t('cGap')}</th></tr>${body}</table>
-      <div class="pad note">${parts && !out0 ? t('cFrom', parts) + '<br>' : ''}${audit}${ecrLine(p)}</div></section>`;
+      <div class="pad note">${parts && !out0 ? t('cFrom', parts) + '<br>' : ''}${audit}${ecrLine(p)}${espnLine(p)}</div></section>`;
   }
   function scout(p, g, dr) {
     const out = [], add = (tone, txt) => out.push({ tone, txt }), u = p.use, Dt = H.teams[p.opp] || {}, D = Dt.def || {}, DR = Dt.def_rank || {}, sd = sideOf(p), zh = S.lang === 'zh';
@@ -992,6 +992,20 @@
     cwF3: '两个被否决的用法', cwF3p: '专家之间吵得越凶 ≠ 球员越难预测:分歧度对误差大小没有预测力(t < 1)。另外,存档是周五抓取的,已打完周四比赛的球员排名疑似带赛后信息,这 {0} 行在回测里一律不用。',
     cwH1: '单独 MAE(专家 / 共识)', cwH1t: '名次移植后的专家分数与行业共识各自的平均误差,同一批样本', cwH2: '权重', cwH3: '实际权重', cwH3t: '权重 × 置信度:专家换算分与当前数字之差有多少计入最终预测', cwH4: '生效样本 MAE',
     cwNote: '做法:最终数字 += 置信度 × 权重 × clip(专家换算分 − 当前数字, ±{0})。权重是此前各周的收缩最小二乘(限制在 0–1),置信度是这一步自己样本外改善的超额概率,两者都只用更早的周。±{0} 沿用第 8 层学到的截断值,没有为这一步另调。本周用每天更新的排名页;回测用每周五的存档,所以回测略保守。',
+    exT: '第三个外部意见(观察中)· ESPN 预测', exS: 'ESPN Fantasy 的每周预测(PPR)· 存档 {0} 周 · 覆盖 {1} 的样本 · 本周 {2} 人有预测(抓取于 {3})',
+    exNowOn: '<b>本周状态:已计入。</b>按规则目前只有 {0} 生效:{1} 名球员的数字因此改变,单人最多 {2} 分。其余位置的权重或置信度为 0,数字不动。',
+    exNowOff: '<b>本周状态:未改变任何数字。</b>目前没有任何位置的置信度大于 0。', exNowNone: '<b>本周状态:没有抓到 ESPN 的本周预测。</b>这一步本周不动任何数字。',
+    exF1: '单独看,它不如行业共识', exF1p: 'ESPN 自己的预测 MAE {0},行业共识 {1}({2} 个样本),两者相关 {3}。直接把两者取平均是 {4};这个便宜大部分已被第 8 层和专家排名拿走,所以下面只看"在现有数字之上还剩多少"。',
+    exF2: '有一个位置看起来有效,但证据不够', exF2p: '在已含专家排名的数字之上,按规则目前会生效的只有 {0}:{1}。单独与行业共识比,各位置赢下的赛季数是 {2}。但整个步骤算上早期曾短暂生效、后来被置信度关掉的位置,累计动过 {3} 个样本,MAE {4} → {5}(t = {6});全部样本 {7} → {8},{9} 周变好、{10} 周变差。两个来源 × 四个位置 × 三种接法里出现一个 t ≈ 2 并不稀奇,而且换一种接法(去偏、名次移植),“有效”的位置就变了(见实验记录)。',
+    exOn1: '{0} 个样本 MAE {1} → {2}(t = {3})', exWatch: '观察',
+    exNowShadow: '<b>本周状态:只观察,不改数字。</b>这一步整体的样本外战绩是 t = {0}({1} 个样本,MAE {2} → {3}),没有达到采纳线 t ≥ {4}。按规则它本周会改动 {5} 名 {6} 球员、单人最多 {7} 分;这些改动<b>没有</b>计入任何数字,ESPN 的预测只在球员页里作对照。',
+    espnShadow: 'ESPN 预测:{0} 分(PPR)。只作对照,不计入数字;若按规则计入,会是 {1} 分。', l8cS: '第三个外部意见(ESPN 自己的预测)也回测过:整体战绩不显著,只展示、不计入。',
+    exF3: '不是"消息更晚"的假象', exF3p: 'ESPN 的存档数字在开赛那一刻冻结,而我们周中就去读,回测可能因此偏乐观。检验:如果 {4} 的增量来自临场消息,它应该集中在“有技术位置球员出战存疑”的球队周。结果:无人存疑的球队周每样本改善 {0}({1} 个),有人存疑的 {2}({3} 个),看不出差别。这一条对它有利,但改变不了上面“整体不显著”的结论。',
+    exF3none: '目前没有生效的位置,无从检验。',
+    exH1: '单独 MAE(ESPN / 共识)', exH1t: 'ESPN 预测与行业共识各自的平均误差,同一批样本', exH2: '对共识', exH2t: '单独对比:赢下的赛季数,以及配对 t(正数 = ESPN 更准)', exH4: '偏差', exH4t: 'ESPN 预测减实际得分的平均值;正数 = 整体偏高',
+    exNote: '规则与专家排名相同:若计入,最终数字 += 置信度 × 权重 × clip(ESPN 预测 − 当前数字, ±{0}),权重和置信度都只用更早的周,没有新调任何参数。表里的权重、置信度和“生效样本”是按这条规则逐周回测出来的影子账,每天重算。是否计入不是自动的:整体战绩达到 t ≥ {1}(专家排名被采纳时是 1.76;“开球前名单”在 t = 1.0 时被否决)才会重新评估。ESPN 给不到 0.5 分的球员视为“没有预测”,不是“预测为 0”。',
+    fEspn: 'ESPN 预测(第三外部意见)', espnLine: 'ESPN 预测:{0} 分(PPR),计入 {1} 分。', espnIdle: 'ESPN 预测:{0} 分(PPR)。{1} 位置上这一步目前权重为 0,不计入。', espnZero: 'ESPN 本周几乎没有给他分数({0}),视为没有预测,不计入。',
+    l8c: '第三个外部意见是 ESPN 自己的预测,规则相同;目前只在 {0} 有效,本周改动 {1} 名球员的数字。',
     nbT: '实验记录', nbS: '{0} · 样本 {1} · 共 {2} 项:采纳 {3},否决 {4}', nbH1: '结论', nbH2: '试了什么', nbH3: '指标:之前 → 之后',
     nbNote: '这一栏是手记,不随每日更新重算;上面各板块里的数字才是每天重算的。被否决的实验同样保留:避免以后重复试,也方便检查我有没有只挑好看的说。',
     nb_adopted: '采纳', nb_rejected: '否决', nb_guard: '防护', nb_blocked: '受阻',
@@ -1025,6 +1039,20 @@
     cwF3: 'Two uses that were rejected', cwF3p: 'Louder disagreement among experts does not mean a harder player: it has no power to predict the size of the miss (t < 1). And because the archive is a Friday scrape, ranks of players whose Thursday game was over look contaminated; those {0} rows are never used in the back-test.',
     cwH1: 'MAE alone (exp. / cons.)', cwH1t: 'Mean error of the transplanted expert points and of the consensus on identical rows', cwH2: 'Weight', cwH3: 'Eff. weight', cwH3t: 'weight × dial: how much of the gap between expert points and the current number enters the final projection', cwH4: 'Moved-row MAE',
     cwNote: 'Rule: final += dial × weight × clip(expert points − current number, ±{0}). The weight is a shrunk least-squares fit on earlier weeks (kept in 0–1); the dial is the excess probability that this step has helped out of sample; both use earlier weeks only. ±{0} is the clip layer 8 learned, not tuned here. The live week uses the daily page; the back-test uses the Friday archive, so the back-test is slightly conservative.',
+    exT: 'Third outside opinion (on watch) · ESPN projections', exS: 'ESPN Fantasy weekly projections (PPR) · {0} archived weeks · covers {1} of rows · {2} players projected this week (fetched {3})',
+    exNowOn: '<b>This week: in the numbers.</b> By the rule only {0} is active now: {1} players\' numbers move, by at most {2} points each. Elsewhere weight or dial is 0 and nothing moves.',
+    exNowOff: '<b>This week: no number moved.</b> No position has a dial above 0 at the moment.', exNowNone: '<b>This week: ESPN\'s projections for the week could not be fetched.</b> The step moves nothing this week.',
+    exF1: 'On its own it is worse than the consensus', exF1p: 'ESPN\'s own projection has MAE {0} against {1} for the consensus ({2} rows); the two correlate at {3}. A plain average of the two gives {4}; most of that is already taken by layer 8 and the expert ranking, so what matters below is what is left on top of the current number.',
+    exF2: 'One position looks good, on too little evidence', exF2p: 'On top of the number that already holds the expert ranking, the rule would currently activate {0} only: {1}. Alone against the consensus, seasons won per position are {2}. But counting the positions that were briefly active before their dial closed, the step has moved {3} rows, MAE {4} → {5} (t = {6}); all rows {7} → {8}, {9} weeks better and {10} worse. With two sources, four positions and three wirings, one cell at t ≈ 2 is nothing rare, and under another wiring (de-biased, rank transplant) the position that “works” changes (see the lab notebook).',
+    exOn1: '{0} rows, MAE {1} → {2} (t = {3})', exWatch: 'on watch',
+    exNowShadow: '<b>This week: watched, not used.</b> The out-of-sample record of the step as a whole is t = {0} ({1} rows, MAE {2} → {3}), short of the bar for admission, t ≥ {4}. By the rule it would move {5} {6} players this week, by at most {7} points each; <b>none</b> of that is in any number, and ESPN\'s projection only appears on the player pages for comparison.',
+    espnShadow: 'ESPN projection: {0} pts (PPR). Shown for comparison only; under the rule it would move the number by {1}.', l8cS: 'A third outside opinion, ESPN\'s own projection, was back-tested too: its record as a whole is not significant, so it is shown but not used.',
+    exF3: 'Not a late-news artefact', exF3p: 'ESPN\'s archived numbers were frozen at kickoff, while the live page is read mid-week, so the back-test could flatter it. Check: if the {4} edge were late news it would sit in team-weeks where a skill player carried a game-status doubt. Result: {0} per row in team-weeks with no doubt ({1} rows), {2} where there was one ({3} rows). No visible difference. That speaks for it, but does not change the verdict above: not significant as a whole.',
+    exF3none: 'No position is active, so there is nothing to check.',
+    exH1: 'MAE alone (ESPN / cons.)', exH1t: 'Mean error of ESPN\'s projection and of the consensus on identical rows', exH2: 'vs cons.', exH2t: 'Alone against the consensus: seasons won, and the paired t (positive = ESPN closer)', exH4: 'Bias', exH4t: 'Mean of ESPN projection minus actual points; positive = too high on average',
+    exNote: 'The rule is the one of the expert ranking: if used, final += dial × weight × clip(ESPN projection − current number, ±{0}), weight and dial from earlier weeks only, no new parameter. Weights, dials and moved rows in the table are the shadow record of that rule, walked forward week by week and recomputed daily. Admission is not automatic: the step is reviewed again once its whole record reaches t ≥ {1} (the expert ranking was admitted at 1.76; the kickoff-actives idea was turned down at t = 1.0). A player ESPN gives less than 0.5 points counts as not projected, not as projected at zero.',
+    fEspn: 'ESPN projection (3rd outside opinion)', espnLine: 'ESPN projection: {0} pts (PPR); moves the number by {1}.', espnIdle: 'ESPN projection: {0} pts (PPR). For {1} this step currently has weight 0 and is not used.', espnZero: 'ESPN gives him next to nothing this week ({0}); treated as not projected and not used.',
+    l8c: 'A third outside opinion, ESPN\'s own projection, goes through the same rule; it currently helps {0} only and moves {1} players\' numbers this week.',
     nbT: 'Lab notebook', nbS: '{0} · sample {1} · {2} entries: {3} adopted, {4} rejected', nbH1: 'Verdict', nbH2: 'What was tried', nbH3: 'Metric: before → after',
     nbNote: 'This is a hand-kept notebook and is not recomputed by the daily refresh; the numbers in the sections above are. Rejected experiments stay on the page so they are not repeated, and so you can check that only the flattering ones were not the ones reported.',
     nb_adopted: 'adopted', nb_rejected: 'rejected', nb_guard: 'guard', nb_blocked: 'blocked',
@@ -1081,6 +1109,40 @@
         ${find(t('cwF3'), t('cwF3p', C.thursday_dropped.toLocaleString()))}</div>
       <div class="tablebox" style="border-top:1px solid var(--line-2)"><table class="grid"><thead><tr><th>${t('tlPos')}</th><th class="n" data-tip="${esc(t('cwH1t'))}">${t('cwH1')}</th><th class="n">${t('cwH2')}</th><th class="n">${t('tlW')}</th><th class="n">${t('tlTt')}</th><th class="n" data-tip="${esc(t('cwH3t'))}">${t('cwH3')}</th><th class="n">${t('tlN')}</th><th class="n">${t('cwH4')}</th><th class="n" data-tip="${esc(t('cwH5t'))}">${t('cwH5')}</th><th>${t('cwH6')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="pad note">${t('cwNote', C.clip)}</div></section>`;
+  }
+  /* ---- third outside opinion: ESPN's own projection ---- */
+  const espnOn = () => (B && B.espn && B.espn.pos ? CPOS.filter((k) => B.espn.pos[k] && B.espn.pos[k].w * B.espn.pos[k].dial > 0) : []);
+  const espnMoved = () => H.players.filter((p) => p.espn && p.espn.adj).length;
+  const espnLive = () => !!(B && B.espn && B.espn.live);
+  function espnLine(p) {
+    const e = p.espn; if (!e || e.pts == null || !B || !B.espn) return '';
+    if (!e.ok) return '<br>' + t('espnZero', f1(e.pts));
+    if (!espnOn().includes(p.pos)) return '<br>' + t('espnIdle', f1(e.pts), p.pos);
+    return '<br>' + (espnLive() ? t('espnLine', f1(e.pts), `<b>${sg(e.adj, 2)}</b>`) : t('espnShadow', f1(e.pts), sg(e.sh || 0, 2)));
+  }
+  function espnBlock() {
+    const C = B && B.espn; if (!C || !C.pos || !C.score || !C.h2h) return '';
+    const P = CPOS, sc = C.score, find = (h, x) => `<div class="fnd"><h4>${h}</h4><p>${x}</p></div>`, on = espnOn(), moved = espnMoved(), BP = C.by_pos || {};
+    const live = espnLive(), sh = H.players.filter((p) => p.espn && p.espn.sh), A = C.all || {};
+    const mx = Math.max(0, ...H.players.map((p) => Math.abs((p.espn && (live ? p.espn.adj : p.espn.sh)) || 0)));
+    const f3 = (v) => (v == null ? '–' : v.toFixed(3)), g4 = (v) => (v == null ? '–' : sg(v, 3));
+    const rows = P.map((k) => { const v = C.pos[k] || {}, a = BP[k] || {}, h = C.h2h[k] || {}, eff = (v.w || 0) * (v.dial || 0);
+      return `<tr class="static"><td>${posChip(k)}</td><td class="n">${h.x == null ? '–' : h.x.toFixed(2)} <span class="dim">/ ${h.cons == null ? '–' : h.cons.toFixed(2)}</span></td>
+        <td class="n"><b class="${h.seasons_won === h.seasons ? 'up' : h.seasons_won === 0 ? 'dn' : ''}">${h.seasons == null ? '–' : `${h.seasons_won}/${h.seasons}`}</b> <span class="dim">t ${h.t == null ? '–' : sg(h.t, 2)}</span></td><td class="n dim">${h.bias == null ? '–' : sg(h.bias, 2)}</td>
+        <td class="n">${(v.w || 0).toFixed(2)}</td><td class="n ${v.dial > 0 ? 'up' : 'dim'}"><b>${pct(v.dial || 0)}</b></td><td class="n dim">${sg(v.t, 2)}</td><td class="n ${eff > 0 ? '' : 'dim'}"><b>${eff.toFixed(2)}</b></td>
+        <td class="n dim">${a.n ? a.n.toLocaleString() : '0'}</td><td class="n">${a.n ? `${f3(a.before)} → <b class="${a.after < a.before ? 'up' : a.after > a.before ? 'dn' : ''}">${f3(a.after)}</b>` : '<span class="dim">–</span>'}</td>
+        <td>${C.live_n ? `<span class="tag nb ${eff > 0 ? (live ? 'adopted' : 'guard') : 'rejected'}">${t(eff > 0 ? (live ? 'cwYes' : 'exWatch') : 'cwIdle')}</span>` : '<span class="dim">–</span>'}</td></tr>`; }).join('');
+    const onTxt = on.map((k) => { const a = BP[k] || {}; return `${k} ${t('exOn1', (a.n || 0).toLocaleString(), `<b>${f3(a.before)}</b>`, `<b>${f3(a.after)}</b>`, a.t == null ? '–' : sg(a.t, 2))}`; }).join(';') || '–';
+    const won = P.filter((k) => C.h2h[k]).map((k) => `${k} ${C.h2h[k].seasons_won}/${C.h2h[k].seasons}`).join(' · '), F = C.fresh_check;
+    const now = !C.live_n ? t('exNowNone') : !live ? t('exNowShadow', sc.t == null ? '–' : sg(sc.t, 2), sc.applied_n.toLocaleString(), f3(sc.applied_before), f3(sc.applied_after), C.bar == null ? '–' : C.bar, sh.length, on.join(' / ') || '–', mx.toFixed(2))
+      : moved ? t('exNowOn', on.join(' / ') || '–', moved, mx.toFixed(2)) : t('exNowOff');
+    return `<section class="card lab"><h3>${t('exT')}<small>${t('exS', C.weeks, pct(C.cover), C.live_n, C.fresh ? C.fresh.replace('T', ' ').replace('Z', ' UTC') : '–')}</small></h3>
+      <div class="pad note cwn ${live && moved ? 'on' : ''}">${now}</div>
+      <div class="fnds">${find(t('exF1'), t('exF1p', f3(C.mae_x), f3(C.mae_cons), C.n.toLocaleString(), C.corr == null ? '–' : C.corr.toFixed(2), f3(C.mae_avg)))}
+        ${find(t('exF2'), t('exF2p', on.join(' / ') || '–', onTxt, won, sc.applied_n.toLocaleString(), `<b>${f3(sc.applied_before)}</b>`, `<b>${f3(sc.applied_after)}</b>`, sc.t == null ? '–' : sg(sc.t, 2), A.before == null ? '–' : A.before.toFixed(4), A.after == null ? '–' : A.after.toFixed(4), A.weeks_better == null ? '–' : A.weeks_better, A.weeks_worse == null ? '–' : A.weeks_worse))}
+        ${find(t('exF3'), F ? t('exF3p', `<b>${g4(F.clean.gain)}</b>`, F.clean.n.toLocaleString(), `<b>${g4(F.doubt.gain)}</b>`, F.doubt.n.toLocaleString(), (F.pos || []).join(' / ')) : t('exF3none'))}</div>
+      <div class="tablebox" style="border-top:1px solid var(--line-2)"><table class="grid"><thead><tr><th>${t('tlPos')}</th><th class="n" data-tip="${esc(t('exH1t'))}">${t('exH1')}</th><th class="n" data-tip="${esc(t('exH2t'))}">${t('exH2')}</th><th class="n" data-tip="${esc(t('exH4t'))}">${t('exH4')}</th><th class="n">${t('cwH2')}</th><th class="n">${t('tlW')}</th><th class="n">${t('tlTt')}</th><th class="n" data-tip="${esc(t('cwH3t'))}">${t('cwH3')}</th><th class="n">${t('tlN')}</th><th class="n">${t('cwH4')}</th><th>${t('cwH6')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="pad note">${t('exNote', C.clip, C.bar == null ? '–' : C.bar)}</div></section>`;
   }
   /* ---- lab notebook: everything that was tried, including what did not work ---- */
   function notebookBlock() {
@@ -1142,7 +1204,7 @@
         <div class="bigs"><div class="bg f"><b>${B.all.final.mae.toFixed(2)}</b><span>${t('bFinal')}</span></div><div class="bg"><b>${B.all.cons.mae.toFixed(2)}</b><span>${t('bCons')}</span></div><div class="bg"><b>${B.all.raw.mae.toFixed(2)}</b><span>${t('bRaw')}</span></div><div class="bg"><b>${B.all.naive.mae.toFixed(2)}</b><span>${t('bNaive')}</span></div><div class="bg w"><b>${ww.final_beats_cons}<small>/${ww.n}</small></b><span>${t('kWeeks', ww.n)}</span></div></div>
         <div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">${t('aN')}</th><th class="n">${t('bFinal')}</th><th class="n">${t('bCons')}</th><th class="n">${t('bRaw')}</th><th class="n">${t('bNaive')}</th><th class="n">${t('bVs')}</th><th class="n">${t('bRmse')}</th><th class="n">${t('bR')}</th></tr></thead><tbody>${tbl}</tbody></table></div>
         <div class="pad prose"><p>${t('hon5', B.all.cons.mae.toFixed(2), B.all.final.mae.toFixed(2), B.all.raw.mae.toFixed(2), ww.n, ww.final_beats_cons)}</p><p>${t('hon6')}</p></div></section>
-      ${crowdBlock()}
+      ${crowdBlock()}${espnBlock()}
       <div class="g2"><section class="card"><h3>${t('bWkT')}</h3><div class="pad">${weekBars(B.weekly)}<div class="note">${t('bWkS', ww.n, ww.final_beats_cons)}</div></div></section>
         <section class="card"><h3>${t('eT')}<small>${t('eS')}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>${t('eGap')}</th><th class="n">${t('aN')}</th><th class="n">${t('eAvg')}</th><th class="n">${t('eAct')}</th><th></th><th class="n">${t('eBeat')}</th></tr></thead><tbody>${eRows}</tbody></table></div><div class="pad note">${t('eNote', B.slope.toFixed(2))}</div></section></div>
       <div class="g2"><section class="card"><h3>${t('rcT')}<small>${t('rcS', m.season)}</small></h3>
@@ -1354,6 +1416,7 @@
       const items = [['fMarket', p.why.market], ['fDefense', p.why.defense], ['fTilt', p.why.tilt], ['fWeather', p.why.weather], ['fAbs', p.why.absences]];
       if (p.why.consensus != null && p.cons) items.push(['fCons', p.why.consensus]);
       if (p.ecr && p.ecr.ok && p.why.crowd != null) items.push(['fCrowd', p.why.crowd]);
+      if (espnLive() && p.espn && p.espn.ok && p.why.espn != null && espnOn().includes(p.pos)) items.push(['fEspn', p.why.espn]);
       if (p.tac) items.push(['fTac', p.why.tactics || 0]);
       if (p.fl) items.push(['fLab', p.why.factors || 0]);
       const span = Math.max(1.5, ...items.map((x) => Math.abs(x[1])));
@@ -1622,7 +1685,7 @@
     app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats">${B ? `<span><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span>` : ''}<span><b>${m.headline.mae.toFixed(2)}</b>${B ? t('bRaw') : 'Hashmark'} · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
         ${reportBlock()}${anatomyBlock()}${benchBlock()}${labBlock()}${notebookBlock()}
-        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).concat(H.lab ? [10] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">${String(i).padStart(2, '0')}</div><h4>${t('l' + i)}</h4><p>${i === 10 ? t('l10p', H.lab.params.thr, H.lab.params.k) : i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) + (B.crowd && B.crowd.pos ? ' ' + t('l8b', crowdOn().join(' / ') || '–') + ' ' + t(crowdMoved() ? 'l8bLive' : crowdThin() ? 'l8bThin' : 'l8bNone') : '') : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
+        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).concat(H.lab ? [10] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">${String(i).padStart(2, '0')}</div><h4>${t('l' + i)}</h4><p>${i === 10 ? t('l10p', H.lab.params.thr, H.lab.params.k) : i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) + (B.crowd && B.crowd.pos ? ' ' + t('l8b', crowdOn().join(' / ') || '–') + ' ' + t(crowdMoved() ? 'l8bLive' : crowdThin() ? 'l8bThin' : 'l8bNone') : '') + (B.espn && B.espn.pos ? ' ' + (espnLive() ? (espnOn().length ? t('l8c', espnOn().join(' / '), espnMoved()) : '') : t('l8cS')) : '') : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>
           <div class="tablebox"><table class="grid"><thead><tr><th>${t('aPos')}</th><th class="n">${t('aN')}</th><th class="n">${t('aModel')}</th><th class="n">${t('aEwm')}</th><th class="n">${t('aSeason')}</th><th class="n">${t('aLast4')}</th><th class="n">${t('aGain')}</th><th class="n">${t('aR')}</th><th class="n">${t('aBias')}</th></tr></thead><tbody>${accT}</tbody></table></div></section>

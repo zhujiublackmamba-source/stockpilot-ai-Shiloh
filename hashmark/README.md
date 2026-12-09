@@ -84,7 +84,7 @@ questionable.
   `max(0, 2Φ(t) − 1)` of the step's own out-of-sample gain, both from earlier weeks only.
   WR: w 0.41, dial 94% (t = 1.88); TE: w 0.22, dial 71% (t = 1.05); RB and QB: dial 0, the number does not move.
   On the 2,564 rows it moved, MAE 5.2375 → 5.2180 (t = 1.76); all rows 5.324 → 5.318. By season the sign is the
-  same but never strong (t = 0.87, 1.70, 0.50), so this is a small edge, not a proven one.
+  same but never strong (t = 0.87, 1.64, 0.56), so this is a small edge, not a proven one.
 * **Leak guard.** A page scraped on or after the day of a player's game is not used for him: the archive is a
   Friday scrape, and Thursday players showed a suspicious weekly IC of 0.133 against 0.026 for everyone else
   (781 rows dropped). The live page is also accepted when the copy was downloaded before the player's kickoff.
@@ -113,6 +113,34 @@ error per game (2025–2026, n ≈ 670): blitz rate 9.6 pp with the league avera
 depend partly on the offense. Single-game rates are noisy; these are tendencies. Coverage shells (man/zone,
 Cover 1–6) are only published after a season ends, so the site shows last season's and says so.
 
+## Third outside opinion, on watch: ESPN projections
+
+`pipeline/crowd.py` also reads ESPN Fantasy's weekly projection for every QB/RB/WR/TE
+(`pipeline/espn_hist.csv.gz`, 46 finished weeks, 2024 wk 1 – 2026 wk 13; the current season is re-read from
+`lm-api-reads.fantasy.espn.com` on every online build). Past weeks are frozen at kickoff: a re-fetch hours later is
+identical row by row. It is **measured and shown, but it does not move any number** (`ESPN_LIVE = False`).
+
+* **Alone it is worse than the consensus.** MAE 5.420 against 5.388 on 9,235 rows, correlation 0.945. RB is the
+  weak spot (0.56 points too high on average; worse than the consensus in 3 seasons of 3, paired t = −3.47), TE the
+  strong one (better in 3 of 3, t = 1.83).
+* **As a step after the expert ranking it adds nothing provable.** Same rule (`step()`), no new parameter: all rows
+  5.3199 → 5.3189; the 3,083 rows it moved 5.206 → 5.204 (t = 0.36); 20 weeks better, 16 worse; with it in, weeks
+  closer than the consensus would fall from 30 to 28 of 38 (four weeks flip on a ±0.02 knife edge).
+* **One cell looks good.** TE: 611 rows, 4.945 → 4.930 (t = 2.35). Its gain is not concentrated in team-weeks with
+  a game-status doubt (+0.016 per row against +0.014), so it is not a kickoff-time news effect.
+* **Why it is not used.** Not significant as a whole; the TE cell is one of 2 sources × 4 positions × 3 wirings,
+  where one t ≈ 2 is nothing rare; the kickoff-actives idea was turned down at t = 1.0 and the expert ranking
+  admitted at 1.76. The step stays in shadow (table on the model page, ESPN's number on every player page) and is
+  reviewed again once its whole record reaches t ≥ 1.645 (`ESPN_BAR`).
+* **Other wirings, all rejected.** De-biased per position (5.3173, t = 0.62; the "working" position becomes WR);
+  rank transplant as for the expert ranking (5.3161, t = 0.76; the gain sits only in doubtful team-weeks, +0.018
+  against −0.019 in clean ones, i.e. where numbers frozen at kickoff have an edge a mid-week reading lacks); ESPN
+  inside the layer-8 anchor (5.327 half and half, 5.336 learned, against 5.325 as a separate step, on the 7,666
+  rows with an ESPN value); a three-way convex blend of model, consensus and ESPN (5.341 against 5.331); a second,
+  source-level dial (5.3208, worse than leaving ESPN out). Other dial shapes were compared on the same chain
+  (none 5.336, hard t > 0 5.329, hard t > 1.645 5.326, Bonferroni 5.326, 1 − 1/t² 5.325, present erf 5.322).
+* **NFL.com.** Every v1/v2 endpoint of `api.fantasy.nfl.com` answers 301 to a news page: the feed is retired.
+
 ## Known limits
 
 - Single-week fantasy scoring is mostly noise; the edge over naive averages is 3–6 % of MAE.
@@ -122,8 +150,9 @@ Cover 1–6) are only published after a season ends, so the site shows last seas
   ruled out is replaced by the roster's next quarterback, and weather is the Open-Meteo forecast for
   the kickoff window. Each of the three falls back gracefully when its host is unreachable
   (last nflverse report flagged as stale, nflverse lines, stadium same-month climatology).
-- The build needs outbound access to `api.open-meteo.com`, `site.api.espn.com`, `api.sleeper.app` (consensus) and
-  `raw.githubusercontent.com` (player-id table and the expert ranking); each source is skipped when unreachable.
+- The build needs outbound access to `api.open-meteo.com`, `site.api.espn.com`, `api.sleeper.app` (consensus),
+  `raw.githubusercontent.com` (player-id table and the expert ranking) and `lm-api-reads.fantasy.espn.com` (ESPN
+  projections, about 30 MB per run); each source is skipped when unreachable.
 - ESPN statuses are midweek designations; the backtest was trained on official Friday reports.
 - No coverage-scheme (man/zone) data for the current season.
 
@@ -234,8 +263,9 @@ play counts for free, so the real room for improvement is below the 1.13-point g
 ### Lab notebook
 
 `pipeline/experiments.json` is a dated, hand-kept record of every experiment of the last round, shown on the
-model page with its before/after metric: 1 adopted (expert ranking), 2 guards (leak, thin page), 11 rejected
+model page with its before/after metric: 1 adopted (expert ranking), 2 guards (leak, thin page), 17 rejected
 (kickoff-time actives, a player's own running residual, a "volatile player" label, linear recalibration, other
 centres for the most-likely score, per-position spread, confidence recalibration, the everything-at-once stack,
 three weights by disagreement source, the expert ranking as a lab factor, expert disagreement as a volatility
-signal) and 1 blocked (ESPN and NFL.com projection feeds are outside the network allow-list).
+signal, ESPN as a third outside opinion, two other readings of ESPN, ESPN inside the anchor, a three-way convex
+blend, other dial shapes, a source-level dial) and 1 blocked (the NFL.com projection feed has been retired).

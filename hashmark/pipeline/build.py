@@ -254,7 +254,7 @@ def main():
     all_row = sc[sc.pos == "ALL"].iloc[0]
 
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
-    bench, tac_layer, flab, crowd = None, None, None, None
+    bench, tac_layer, flab, crowd, espn = None, None, None, None, None
     try:
         cons = CN.load(cs, week, offline=a.offline)
         j = CN.attach(e.proj, cons)
@@ -270,6 +270,29 @@ def main():
         except Exception as ex:
             crowd = None
             print("      crowd skipped:", repr(ex), flush=True)
+        try:                                                  # third outside opinion: ESPN's projection, same step, on watch
+            import crowd as CR
+            xs = CR.espn_load(cs, week, offline=a.offline)
+            j = CR.espn_attach(j, xs)
+            espn = CR.espn_summary(j, cs, week, xs.attrs.get("fresh"))
+            jx, xinfo = CR.step(j, cs, week, "es_ppr", "es_ok", "es")
+            espn.update(xinfo)
+            espn["fresh_check"] = CR.espn_fresh(jx, xinfo)
+            relx = (jx.act.notna() & jx.c_ppr.notna() & ((jx.fp_ppr >= 5) | (jx.c_ppr >= 5)) & (jx.week >= 2) & (jx.season >= CN.FIRST) & jx.bw.notna()).to_numpy()
+            gx = pd.DataFrame({"s": jx.season[relx], "w": jx.week[relx], "d": ((j.fin_ppr - j.act).abs() - (jx.fin_ppr - jx.act).abs())[relx]}).groupby(["s", "w"]).d.mean()
+            espn["all"] = {"n": int(relx.sum()), "before": R((j.fin_ppr - j.act).abs()[relx].mean(), 4), "after": R((jx.fin_ppr - jx.act).abs()[relx].mean(), 4),
+                           "weeks_better": int((gx > 1e-9).sum()), "weeks_worse": int((gx < -1e-9).sum()), "weeks": int(len(gx))}
+            espn["live"], espn["bar"] = bool(CR.ESPN_LIVE), CR.ESPN_BAR
+            espn["shadow_n"] = int((jx[(jx.season == cs) & (jx.week == week)].es_adj != 0).sum())
+            if CR.ESPN_LIVE:
+                j = jx
+                j["es_shadow"] = j.es_adj
+            else:                                             # measured and shown, but the number does not move
+                j["es_adj"], j["es_shadow"] = 0.0, jx.es_adj.to_numpy()
+            print("      espn:", espn, flush=True)
+        except Exception as ex:
+            espn = None
+            print("      espn skipped:", repr(ex), flush=True)
         try:                                                  # layer 9: tactics, weighted and gated by their own record
             import tactics as TC
             tout, tinfo, tlive = TC.layer(j, cs, week, e.games)
@@ -301,11 +324,12 @@ def main():
         bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
         bench["blend"] = binfo
         bench["crowd"] = crowd
+        bench["espn"] = espn
         e.proj = e.proj.reset_index(drop=True)
         for f in ("ppr", "half", "std"):
             e.proj["raw_" + f] = e.proj["fp_" + f]
             e.proj["fp_" + f] = j["fin_" + f].to_numpy()
-        for c_ in [c for c in j.columns if c.startswith(("c_", "tac_", "tf_", "tc_", "fl_", "e_"))]:
+        for c_ in [c for c in j.columns if c.startswith(("c_", "tac_", "tf_", "tc_", "fl_", "e_", "es_"))]:
             e.proj[c_] = j[c_].to_numpy()
         print("      benchmark:", {k: bench["all"][k]["mae"] for k in ("raw", "cons", "final", "naive")}, bench["weeks_won"], binfo, flush=True)
     except Exception as ex:
@@ -431,6 +455,8 @@ def main():
         fadj = float(p.fl_adj) if has_f else 0.0
         has_e = "e_rank" in P.columns and pd.notna(p.e_rank)
         cadj = float(p.e_adj) if has_e and "e_adj" in P.columns and pd.notna(p.e_adj) else 0.0
+        has_x = "es_ppr" in P.columns and pd.notna(p.es_ppr)
+        xadj = float(p.es_adj) if has_x and "es_adj" in P.columns and pd.notna(p.es_adj) else 0.0
         sc_ = float(np.clip(p.fp_ppr / p.raw_ppr, 0.25, 2.5)) if p.raw_ppr > 0.5 else 1.0
         players.append({
             "id": pid, "name": p.full_name, "pos": p.pos, "team": p.team, "opp": p.opp, "home": int(p.home),
@@ -465,10 +491,12 @@ def main():
             "mt": {"tilt": R(p.tilt, 4), "pos": R(p.mt_pos, 4), "depth": R(p.mt_depth, 4), "side": R(p.mt_loc, 4)},
             "why": None if c is None else {"market": R(c.market), "defense": R(c.defense), "tilt": R(c.tilt),
                                            "weather": R(c.wx), "absences": R(c.absences),
-                                           "consensus": R(p.fp_ppr - p.raw_ppr - tadj - fadj - cadj), "crowd": R(cadj),
+                                           "consensus": R(p.fp_ppr - p.raw_ppr - tadj - fadj - cadj - xadj), "crowd": R(cadj), "espn": R(xadj),
                                            "tactics": R(tadj), "factors": R(fadj)},
             "ecr": None if not has_e else {"rank": R(p.e_rank, 1), "sd": R(p.e_sd, 1), "pts": R(p.e_pts, 1), "adj": R(cadj), "date": p.e_date,
                                            "ok": bool(p.e_ok), "thin": bool(getattr(p, "e_thin", False)), "late": bool(getattr(p, "e_late", False))},
+            "espn": None if not has_x else {"pts": R(p.es_ppr, 1), "adj": R(xadj), "ok": bool(p.es_ok),
+                                            "sh": R(float(p.es_shadow)) if "es_shadow" in P.columns and pd.notna(p.es_shadow) else 0.0},
             "fl": None if not has_f else {"adj": R(p.fl_adj), "raw": R(p.fl_raw), **(p.fl_note if isinstance(p.fl_note, dict) else {})},
             "tac": None if not has_t else {"adj": R(p.tac_adj), "raw": R(p.tac_raw),
                                             "f": {k: R(p["tf_" + k], 4) for k in TKEYS}, "c": {k: R(p["tc_" + k]) for k in TKEYS}},

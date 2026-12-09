@@ -13,6 +13,11 @@ leak      a page scraped on or after the day of a player's game is ignored for t
 maturity  early in the week only a handful of experts have filed.  The weight was learned on Friday pages, so the live
           page is used only once it looks like one of those: its effective number of experts (see experts) must reach
           the smallest value among the archived pages of that position.
+
+Third outside opinion, on watch: ESPN's own weekly projection (espn_*).  It already speaks in points, so it goes through
+the same step (see step) with no transplant.  ESPN freezes a week's projection at kickoff and never revises it, so the
+archive needs no leak guard; the only rule is that ESPN must actually project the player (more than half a point).
+Its record as a whole is not significant (see ESPN_LIVE), so it is measured and shown but moves no number.
 """
 from __future__ import annotations
 
@@ -26,6 +31,17 @@ import data as D
 from consensus import _get, norm
 
 HIST = Path(__file__).parent / "ecr_hist.csv.gz"
+XHIST = Path(__file__).parent / "espn_hist.csv.gz"
+XURL = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{season}/segments/0/leaguedefaults/3?view=kona_player_info"
+XPOS = {1: "QB", 2: "RB", 3: "WR", 4: "TE"}
+XCOLS = ["season", "week", "player_id", "pos", "pts"]
+# Review of 2026-12-09: on top of the number that already holds the expert ranking, the ESPN step moved 3,083 rows from
+# MAE 5.206 to 5.204 (t = 0.36; all rows 5.3199 -> 5.3189; 20 weeks better, 16 worse).  One position looked good (TE,
+# t = 2.35), which is nothing rare among 2 sources x 4 positions x 3 wirings, and the "good" position changes with the
+# wiring.  The kickoff-actives idea was turned down at t = 1.0; the expert ranking was admitted at 1.76.  Same bar here:
+# the step stays in shadow (computed, exported, shown) until its whole record reaches ESPN_BAR.
+ESPN_LIVE = False
+ESPN_BAR = 1.645
 BASE = "https://raw.githubusercontent.com/dynastyprocess/data/master/files/"
 PAGES = {"weekly-qb": "QB", "weekly-rb": "RB", "weekly-wr": "WR", "weekly-te": "TE"}
 LIVE_PAGES = {"qb": "QB", "ppr-rb": "RB", "ppr-wr": "WR", "ppr-te": "TE"}
@@ -188,17 +204,18 @@ def attach(j: pd.DataFrame, ecr: pd.DataFrame) -> pd.DataFrame:
 CLIP, LAM, MIN_ROWS = 3.0, 300.0, 400          # clip = the value layer 8 learned for the first outside opinion; not tuned here
 
 
-def blend(j: pd.DataFrame, cs: int, week: int) -> tuple[pd.DataFrame, dict]:
-    """fin += dial * w * clip(e_pts - fin, +-CLIP), per position.
+def step(j: pd.DataFrame, cs: int, week: int, src: str, ok: str, pre: str) -> tuple[pd.DataFrame, dict]:
+    """One outside opinion that speaks in points:  fin += dial * w * clip(j[src] - fin, +-CLIP), per position.
 
-    w    : shrunk least-squares weight of the expert gap on the remaining error, earlier weeks only, kept in [0, 1]
+    w    : shrunk least-squares weight of the gap on the remaining error, earlier weeks only, kept in [0, 1]
     dial : 2*Phi(t) - 1 of the step's own out-of-sample |error| gain on earlier weeks (0 when it has not helped)
+    Rows where j[ok] is false are left alone.  Adds <pre>_adj (points actually added, PPR) and <pre>_raw (before the dial).
     """
     tt = ((j.season - FIRST) * 18 + j.week).to_numpy()
     live_t = (cs - FIRST) * 18 + week
     y, fin = j.act.to_numpy(float), j.fin_ppr.to_numpy(float)
-    ok_e = j.e_ok.to_numpy(bool)
-    d = np.where(ok_e, np.clip(j.e_pts.to_numpy(float) - fin, -CLIP, CLIP), 0.0)
+    ok_e = j[ok].to_numpy(bool)
+    d = np.where(ok_e, np.clip(j[src].to_numpy(float) - fin, -CLIP, CLIP), 0.0)
     okb = (np.isfinite(y) & j.c_ppr.notna().to_numpy() & ((j.fp_ppr >= 5) | (j.c_ppr >= 5)).to_numpy() & (j.week >= 2).to_numpy()
            & (j.season >= FIRST).to_numpy() & ok_e)
     r = y - fin
@@ -230,17 +247,32 @@ def blend(j: pd.DataFrame, cs: int, week: int) -> tuple[pd.DataFrame, dict]:
     ratio = np.where(fin > 0.5, adj / np.where(fin > 0.5, fin, 1.0), 0.0)
     for f in ("ppr", "half", "std"):
         j["fin_" + f] = j["fin_" + f] * (1 + ratio)
-    j["e_adj"], j["e_raw"] = np.where(fin > 0.5, adj, 0.0), raw
+    j[pre + "_adj"], j[pre + "_raw"] = np.where(fin > 0.5, adj, 0.0), raw
     T = okb & (j.bw.notna().to_numpy() if "bw" in j else True)
-    Ta = T & (j.e_adj.to_numpy() != 0)
+    Ta = T & (j[pre + "_adj"].to_numpy() != 0)
     mae = lambda p, m: round(float(np.abs(p[m] - y[m]).mean()), 4) if m.any() else None
     g = np.abs(r[Ta]) - np.abs(r[Ta] - adj[Ta])
     info["score"] = {"n": int(T.sum()), "before": mae(fin, T), "after": mae(fin + adj, T), "ungated": mae(fin + raw, T),
                      "applied_n": int(Ta.sum()), "applied_before": mae(fin, Ta), "applied_after": mae(fin + adj, Ta),
                      "t": round(float(g.mean() / (g.std() / math.sqrt(len(g)) + 1e-12)), 2) if Ta.sum() > 30 else None}
-    info["by_pos"] = {p: {"n": int((Ta & (posv == p)).sum()), "before": mae(fin, Ta & (posv == p)), "after": mae(fin + adj, Ta & (posv == p))}
-                      for p in ("QB", "RB", "WR", "TE")}
+    info["by_pos"] = {}
+    for p in ("QB", "RB", "WR", "TE"):
+        k = Ta & (posv == p)
+        gp = np.abs(r[k]) - np.abs(r[k] - adj[k])
+        info["by_pos"][p] = {"n": int(k.sum()), "before": mae(fin, k), "after": mae(fin + adj, k),
+                             "t": round(float(gp.mean() / (gp.std() / math.sqrt(len(gp)) + 1e-12)), 2) if k.sum() > 30 else None}
+    info["by_season"] = {}
+    for sn in sorted(set(j.season[Ta])):
+        k = Ta & (j.season == sn).to_numpy()
+        gs = np.abs(r[k]) - np.abs(r[k] - adj[k])
+        info["by_season"][int(sn)] = {"n": int(k.sum()), "gain": round(float(gs.mean()), 4),
+                                      "t": round(float(gs.mean() / (gs.std() / math.sqrt(len(gs)) + 1e-12)), 2) if k.sum() > 30 else None}
     return j, info
+
+
+def blend(j: pd.DataFrame, cs: int, week: int) -> tuple[pd.DataFrame, dict]:
+    """The expert-ranking step: transplanted points through step()."""
+    return step(j, cs, week, "e_pts", "e_ok", "e")
 
 
 def summary(j: pd.DataFrame, cs: int, week: int) -> dict:
@@ -265,3 +297,133 @@ def summary(j: pd.DataFrame, cs: int, week: int) -> dict:
         out.update({"mae_ecr": mae(T.e_pts, T.act), "mae_cons": mae(T.c_ppr, T.act),
                     "h2h": {p: {"n": int(len(g)), "ecr": mae(g.e_pts, g.act), "cons": mae(g.c_ppr, g.act)} for p, g in T.groupby("pos")}})
     return out
+
+
+# ------------------------------------------------------------------ third outside opinion: ESPN projections
+def _espn_fetch(season: int, pages: int = 6) -> pd.DataFrame | None:
+    """Every weekly projection ESPN holds for a season's QB/RB/WR/TE (most-owned first), PPR points as ESPN scores them."""
+    import json
+    import subprocess
+    idmap = _xmap()
+    rows = []
+    for off in range(0, 250 * pages, 250):
+        flt = json.dumps({"players": {"limit": 250, "offset": off, "sortPercOwned": {"sortPriority": 1, "sortAsc": False},
+                                      "filterSlotIds": {"value": [0, 2, 4, 6]}, "filterStatsForSourceIds": {"value": [1]},
+                                      "filterStatsForSplitTypeIds": {"value": [1]}}})
+        f = D.CACHE / f"espn_raw_{season}_{off}.json"
+        r = subprocess.run(["curl", "-sL", "--fail", "-m", "120", "-o", str(f), XURL.format(season=season), "-H", "x-fantasy-filter: " + flt], capture_output=True)
+        if r.returncode != 0 or not f.exists():
+            break
+        try:
+            players = json.loads(f.read_text()).get("players", [])
+        finally:
+            f.unlink(missing_ok=True)
+        for p in players:
+            pl = p.get("player", {})
+            pid, pos = idmap.get(str(pl.get("id"))), XPOS.get(pl.get("defaultPositionId"))
+            if pid is None or pos is None:
+                continue
+            for st in pl.get("stats", []):
+                if (st.get("seasonId") == season and st.get("statSourceId") == 1 and st.get("statSplitTypeId") == 1
+                        and st.get("appliedTotal") is not None and int(st.get("scoringPeriodId", 0)) >= 1):
+                    rows.append((season, int(st["scoringPeriodId"]), pid, pos, round(float(st["appliedTotal"]), 2)))
+        if len(players) < 250:
+            break
+    if not rows:
+        return None
+    return pd.DataFrame(rows, columns=XCOLS).drop_duplicates(["season", "week", "player_id"])
+
+
+def _xmap() -> dict:
+    f = D.CACHE / "db_playerids.csv"
+    if not f.exists():
+        return {}
+    ids = pd.read_csv(f, usecols=["espn_id", "gsis_id"], dtype=str).dropna()
+    return dict(zip(ids.espn_id.str.replace(r"\.0$", "", regex=True), ids.gsis_id))
+
+
+def espn_rebuild(seasons, cs: int, week: int) -> pd.DataFrame | None:
+    """Re-derive the archive of finished weeks (one call set per season).  Run by hand when a season has to be added."""
+    parts = [x for x in (_espn_fetch(int(s)) for s in seasons) if x is not None]
+    if not parts:
+        return None
+    return _espn_keep(pd.concat(parts, ignore_index=True), cs, week)
+
+
+def _espn_keep(d: pd.DataFrame, cs: int, week: int) -> pd.DataFrame:
+    """Finished weeks only (later ones are still being revised), players ESPN gives any points to; written to the archive."""
+    d = d[((d.season < cs) | (d.week < week)) & (d.pts > 0.05)]
+    d = d[XCOLS].sort_values(["season", "week", "pos", "pts", "player_id"], ascending=[True, True, True, False, True]).reset_index(drop=True)
+    d.to_csv(XHIST, index=False)
+    return d
+
+
+def espn_load(cs: int, week: int, offline: bool = False) -> pd.DataFrame:
+    """Archive plus, when reachable, the current season as ESPN serves it now (finished weeks frozen, the live week current)."""
+    hist = pd.read_csv(XHIST, dtype={"player_id": str}) if XHIST.exists() else pd.DataFrame(columns=XCOLS)
+    f = D.CACHE / f"espn_{cs}.csv"
+    cur = None
+    if not offline:
+        try:
+            cur = _espn_fetch(cs)
+            if cur is not None:
+                cur.to_csv(f, index=False)
+        except Exception as ex:
+            print("      espn: fetch failed:", repr(ex), flush=True)
+    if cur is None and f.exists():
+        cur = pd.read_csv(f, dtype={"player_id": str})
+    out = hist if cur is None else pd.concat([hist[hist.season != cs], cur], ignore_index=True)
+    out = out.drop_duplicates(["season", "week", "player_id"])
+    out["season"], out["week"] = out.season.astype(int), out.week.astype(int)
+    out.attrs["fresh"] = None if cur is None else pd.Timestamp(f.stat().st_mtime, unit="s", tz="UTC").strftime("%Y-%m-%dT%H:%MZ")
+    return out
+
+
+def espn_attach(j: pd.DataFrame, x: pd.DataFrame) -> pd.DataFrame:
+    """Adds es_ppr (ESPN's projection, PPR) and es_ok (ESPN actually projects him: more than half a point) to j, row order kept."""
+    j = j.copy()
+    m = j[["player_id", "season", "week"]].merge(x[["player_id", "season", "week", "pts"]], on=["player_id", "season", "week"], how="left")
+    j["es_ppr"] = m.pts.to_numpy(float)
+    j["es_ok"] = (j.es_ppr > 0.5).to_numpy()
+    return j
+
+
+def espn_summary(j: pd.DataFrame, cs: int, week: int, fresh: str | None = None) -> dict:
+    """Coverage, head-to-head accuracy and level of ESPN's projection (finished weeks, relevant rows)."""
+    rel = j.act.notna() & j.c_ppr.notna() & ((j.fp_ppr >= 5) | (j.c_ppr >= 5)) & (j.week >= 2) & (j.season >= FIRST)
+    T = j[rel & j.es_ok]
+    live = j[(j.season == cs) & (j.week == week)]
+    mae = lambda a, b: round(float(np.abs(a - b).mean()), 4)
+    out = {"n": int(len(T)), "weeks": int(T[["season", "week"]].drop_duplicates().shape[0]), "cover": round(float(j[rel].es_ok.mean()), 3) if rel.any() else None,
+           "live_n": int(live.es_ok.sum()), "fresh": fresh}
+    if len(T) > 200:
+        avg = (T.es_ppr + T.c_ppr) / 2
+        out.update({"mae_x": mae(T.es_ppr, T.act), "mae_cons": mae(T.c_ppr, T.act), "mae_avg": mae(avg, T.act),
+                    "corr": round(float(np.corrcoef(T.es_ppr, T.c_ppr)[0, 1]), 3),
+                    "h2h": {p: {"n": int(len(g)), "x": mae(g.es_ppr, g.act), "cons": mae(g.c_ppr, g.act), "t": _t((g.c_ppr - g.act).abs() - (g.es_ppr - g.act).abs()),
+                                "bias": round(float((g.es_ppr - g.act).mean()), 2), "cbias": round(float((g.c_ppr - g.act).mean()), 2),
+                                "seasons_won": int(sum(mae(q.es_ppr, q.act) < mae(q.c_ppr, q.act) for _, q in g.groupby("season"))),
+                                "seasons": int(g.season.nunique())} for p, g in T.groupby("pos")}})
+    return out
+
+
+def _t(g) -> float | None:
+    g = np.asarray(g, float)
+    return round(float(g.mean() / (g.std() / math.sqrt(len(g)) + 1e-12)), 2) if len(g) > 30 else None
+
+
+def espn_fresh(j: pd.DataFrame, info: dict) -> dict | None:
+    """Is the step's gain a freshness gain?  The archive holds the numbers ESPN froze at kickoff; the live page is read days
+    earlier.  If the edge came from late news it would sit in team-weeks that carried a game-status doubt among their skill
+    players.  Splits the moved rows of the positions the step currently moves into clean and doubtful team-weeks."""
+    on = [p for p, v in info["pos"].items() if v["dial"] > 0]
+    if not on or "report_status" not in j:
+        return None
+    rel = j.act.notna() & j.c_ppr.notna() & ((j.fp_ppr >= 5) | (j.c_ppr >= 5)) & (j.week >= 2) & (j.season >= FIRST)
+    doubt = j.report_status.isin(["Questionable", "Doubtful", "Out"])
+    others = j.assign(_d=doubt).groupby(["season", "week", "team"])._d.transform("sum") - doubt.astype(int)
+    m = rel & j.pos.isin(on) & (j.es_adj != 0)
+    g = (j.act - (j.fin_ppr - j.es_adj)).abs() - (j.act - j.fin_ppr).abs()
+    part = lambda k: {"n": int(k.sum()), "gain": round(float(g[k].mean()), 4) if k.any() else None, "t": _t(g[k])}
+    return {"pos": on, "clean": part(m & (others == 0) & ~doubt), "doubt": part(m & ((others > 0) | doubt))}
+

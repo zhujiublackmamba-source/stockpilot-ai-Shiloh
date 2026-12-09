@@ -12,11 +12,11 @@
    "t": 1.76,
    "zh": {
     "t": "专家共识排名作为第二个外部意见",
-    "d": "FantasyPros 专家共识的周排名(周五存档页,等效约 40 位专家),按“名次移植”换成分数后,对每个位置单独学权重并配置信度旋钮。WR、TE 有效(WR 2,357 个样本 5.310 → 5.290),QB、RB 无效,权重自动为 0。分赛季看方向一致但都不强:2024 t = 0.87,2025 t = 1.70,2026 t = 0.50。"
+    "d": "FantasyPros 专家共识的周排名(周五存档页,等效约 40 位专家),按“名次移植”换成分数后,对每个位置单独学权重并配置信度旋钮。WR、TE 有效(WR 2,357 个样本 5.310 → 5.290),QB、RB 无效,权重自动为 0。分赛季看方向一致但都不强:2024 t = 0.87,2025 t = 1.64,2026 t = 0.56。"
    },
    "en": {
     "t": "Expert consensus ranking as a second outside opinion",
-    "d": "The weekly FantasyPros expert consensus ranking (Friday archive pages, worth about 40 experts), turned into points by rank transplant, with a weight and a confidence dial learned per position. It helps WR and TE (WR, 2,357 rows: 5.310 → 5.290) and does nothing for QB and RB, whose weight is 0. Season by season the sign is the same but never strong: 2024 t = 0.87, 2025 t = 1.70, 2026 t = 0.50."
+    "d": "The weekly FantasyPros expert consensus ranking (Friday archive pages, worth about 40 experts), turned into points by rank transplant, with a weight and a confidence dial learned per position. It helps WR and TE (WR, 2,357 rows: 5.310 → 5.290) and does nothing for QB and RB, whose weight is 0. Season by season the sign is the same but never strong: 2024 t = 0.87, 2025 t = 1.64, 2026 t = 0.56."
    }
   },
   {
@@ -82,6 +82,104 @@
    "en": {
     "t": "Does expert disagreement predict the size of the miss?",
     "d": "With the projection level removed, neither the spread of expert ranks nor the best-to-worst span correlates with the next |error| (every t below 1). Loud disagreement does not mean a player is harder to call."
+   }
+  },
+  {
+   "k": "espn",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3199,
+   "b": 5.3189,
+   "n": 7677,
+   "t": 0.36,
+   "zh": {
+    "t": "ESPN 预测作为第三个外部意见(不计入,保留观察)",
+    "d": "ESPN Fantasy 的每周预测,2024–2026 共 46 周,99% 的样本有值;过去各周的数字在开赛时冻结(隔数小时重抓,逐行相同)。单独不如行业共识(5.420 对 5.388),两者相关 0.945。按与专家排名相同的规则接在其后,没有新调任何参数:全部样本 5.3199 → 5.3189;动过的 3,083 个样本 5.206 → 5.204(t = 0.36);38 周里 20 周变好、16 周变差;如果计入,“逐周胜过共识”会从 30 周变成 28 周(4 周在 ±0.02 的平手线上翻转,3 输 1 赢)。唯一像样的是 TE:611 个样本 4.945 → 4.930(t = 2.35);ESPN 的 TE 预测单独也在 3 个赛季里都比共识准,而且增量不集中在“有人出战存疑”的球队周(每样本 +0.016 对 +0.014),不像是开赛时冻结的数字占了临场消息的便宜。RB 则 3 个赛季都更差(平均偏高 0.56 分,配对 t = −3.47)。不计入的理由有三条:整体不显著;TE 这一格是从 2 个来源 × 4 个位置 × 3 种接法里挑出来的,出现一个 t ≈ 2 并不稀奇;“开球前名单”在 t = 1.0 时被否决,这里只有 0.36,标准要一致。它留在模型页做影子账,每天重算,整体 t 达到 1.645 再重新评估;球员页里只把 ESPN 的数字列出来作对照。"
+   },
+   "en": {
+    "t": "ESPN projections as a third outside opinion (not used, kept on watch)",
+    "d": "ESPN Fantasy's weekly projections, 46 weeks of 2024–2026, present for 99% of rows; past weeks are frozen at kickoff (a re-fetch hours later is identical row by row). Alone they are worse than the consensus (5.420 against 5.388) and correlate with it at 0.945. Wired in after the expert ranking by exactly the same rule, no new parameter: all rows 5.3199 → 5.3189; the 3,083 rows it moved 5.206 → 5.204 (t = 0.36); of 38 weeks 20 got better and 16 worse; and with it in, weeks closer than the consensus would fall from 30 to 28 (4 weeks flip on a ±0.02 knife edge, 3 lost and 1 won). The one decent cell is TE: 611 rows, 4.945 → 4.930 (t = 2.35); ESPN's TE numbers also beat the consensus on their own in 3 seasons of 3, and the gain does not sit in team-weeks with a game-status doubt (+0.016 per row against +0.014), so it does not look like kickoff-time news. At RB ESPN loses in 3 seasons of 3 (0.56 points too high on average, paired t = −3.47). Three reasons to leave it out: not significant as a whole; the TE cell was picked out of 2 sources × 4 positions × 3 wirings, where one t ≈ 2 is nothing rare; and the kickoff-actives idea was turned down at t = 1.0, so 0.36 cannot pass by the same standard. It stays on the model page as a shadow record, recomputed daily, to be reviewed once its whole record reaches t = 1.645; player pages list ESPN's number for comparison only."
+   }
+  },
+  {
+   "k": "espn_wiring",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3189,
+   "b": 5.3161,
+   "n": 7677,
+   "t": 0.76,
+   "zh": {
+    "t": "ESPN 的另外两种读法:去偏、名次移植",
+    "d": "ESPN 的弱项是水平:RB 平均偏高 0.56 分。两种去掉水平的读法。① 逐周减去该位置此前的平均偏差:全部样本 5.3173(t = 0.62);此时“有效”的变成 WR,TE 反而被关掉。原因是得分分布右偏,让 MAE 最小的是中位数而不是均值,把 TE 的“偏低”纠正掉反而更差。② 像专家排名那样做名次移植:5.3161(右栏,t = 0.76),WR、TE 同时生效。移植后的 ESPN 单独看比原样准得多(5.383 对 5.419,t = 4.1),与共识打平(5.388)。但移植接法的增量全部来自“有人出战存疑”的球队周(每样本 +0.018,2,839 个;干净的球队周是 −0.019,1,128 个),这正是开赛时冻结的数字占便宜、周中读不到的地方;2026 赛季单独看还是负的(−0.006)。结论:三种接法都不显著,各自“有效”的位置还不一样。左栏是原样接法。"
+   },
+   "en": {
+    "t": "Two other readings of ESPN: de-biased, rank transplant",
+    "d": "ESPN's weak side is its level: 0.56 points too high at RB. Two readings that strip the level. (1) Subtract the position's mean error of earlier weeks: all rows 5.3173 (t = 0.62); the “working” position becomes WR and TE closes. Scores are right-skewed, so the MAE-optimal number is the median, not the mean, and correcting TE's apparent undershoot makes it worse. (2) Rank transplant, as for the expert ranking: 5.3161 (right, t = 0.76), with WR and TE both active. Transplanted, ESPN alone is far better than as published (5.383 against 5.419, t = 4.1) and level with the consensus (5.388). But the whole gain of the transplant wiring sits in team-weeks with a game-status doubt (+0.018 per row, 2,839 rows; −0.019 in the 1,128 clean ones), exactly where numbers frozen at kickoff have an advantage a mid-week reading lacks; and 2026 alone is negative (−0.006). Verdict: no wiring is significant, and each one “works” at a different position. Left: the plain wiring."
+   }
+  },
+  {
+   "k": "espn_anchor",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3248,
+   "b": 5.3271,
+   "n": 7666,
+   "zh": {
+    "t": "把 ESPN 并进第 8 层的锚点",
+    "d": "另一种接法:不单独加一步,而是把第 8 层的锚从“行业共识”换成“共识与 ESPN 的加权平均”。两者各半 5.327,权重逐周学 5.336,按位置学 5.338;第 8 层原样是 5.331,把 ESPN 作为单独一步是 5.325(左栏)。权重学出来反而更差,是因为 ESPN 在 RB 上的系统性偏高被一起带了进来。(这一条和下面两条的口径是 ESPN 有值的 7,666 个样本,基线因此与上一条的 7,677 个样本略有不同。)"
+   },
+   "en": {
+    "t": "ESPN inside the anchor of layer 8",
+    "d": "The other way to wire it: no separate step, but the anchor of layer 8 becomes a weighted average of the consensus and ESPN. Half and half gives 5.327, a weight learned week by week 5.336, learned per position 5.338; layer 8 as it stands is 5.331 and ESPN as a separate step 5.325 (left). Learned weights do worse because ESPN's systematic overshoot at RB comes along. (This entry and the next two are scored on the 7,666 rows that have an ESPN value, hence a slightly different baseline from the 7,677 rows of the entry above.)"
+   }
+  },
+  {
+   "k": "stack3",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3305,
+   "b": 5.3407,
+   "n": 7666,
+   "zh": {
+    "t": "模型、共识、ESPN 三路凸组合",
+    "d": "每个位置直接学三个和为 1 的非负权重,取代“锚点 + 截断的分歧”。样本外 5.341,比现有第 8 层(5.331)差,RB 上最明显(t = −2.97)。截断这一步不能省:模型和 ESPN 的大幅偏离多数是错的,只有小幅偏离值得信。"
+   },
+   "en": {
+    "t": "A three-way convex blend of model, consensus and ESPN",
+    "d": "Three non-negative weights summing to 1, learned per position, in place of the anchor plus a clipped disagreement. Out of sample 5.341, worse than layer 8 as it stands (5.331), most clearly at RB (t = −2.97). The clip is not optional: large departures of the model or of ESPN are mostly wrong, only small ones deserve trust."
+   }
+  },
+  {
+   "k": "dial_shape",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.322,
+   "b": 5.3252,
+   "n": 7666,
+   "zh": {
+    "t": "换一种置信度旋钮的形状",
+    "d": "现在的旋钮是 max(0, 2Φ(t) − 1):战绩越好开得越大。在“专家排名 + ESPN”这条链上比较其他形状:完全不设旋钮 5.336(比不加这两步的 5.331 还差,所以旋钮是必需的);t > 0 就全开 5.329;t > 1.645 才全开 5.326;按 4 个位置做 Bonferroni 校正 5.326;1 − 1/t² 收缩 5.325(右栏,最好的替代方案)。现用形状 5.322(左栏)最好,保留。注意这是在同一批数据上挑形状,差距本身不应被当成显著。"
+   },
+   "en": {
+    "t": "Other shapes for the confidence dial",
+    "d": "The dial is max(0, 2Φ(t) − 1): the better the record, the wider it opens. Other shapes on the chain of expert ranking plus ESPN: no dial at all 5.336 (worse than leaving both steps out, 5.331, so a dial is needed); fully open once t > 0, 5.329; fully open only above t > 1.645, 5.326; Bonferroni over the 4 positions, 5.326; a 1 − 1/t² shrink, 5.325 (right, the best alternative). The present shape gives 5.322 (left) and stays. The shapes were compared on the same data they are scored on, so the gaps themselves should not be read as significant."
+   }
+  },
+  {
+   "k": "dial_src",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3189,
+   "b": 5.3208,
+   "n": 7677,
+   "zh": {
+    "t": "再加一个“来源级”置信度旋钮",
+    "d": "为了防“从很多格子里挑出一个走运的”,试过两级旋钮:实际改动 = 权重 × 位置置信度 × 来源置信度,后者是这一步全部位置合计的样本外战绩。结果更差:专家排名 5.3199 → 5.3215;ESPN 接上去 5.3208(右栏),比完全不接(5.3199)还差,因为来源级旋钮放行了早期走运的 WR,却压低了后来的 TE。所以不用自动的两级旋钮,而是由整体战绩决定一个来源是否进入(见上:专家排名 t = 1.76 进,ESPN t = 0.36 不进)。"
+   },
+   "en": {
+    "t": "A second, source-level confidence dial",
+    "d": "As a guard against picking one lucky cell out of many, a two-level dial was tried: move = weight × position dial × source dial, the last from the out-of-sample record of the step over all positions together. It is worse: expert ranking 5.3199 → 5.3215; ESPN on top 5.3208 (right), worse than leaving ESPN out (5.3199), because the source dial let the early, lucky WR stretch through and damped the later TE stretch. So no automatic two-level dial; whether a source enters at all is decided on its whole record (above: the expert ranking at t = 1.76 is in, ESPN at t = 0.36 is not)."
    }
   },
   {
@@ -238,12 +336,12 @@
    "b": null,
    "n": null,
    "zh": {
-    "t": "ESPN、NFL.com 的官方预测接口",
-    "d": "第三、第四个独立预测源。当前运行环境的网络白名单不包含这两个域名,请求被代理拒绝,所以没有测试。"
+    "t": "NFL.com 的官方预测接口",
+    "d": "原计划的第四个独立预测源。域名已加入白名单,但 api.fantasy.nfl.com 的 v1、v2 接口全部 301 跳转到一个新闻栏目页:接口已经下线,没有数据可测。(ESPN 的接口可用,结果见上。)"
    },
    "en": {
-    "t": "ESPN and NFL.com projection feeds",
-    "d": "A third and fourth independent source. The network allowlist of the environment this runs in does not include those hosts and the proxy refuses the requests, so they are untested."
+    "t": "NFL.com projection feed",
+    "d": "Meant to be a fourth independent source. The host is on the allowlist now, but every v1 and v2 endpoint of api.fantasy.nfl.com answers 301 to a news section page: the feed has been retired and there is nothing to test. (ESPN's feed works; see above.)"
    }
   }
  ]

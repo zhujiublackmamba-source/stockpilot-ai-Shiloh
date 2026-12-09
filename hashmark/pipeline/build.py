@@ -216,6 +216,11 @@ def main():
             D._dl(D.GAMES_URL, D.CACHE / "games.csv")
         D._dl(D.GAMES_URL, D.CACHE / "games.csv", force=True)
         D.fetch(current_season(), refresh_current=True)
+        import live
+        g0 = pd.read_csv(D.CACHE / "games.csv")
+        g0 = g0[(g0.season == current_season()) & (g0.game_type == "REG") & g0.result.isna()]
+        if len(g0):
+            print("      live:", live.fetch(current_season(), a.week or int(g0.week.min())), flush=True)
     cs = current_season()
     print(f"[1/7] season {cs}: loading plays", flush=True)
     e = Engine(cs, verbose=False)
@@ -423,7 +428,10 @@ def main():
                  "data_through_week": int(played.week.max()), "games_played": int(len(played)),
                  "plays": int(len(e.p)), "player_games": int(len(e.pg)), "seasons": [D.FIRST_SEASON, cs],
                  "injury_report_week": int(last_inj), "roster_week": int(last_rost),
-                 "injury_stale": bool(last_inj < week), "sims": SIMP.n, "draws": keep,
+                 "injury_stale": bool(last_inj < week),
+                 "injury_source": "espn" if (last_inj >= week and __import__("live").injuries_as_of()
+                                             and week > e.inj[(e.inj.season == cs) & e.inj.practice_status.notna()].week.max()) else "nflverse",
+                 "injury_as_of": __import__("live").injuries_as_of(), "sims": SIMP.n, "draws": keep,
                  "weather_sources": pd.Series([w["source"] for w in wxinfo.values()]).value_counts().to_dict(),
                  "headline": {"mae": R(all_row.model_mae, 3), "naive_mae": R(all_row.ewm_mae, 3),
                               "season_mae": R(all_row.season_avg_mae, 3), "r": R(all_row.model_r, 3),

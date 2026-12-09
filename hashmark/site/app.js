@@ -36,6 +36,7 @@
       envTip: '如果盘口、对手防守、对位、天气都处于中性水平,这名球员的预测会差多少分。',
       vsTip: '{0} 防守对 {1}:对手球员相对自己近期常态 {2} 分/场(样本 {3} 人次),按放分从多到少排联盟第 {4}。',
       stale: '伤病报告', staleB: '最新公开的伤病报告是第 {0} 周。第 {1} 周的正式名单周三至周五陆续公布;带 “?” 的状态沿用上周,出场概率已按历史回归打折。重新运行数据管线即可更新。',
+      espnB: '伤病状态来自 ESPN 伤病列表(更新于 {0} UTC)。这是周中状态,周五官方报告公布后还会变化;重新运行数据管线即可更新。',
       q: '出战成疑', d: '大概率缺阵', o: '缺阵', pPlay: '出场概率 {0}%',
       close: '关闭', projected: '预测得分', dist: '得分分布', distS: '{0} 次模拟中的 {1} 次抽样', dnp: '不出场 {0}%',
       p10: '下限 10%', p25: '25%', p50: '中位数', p75: '75%', p90: '上限 90%',
@@ -105,7 +106,7 @@
       honest4: '单周 fantasy 得分的大部分波动不可预测。这里的平均误差约 {0} 分,最好的公开预测也在这个量级。请把上下限当作决策依据,而不是只看均值。',
       coefTeam: '球队层回归(标准化系数)', trackT: '历史预测 vs 实际', trackS: '{0} 赛季,赛前预测 ≥ 7 分的球员', actual: '实际', diff: '差值',
       srcT: '数据来源与新鲜度', src1: 'nflverse 开放数据:逐回合、球员周数据、上场快照、伤病报告、名单;FTN 战术标注(闪击、箱内人数、play-action、motion)。',
-      src2: '盘口:nflverse 赛程表中的让分与大小分。天气:Open-Meteo 预报,取不到时用该球场同月历史均值。',
+      src2: '盘口:nflverse 赛程表,未开赛的比赛用 ESPN 当前盘口覆盖。本周伤病:ESPN 伤病列表。天气:Open-Meteo 开球时段预报,取不到时用该球场同月历史均值。',
       src3: '{0}–{1} 赛季共 {2} 个进攻回合、{3} 个球员场次。生成时间 {4} UTC。',
       foot: 'Hashmark · 开放数据 + 自研模型 · 仅供娱乐与研究,不构成投注建议。',
       l1: '盘口锚定', l1p: '让分与大小分换算成每队隐含得分。这是公开信息里最强的先验,已经包含伤病、对手和天气预期。',
@@ -129,6 +130,7 @@
       envTip: 'How many points this projection would change if market, opposing defense, matchup tilt and weather were all neutral.',
       vsTip: '{0} defense vs {1}: opposing players finish {2} pts/game against their own recent norm (n={3}), {4} most generous in the league.',
       stale: 'Injury report', staleB: 'The latest published injury report is week {0}. Week {1} designations post Wednesday to Friday; statuses marked "?" are carried over and their play probability is discounted from history. Re-run the pipeline to refresh.',
+      espnB: 'Injury statuses come from the ESPN injury list (updated {0} UTC). These are midweek designations and will move when the official Friday report posts; re-run the pipeline to refresh.',
       q: 'Questionable', d: 'Doubtful', o: 'Out', pPlay: 'plays {0}%',
       close: 'Close', projected: 'Projected', dist: 'Score distribution', distS: '{1} draws from {0} simulations', dnp: 'inactive {0}%',
       p10: 'Floor 10%', p25: '25%', p50: 'Median', p75: '75%', p90: 'Ceiling 90%',
@@ -198,7 +200,7 @@
       honest4: 'Most single-week fantasy variance is not predictable. Mean error here is about {0} points; the best public projections sit in the same range. Use the floor and ceiling, not just the mean.',
       coefTeam: 'Team-layer regressions (standardised betas)', trackT: 'Past projections vs actual', trackS: '{0} season, players projected ≥ 7 before kickoff', actual: 'Actual', diff: 'Diff',
       srcT: 'Sources and freshness', src1: 'nflverse open data: play-by-play, weekly player stats, snap counts, injury reports, rosters; FTN charting (blitz, box count, play-action, motion).',
-      src2: 'Market: spread and total from the nflverse schedule. Weather: Open-Meteo forecast, falling back to the stadium\'s same-month history.',
+      src2: 'Market: the nflverse schedule, overwritten with the current ESPN line for games not yet played. This week\'s injuries: the ESPN injury list. Weather: Open-Meteo forecast for the kickoff window, falling back to the stadium\'s same-month history.',
       src3: '{2} offensive plays and {3} player-games across {0}–{1}. Generated {4} UTC.',
       foot: 'Hashmark · open data, original model · for entertainment and research, not betting advice.',
       l1: 'Market anchor', l1p: 'Spread and total become implied points per team: the strongest public prior, already aware of injuries, opponent and forecast.',
@@ -425,7 +427,7 @@
           <div class="kpi"><b>${H.players.length}</b><span>${t('kPlayers')}</span></div>
           <div class="kpi"><b>${m.sims.toLocaleString()}</b><span>${t('kSims')}</span></div>
           <div class="kpi"><b>${t('wkN', m.data_through_week)}</b><span>${t('kData')}</span></div></div></div>
-      ${m.injury_stale ? `<div class="banner"><b>${t('stale')}</b><span>${t('staleB', m.injury_report_week, m.week)}</span></div>` : ''}
+      ${m.injury_stale ? `<div class="banner"><b>${t('stale')}</b><span>${t('staleB', m.injury_report_week, m.week)}</span></div>` : m.injury_source === 'espn' ? `<div class="banner"><b>${t('stale')}</b><span>${t('espnB', (m.injury_as_of || '').replace('T', ' ').replace('Z', ''))}</span></div>` : ''}
       <div class="slate" id="slate">${H.games.map((g) => gameTile(g, S.game === g.id)).join('')}</div>
       <section class="card">
         <div class="bar">

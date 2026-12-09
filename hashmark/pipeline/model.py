@@ -124,8 +124,30 @@ class Engine:
         self.inj = D.load_injuries(seasons)
         self.rost = D.load_rosters(seasons)
         self.truth = D.load_truth(seasons)
+        self._swap_out_qbs(plays)
         self.wx = None          # weather coefficients, injected by weatherlab
         self.models = {}
+
+    def _swap_out_qbs(self, plays: pd.DataFrame) -> None:
+        """An announced starter who is ruled out for a game not yet played is replaced by the active
+        quarterback on that roster with the most recent dropbacks."""
+        tg, inj = self.tg0, self.inj
+        out = inj[inj.report_status == "Out"][["season", "week", "player_id"]].drop_duplicates()
+        m = tg.pts.isna() & tg.qb_id.notna()
+        hit = tg[m].merge(out, left_on=["season", "week", "qb_id"], right_on=["season", "week", "player_id"])
+        if hit.empty:
+            return
+        recent = plays[plays.season >= self.cs - 1]
+        db = recent.dropna(subset=["passer_player_id"]).groupby("passer_player_id").size()
+        for r in hit.itertuples():
+            ro = self.rost[(self.rost.season == r.season) & (self.rost.team == r.team) & (self.rost.position == "QB")]
+            ro = ro[(ro.week == ro.week.max()) & (ro.status == "ACT") & (ro.player_id != r.qb_id)]
+            if ro.empty:
+                continue
+            new = ro.assign(n=ro.player_id.map(db).fillna(0)).sort_values("n", ascending=False).iloc[0]
+            i = tg.index[(tg.game_id == r.game_id) & (tg.team == r.team)]
+            tg.loc[i, "qb_id"], tg.loc[i, "qb_name"] = new.player_id, new.full_name
+            print(f"      QB swap {r.team}: {r.qb_name} out -> {new.full_name}", flush=True)
 
     # ------------------------------------------------------------------ team layer
     def _team_frame(self) -> pd.DataFrame:

@@ -92,7 +92,8 @@ def parse_weather(txt) -> tuple[float, float, float]:
 def load_games() -> pd.DataFrame:
     g = pd.read_csv(CACHE / "games.csv")
     g = g[(g.season >= FIRST_SEASON) & (g.game_type == "REG")].copy()
-    return g
+    import live
+    return live.lines(g)
 
 
 def load_plays(seasons) -> pd.DataFrame:
@@ -174,8 +175,10 @@ def load_injuries(seasons) -> pd.DataFrame:
     out = [pd.read_csv(CACHE / f"inj_{y}.csv") for y in seasons if (CACHE / f"inj_{y}.csv").exists()]
     i = pd.concat(out, ignore_index=True)
     i = i[i.game_type == "REG"] if "game_type" in i else i
-    return i[["season", "week", "team", "gsis_id", "report_status", "practice_status",
-              "report_primary_injury", "practice_primary_injury"]].rename(columns={"gsis_id": "player_id"})
+    i = i[["season", "week", "team", "gsis_id", "report_status", "practice_status",
+           "report_primary_injury", "practice_primary_injury"]]
+    import live
+    return live.injuries(i).rename(columns={"gsis_id": "player_id"})
 
 
 def load_rosters(seasons) -> pd.DataFrame:

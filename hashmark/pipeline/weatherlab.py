@@ -155,7 +155,12 @@ def forecast(lat: float, lon: float, when_utc: pd.Timestamp) -> dict | None:
            f"latitude={lat}&longitude={lon}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation,"
            "precipitation_probability,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph"
            f"&timezone=UTC&start_date={day}&end_date={(when_utc + pd.Timedelta(days=1)).strftime('%Y-%m-%d')}")
-    r = subprocess.run(["curl", "-sS", "--fail", "--max-time", "20", url], capture_output=True)
+    import time
+    for attempt in range(4):                                   # the host resets connections now and then
+        r = subprocess.run(["curl", "-sS", "--fail", "--max-time", "20", url], capture_output=True)
+        if r.returncode == 0:
+            break
+        time.sleep(1.5 * (attempt + 1))
     if r.returncode != 0:
         return None
     try:

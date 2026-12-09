@@ -46,6 +46,11 @@ Kickers 3.68 vs 3.77, defences 3.88 vs 4.20. Hyper-parameters were tuned on 2024
 
 - Single-week fantasy scoring is mostly noise; the edge over naive averages is 3–6 % of MAE.
 - Defence-vs-position has no residual signal beyond the model (r ≈ 0), so it is shown, not weighted.
-- Data comes from nflverse (play-by-play, snaps, injuries, rosters, FTN charting) and its schedule
-  lines. Weather uses Open-Meteo when reachable, otherwise stadium same-month climatology.
+- History comes from nflverse (play-by-play, snaps, injuries, rosters, FTN charting). For the week
+  being projected, `pipeline/live.py` adds the ESPN injury list and current ESPN lines, a starter
+  ruled out is replaced by the roster's next quarterback, and weather is the Open-Meteo forecast for
+  the kickoff window. Each of the three falls back gracefully when its host is unreachable
+  (last nflverse report flagged as stale, nflverse lines, stadium same-month climatology).
+- The build needs outbound access to `api.open-meteo.com` and `site.api.espn.com`.
+- ESPN statuses are midweek designations; the backtest was trained on official Friday reports.
 - No coverage-scheme (man/zone) data for the current season.

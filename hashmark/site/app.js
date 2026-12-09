@@ -298,14 +298,21 @@
     const tip = `${t(key)}${p.injury ? ' · ' + p.injury : ''}\n${t('pPlay', Math.round(p.p_play * 100))}`;
     return `<span class="tag ${m[0]}" data-tip="${esc(tip)}">${m[1]}${p.stale ? '?' : ''} ${Math.round(p.p_play * 100)}%</span>`;
   }
+  /* the 6-point window most likely to contain the result, and the simulated chance that it does */
+  function win3(p) {
+    const q = p.q && p.q[S.fmt]; if (!q || q.ml == null || q.mlp == null) return null;
+    const bp = baseProj(p), c = q.ml * (bp > 0.3 ? proj(p) / bp : 1);
+    return { lo: Math.max(c - 3, 0), hi: c + 3, p: q.mlp };
+  }
   function ruler(p, max) {
-    const a = quant(p, 'q10'), b = quant(p, 'q25'), c = quant(p, 'q50'), d = quant(p, 'q75'), e = quant(p, 'q90'), m = proj(p);
+    const a = quant(p, 'q10'), b = quant(p, 'q25'), c = quant(p, 'q50'), d = quant(p, 'q75'), e = quant(p, 'q90'), m = proj(p), w = win3(p);
     if (a == null) return '';
     const x = (v) => clamp(v / max * 100, 0, 100).toFixed(1);
-    const tip = `${t('floor')} ${f1(a)} · ${t('p50')} ${f1(c)} · ${t('ceil')} ${f1(e)}`;
+    const tip = `${t('floor')} ${f1(a)} · ${t('p50')} ${f1(c)} · ${t('ceil')} ${f1(e)}${w ? '\n' + t('w3Tip', f1(w.lo), f1(w.hi), pct(w.p)) : ''}`;
     return `<div class="ruler" style="--tick:${(5 / max * 100).toFixed(3)}%" data-tip="${tip}">
       <span class="band" style="left:${x(a)}%;width:${(x(e) - x(a)).toFixed(1)}%"></span>
       <span class="core" style="left:${x(b)}%;width:${(x(d) - x(b)).toFixed(1)}%"></span>
+      ${w ? `<span class="w3" style="left:${x(w.lo)}%;width:${(x(w.hi) - x(w.lo)).toFixed(1)}%"></span>` : ''}
       <span class="med" style="left:${x(c)}%"></span><span class="mean" style="left:${x(m)}%"></span></div>`;
   }
   const rulerAxis = (max) => `<div class="ruler-ax">${Array.from({ length: Math.floor(max / 10) + 1 }, (_, i) => `<span style="left:${(i * 10 / max * 100).toFixed(1)}%">${i * 10}</span>`).join('')}</div>`;
@@ -469,7 +476,7 @@
     const q = S.q.trim().toLowerCase();
     let rows = H.players.filter((p) => (S.pos === 'ALL' ? p.pos !== 'K' && p.pos !== 'DST' : S.pos === 'FLEX' ? ['RB', 'WR', 'TE'].includes(p.pos) : p.pos === S.pos)
       && (!S.game || p.game === S.game) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q || p.opp.toLowerCase() === q));
-    const key = { proj: (p) => proj(p), floor: (p) => quant(p, 'q10') ?? 0, ceil: (p) => quant(p, 'q90') ?? 0, env: (p) => envOf(p) ?? -99, edge: (p) => rawGap(p) ?? -99, edgeDn: (p) => -(rawGap(p) ?? 99), val: (p) => (p.avg ? proj(p) - p.avg[S.fmt] : -99) }[S.sort];
+    const key = { proj: (p) => proj(p), floor: (p) => quant(p, 'q10') ?? 0, ceil: (p) => quant(p, 'q90') ?? 0, env: (p) => envOf(p) ?? -99, edge: (p) => rawGap(p) ?? -99, edgeDn: (p) => -(rawGap(p) ?? 99), val: (p) => (p.avg ? proj(p) - p.avg[S.fmt] : -99), sure: (p) => { const w = win3(p); return w ? w.p + (proj(p) >= 5 ? 1 : 0) : -1; } }[S.sort];
     return rows.map((p) => [key(p), p]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
   function zoneField(D, p) {
@@ -499,7 +506,7 @@
     const m = H.meta, hd = m.headline, rows = boardRows(), shown = rows.slice(0, S.limit);
     const max = Math.max(20, Math.ceil(Math.max(...shown.map((p) => quant(p, 'q90') || 0), 10) / 10) * 10);
     const posBtns = ['ALL', 'QB', 'RB', 'WR', 'TE', 'FLEX', 'K', 'DST'].map((k) => `<button type="button" data-pos="${k}" aria-pressed="${S.pos === k}">${k === 'ALL' ? t('all') : k}</button>`).join('');
-    const sorts = [['proj', 'sProj'], ['floor', 'sFloor'], ['ceil', 'sCeil'], ['edge', 'sEdge'], ['edgeDn', 'sEdgeDn'], ['env', 'sEnv'], ['val', 'sVal']].map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${t(l)}</option>`).join('');
+    const sorts = [['proj', 'sProj'], ['sure', 'sSure'], ['floor', 'sFloor'], ['ceil', 'sCeil'], ['edge', 'sEdge'], ['edgeDn', 'sEdgeLo'], ['env', 'sEnv'], ['val', 'sVal']].map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${t(l)}</option>`).join('');
     const stars = H.players.filter((p) => p.pos !== 'K' && p.pos !== 'DST').sort((a, b) => proj(b) - proj(a)).slice(0, 3);
     const spot = `<div class="spot">${stars.map((p, i) => `<button type="button" class="star" data-pid="${p.id}" style="--a:${tc(p.team)[0]};--b:${tc(p.team)[1]}">
         <span class="no">${i + 1}</span>${avatar(p, 76)}<span class="nm">${esc(p.name)}</span>
@@ -514,7 +521,7 @@
         <td class="who">${who(p, `${p.team} ${p.home ? 'vs' : '@'} ${p.opp}`)}</td>
         <td class="proj n"><b>${f1(pr)}</b></td>
         <td class="n ec">${edgeChip(p)}</td>
-        <td class="rcell">${ruler(p, max)}<div class="rnum"><span>${f1(quant(p, 'q10'))}</span><span>${f1(quant(p, 'q90'))}</span></div></td>
+        <td class="rcell">${ruler(p, max)}<div class="rnum"><span>${f1(quant(p, 'q10'))}</span>${(() => { const w = win3(p); return w ? `<em class="${S.sort === 'sure' ? 'on' : ''}" data-tip="${esc(t('w3Tip', f1(w.lo), f1(w.hi), pct(w.p)))}">${f1(w.lo)}–${f1(w.hi)} · ${pct(w.p)}</em>` : ''; })()}<span>${f1(quant(p, 'q90'))}</span></div></td>
         <td class="n hide-s ${e > 0.25 ? 'up' : e < -0.25 ? 'dn' : 'dim'}" data-tip="${esc(t('envTip'))}">${e == null ? '–' : sg(e)}</td>
         <td class="n hide-s">${vs}</td>
         <td class="dim hide-s">${lineOf(p)}</td></tr>`;
@@ -535,7 +542,8 @@
           <th class="n hide-s">${t('env')}</th><th class="n hide-s">${t('vsPos')}</th><th class="hide-s">${t('line')}</th></tr></thead>
           <tbody>${body || `<tr class="static"><td colspan="8" style="padding:30px;text-align:center" class="dim">${t('none')}</td></tr>`}</tbody></table></div>
         ${rows.length > shown.length ? `<div class="pad" style="text-align:center"><button type="button" class="btn alt" id="moreBtn">${t('more', Math.min(60, rows.length - shown.length))}</button></div>` : ''}
-        <div class="legend"><span><i class="lg-band"></i>${t('lgBand')}</span><span><i class="lg-core"></i>${t('lgCore')}</span><span><i class="lg-med"></i>${t('lgMed')}</span><span><i class="lg-mean"></i>${t('lgMean')}</span></div>
+        ${S.sort === 'sure' ? `<div class="pad note" style="border-top:1px solid var(--line-2)">${t('sureNote')}</div>` : ''}
+        <div class="legend"><span><i class="lg-band"></i>${t('lgBand')}</span><span><i class="lg-core"></i>${t('lgCore')}</span><span><i class="lg-med"></i>${t('lgMed')}</span><span><i class="lg-mean"></i>${t('lgMean')}</span><span><i class="lg-w3"></i>${t('lgW3')}</span></div>
       </section>`;
   }
 
@@ -543,7 +551,7 @@
      Everything below compares Hashmark with the outside consensus and turns the export into a written report. */
   Object.assign(L.zh, {
     l8: '对标与融合', l8p: '每周把独立模型和行业共识(Rotowire,经 Sleeper 发布)放在同一批球员上对比。最终数字 = 共识 + {0} ×(独立模型 − 共识),分歧最多计 ±{1} 分;权重只用更早的周学出来。',
-    sEdge: 'Hashmark 看高', sEdgeDn: 'Hashmark 看低', edgeH: '对共识', edgeTip: '独立模型 {0} · 行业共识 {1} · 最终 {2}\n独立模型减共识 = {3}',
+    sEdge: 'Hashmark 看高', sEdgeLo: 'Hashmark 看低', edgeH: '对共识', edgeTip: '独立模型 {0} · 行业共识 {1} · 最终 {2}\n独立模型减共识 = {3}',
     kFinal: '最终误差 · 行业共识 {0}', kWeeks: '周战胜共识(共 {0} 周)',
     callsT: '本周独立判断', callsS: '独立模型与行业共识分歧最大的球员。历史上同等分歧时实际结果偏向哪边,见"模型与回测"',
     callUp: 'Hashmark 看高', callDn: 'Hashmark 看低', callRow: '独立 {0} · 共识 {1}', noCons: '共识没有给出预测',
@@ -637,7 +645,7 @@
   });
   Object.assign(L.en, {
     l8: 'Benchmark and blend', l8p: 'Each week the independent model is scored against the industry consensus (Rotowire, as served by Sleeper) on identical players. Final = consensus + {0} × (model − consensus), with the gap capped at ±{1}; the weight is learned from earlier weeks only.',
-    sEdge: 'Hashmark higher', sEdgeDn: 'Hashmark lower', edgeH: 'Vs consensus', edgeTip: 'Independent model {0} · consensus {1} · final {2}\nModel minus consensus = {3}',
+    sEdge: 'Hashmark higher', sEdgeLo: 'Hashmark lower', edgeH: 'Vs consensus', edgeTip: 'Independent model {0} · consensus {1} · final {2}\nModel minus consensus = {3}',
     kFinal: 'Final error · consensus {0}', kWeeks: 'weeks ahead of consensus (of {0})',
     callsT: 'Independent calls this week', callsS: 'Largest gaps between the independent model and the consensus. What happened historically at gaps like these is on the Model page',
     callUp: 'Hashmark higher', callDn: 'Hashmark lower', callRow: 'model {0} · consensus {1}', noCons: 'No consensus projection',
@@ -807,7 +815,7 @@
       <div class="tri"><div class="trit"><i class="c" style="left:${x(p.cons[S.fmt])}%"></i><i class="r" style="left:${x(p.raw[S.fmt])}%"></i><i class="f" style="left:${x(p.proj[S.fmt])}%"></i><span class="span" style="left:${x(Math.min(p.raw[S.fmt], p.cons[S.fmt]))}%;width:${(Math.abs(p.raw[S.fmt] - p.cons[S.fmt]) / mx * 100).toFixed(1)}%"></span></div>
         <div class="tril"><span><i class="r"></i>${t('cRaw')} <b>${f1(p.raw[S.fmt])}</b></span><span><i class="c"></i>${t('cCons')} <b>${f1(p.cons[S.fmt])}</b></span><span><i class="f"></i>${t('cFin')} <b>${f1(p.proj[S.fmt])}</b></span><span>${t('cGap')} ${edgeChip(p)}</span></div></div>
       <table class="mini"><tr><th></th><th>${t('cRaw')}</th><th>${t('cCons')}</th><th>${t('cGap')}</th></tr>${body}</table>
-      <div class="pad note">${parts && !out0 ? t('cFrom', parts) + '<br>' : ''}${audit}</div></section>`;
+      <div class="pad note">${parts && !out0 ? t('cFrom', parts) + '<br>' : ''}${audit}${ecrLine(p)}</div></section>`;
   }
   function scout(p, g, dr) {
     const out = [], add = (tone, txt) => out.push({ tone, txt }), u = p.use, Dt = H.teams[p.opp] || {}, D = Dt.def || {}, DR = Dt.def_rank || {}, sd = sideOf(p), zh = S.lang === 'zh';
@@ -927,7 +935,8 @@
     const find = (h, p) => `<div class="fnd"><h4>${h}</h4><p>${p}</p></div>`;
     const fnds = [L ? find(t('anA'), t('anAp', pct(L.mean, 1), pct(L.mode, 1), pct(L.ceil_mode, 1), Math.abs(L.shift).toFixed(1))) : '',
       find(t('anB'), t('anBp', `<b>${pct(sa.td)}</b>`, sa.mae.toFixed(2), `<b>${sa.no_td.mae.toFixed(2)}</b>`, pct(sa.no_td.w3, 1))),
-      find(t('anC'), t('anCp', pct(sa.vol), pct(sa.team), `<b>${pct(sa.share)}</b>`, sa.abs_share.toFixed(2), pct(sa.eff))),
+      A.floor && A.floor.all ? find(t('anCd'), t('anCdp', pct(sa.vol), pct(sa.team), pct(sa.share), `<b>${pct(Math.min(A.floor.all.parts.share.dice, 1))}</b>`, pct(Math.min(A.floor.all.parts.play.dice, 1)), pct(Math.min(A.floor.all.parts.score.dice, 1))))
+        : find(t('anC'), t('anCp', pct(sa.vol), pct(sa.team), `<b>${pct(sa.share)}</b>`, sa.abs_share.toFixed(2), pct(sa.eff))),
       cf ? find(t('anD'), t('anDp', cf.top10.n, cf.top10.proj.toFixed(1), pct(cf.top10.said, 1), pct(cf.top10.got, 1))) : ''].join('');
     const stack = ['all', 'QB', 'RB', 'WR', 'TE'].filter((k) => A.source[k]).map((k) => { const v = A.source[k], tot = SRC.reduce((a, c) => a + Math.max(v[c[0]], 0), 0) || 1;
       return `<div class="stk"><span>${k === 'all' ? t('all') : posChip(k)}</span><div class="stb">${SRC.map(([key, lab, col]) => { const w = Math.max(v[key], 0) / tot * 100; return w < 0.5 ? '' : `<i style="width:calc(${w.toFixed(1)}% - 2px);background:${col}" data-tip="${esc(t(lab))} ${pct(v[key], 1)}\nn=${v.n}">${w >= 9 ? `<em>${Math.round(v[key] * 100)}</em>` : ''}</i>`; }).join('')}</div><b>${v.mae.toFixed(2)}</b></div>`; }).join('');
@@ -936,11 +945,12 @@
     const hs = A.dist.share, hm = Math.max(...hs), hist = `<div class="hst">${hs.map((v, i) => `<i class="${i < 3 ? 'in' : ''}" style="height:${(v / hm * 100).toFixed(1)}%" data-tip="${i === 20 ? '20+' : i + '–' + (i + 1)}\n${pct(v, 1)}"></i>`).join('')}</div><div class="hsx"><span>0</span><span>5</span><span>10</span><span>15</span><span>20+</span></div>`;
     const cfT = cf ? cf.bins.map((b) => `<tr class="static"><td><b>${b.q}</b></td><td class="n dim">${b.n}</td><td class="n">${b.proj.toFixed(1)}</td><td class="n">${pct(b.said, 1)}</td><td class="n ${Math.abs(b.said - b.got) <= 0.03 ? 'up' : ''}"><b>${pct(b.got, 1)}</b></td></tr>`).join('') : '';
     const ms = A.misses.map((m) => { const cell = (v) => `<td class="n ${v > 2 ? 'up' : v < -2 ? 'dn' : 'dim'}">${sg(v, 1)}</td>`; return `<tr class="static" data-tip="${esc(m.name)}\n${t('anM3')}: ${m.opp} / ${m.opp_p.toFixed(1)}\n${t('cz_oth')} ${sg(m.oth, 1)}"><td class="n dim">${m.w}</td><td class="who"><span class="tmc"><b>${esc(m.name)}</b> <span class="dim">${m.pos}</span></span></td><td class="n">${m.proj.toFixed(1)}</td><td class="n"><b>${m.act.toFixed(1)}</b></td>${cell(m.vol)}${cell(m.eff)}${cell(m.td)}<td><span class="tag">${t('cz_' + m.cause)}${m.cause === 'td' ? ' ×' + m.tds : ''}</span></td></tr>`; }).join('');
+    const cfP = cf && cf.pos ? Object.entries(cf.pos).map(([k, v]) => `<tr class="static"><td>${posChip(k)}</td><td class="n dim">${v.n}</td><td class="n dim">–</td><td class="n">${pct(v.said, 1)}</td><td class="n ${Math.abs(v.said - v.got) <= 0.03 ? 'up' : v.said - v.got > 0.05 ? 'dn' : ''}"><b>${pct(v.got, 1)}</b></td></tr>`).join('') : '';
     return `<section class="card lab"><h3>${t('anT')}<small>${t('anS')}</small></h3>
-      <div class="fnds f4">${fnds}</div>
+      <div class="fnds f4">${fnds}</div>${floorBlock(A)}
       <div class="g2 tight" style="border-top:1px solid var(--line-2)"><div><h4 class="subh">${t('anSrc')}<small>MAE</small></h4><div class="pad">${stack}${legend}</div>
         <h4 class="subh">${t('anH')}<small>${t('anHS')}</small></h4><div class="pad">${hist}</div>
-        ${cf ? `<h4 class="subh">${t('anCf')}<small>${t('anCfS')}</small></h4><div class="tablebox"><table class="grid"><thead><tr><th>${t('anC1')}</th><th class="n">${t('rpPn')}</th><th class="n">${t('anC2')}</th><th class="n">${t('anC3')}</th><th class="n">${t('anC4')}</th></tr></thead><tbody>${cfT}</tbody></table></div>` : ''}</div>
+        ${cf ? `<h4 class="subh">${t('anCf')}<small>${t('anCfS')}</small></h4><div class="tablebox"><table class="grid"><thead><tr><th>${t('anC1')}</th><th class="n">${t('rpPn')}</th><th class="n">${t('anC2')}</th><th class="n">${t('anC3')}</th><th class="n">${t('anC4')}</th></tr></thead><tbody>${cfT}${cfP}</tbody></table></div>${cf.pos && cf.pos.QB && cf.pos.QB.said - cf.pos.QB.got > 0.04 ? `<div class="pad note">${t('anCfQ', pct(cf.pos.QB.said, 1), pct(cf.pos.QB.got, 1))}</div>` : ''}` : ''}</div>
       <div><h4 class="subh">${t('anBk')}<small>${t('anBkS')}</small></h4><div class="tablebox"><table class="grid"><thead><tr><th>${t('anK1')}</th><th class="n">${t('rpPn')}</th><th class="n">MAE</th><th class="n">${t('anK2')}</th><th class="n">±3</th><th class="n">${t('anK3')}</th><th class="n">${t('anK4')}</th><th class="n">${t('anK5')}</th><th class="n">${t('anK6')}</th></tr></thead><tbody>${bk}</tbody></table></div>
         <h4 class="subh">${t('anM')}<small>${t('anMS')}</small></h4><div class="tablebox" style="max-height:420px;overflow:auto"><table class="grid"><thead><tr><th class="n">${S.lang === 'zh' ? '周' : 'Wk'}</th><th></th><th class="n">${t('anM1')}</th><th class="n">${t('anM2')}</th><th class="n">${t('cz_vol')}</th><th class="n">${t('cz_eff')}</th><th class="n">${t('cz_td')}</th><th>${t('anM4')}</th></tr></thead><tbody>${ms}</tbody></table></div></div></div>
       ${sp ? `<div class="pad note" style="border-top:1px solid var(--line-2)">${t('anSp', sp.n, `<b>${pct(sp.le3, 1)}</b>`, pct(sp.le4, 1), pct(sp.le5, 1), pct(sp.ge7, 1), sp.q[2].toFixed(2))}</div>` : ''}</section>`;
@@ -952,6 +962,136 @@
     if (tr) { const mx = Math.max(6, ...tr.e.map((x) => Math.abs(x[1]))); rec = `<div class="trk"><div class="trh"><b>${t('trT')}</b><span class="dim">${t('trS', tr.n, tr.mae.toFixed(2), pct(tr.w3), pct(tr.w5))} · ${t('trBias', sg(tr.bias, 2))}</span></div>
       <div class="trb">${tr.e.map(([w, e]) => `<div class="trc" data-tip="${esc(t('trW', w, sg(e, 1)))}"><div class="trt"><i class="${Math.abs(e) <= 3 ? 'in' : e > 0 ? 'up' : 'dn'}" style="height:${(Math.abs(e) / mx * 50).toFixed(1)}%;${e >= 0 ? 'bottom:50%' : 'top:50%'}"></i><u style="bottom:${(50 + 3 / mx * 50).toFixed(1)}%"></u><u style="bottom:${(50 - 3 / mx * 50).toFixed(1)}%"></u></div><span>${w}</span></div>`).join('')}</div></div>`; }
     return `<section class="card"><div class="mlc"><div><div class="rl">${t('mlT')}</div><div class="mlv">${t('mlV', f1(Math.max(c - 3, 0)), f1(c + 3))}</div></div><div class="mlp"><div class="ob"><span>${t('mlP', '')}</span><div class="obt"><i style="width:${(q.mlp * 100).toFixed(1)}%"></i></div><b>${pct(q.mlp)}</b></div><div class="ob"><span>${t('mlN', '')}</span><div class="obt"><i style="width:${(q.p3 * 100).toFixed(1)}%"></i></div><b>${pct(q.p3)}</b></div></div></div>${rec}</section>`;
+  }
+  Object.assign(L.zh, {
+    sSure: '±3 把握度', w3Tip: '最可能区间 {0}–{1} 分 · 模拟中落在其中的概率 {2}', lgW3: '最可能的 6 分区间(下方数字 = 区间 · 落入概率)',
+    fCrowd: '专家共识(第二外部意见)', ecrLine: '专家共识排名:{0} 第 {1} 名(专家间分歧 ±{2}),按名次移植 = {3} 分(PPR),计入 {4} 分。', ecrAt: '抓取于 {0}',
+    ecrThin: '专家共识排名:{0} 第 {1} 名(专家间分歧 ±{2}),按名次移植 = {3} 分(PPR)。<b>本周暂不计入</b>:这一页目前等效只有约 {4} 位专家,而权重是在不少于 {5} 位的周五页面上学到的;页面成熟后的每日更新会自动计入。',
+    ecrLate: '专家共识排名:{0} 第 {1} 名。这一页(抓取于 {2})无法证明早于他的比赛,按防泄漏规则不使用。', ecrNoC: '专家共识排名:{0} 第 {1} 名。行业共识没有给出他的预测,无法换算成分数,不计入。',
+    sureNote: '按 ±3 把握度排序时,预测不足 5 分的球员排在后面:他们的把握度高,只是因为几乎不上场。',
+    l8b: '之后再加第二个外部意见:FantasyPros 的专家共识排名,换算成分数后按位置单独加权;回测里只在 {0} 有效。', l8bThin: '本周的专家页还太薄,暂未计入。', l8bLive: '本周已计入。', l8bNone: '本周没有可用的专家页。',
+    anCd: '份额误差大半是骰子', anCdp: '出手量误差占 {0}(球队总量 {1},个人份额 {2})。把份额误差拆开:其中 {3} 是"这一球传给谁"的纯随机;逐次效率 {4},达阵 {5}。上一版把份额说成主要可改进项,这个说法收回:可改进的只是剩下的一小块。',
+    anCfQ: 'QB 的把握度偏高:模型说 {0},实际 {1}。按位置缩放分布宽度、按比例校准、保序回归三种修法在回测里都没有改善(见实验记录),所以不做修饰,如实公布。',
+    dfT: '物理噪声底', dfS: '假设一个全知预测者:知道每名球员这场的真实份额、真实效率、真实达阵率,连球队实际传了多少球、跑了多少次都提前知道。他还剩多少误差?',
+    dfA: '全知预测者的平均误差', dfAp: '只靠掷骰子就有这么多。我们与它相差 {0} 分,这是任何方法理论上最多还能挤出来的量;而且全知预测者白拿了"球队实际进攻次数",真实可挤的更少。',
+    dfB: '全知预测者的 ±3 命中上限', dfBp: '这是他报最密区间时的命中率;报期望值时是 {0}(我们 {1})。±5 是 {2}(我们 {3})。"所有球员都落在 3 分以内"在物理上不存在。',
+    dfC: '误差里骰子占的比例', dfCs: '按方差', dfCp: '全知预测者的均方根误差 {0},我们 {1}。剩下的部分还包含球队进攻次数的不确定,以及拦截、掉球,这些都没有算进骰子。', dfOurs: '我们',
+    df_share: '个人份额', df_play: '逐次效率', df_score: '达阵', df_team: '球队总量', df_other: '其他(拦截、掉球、两分)',
+    dfTip_share: '球队的每次传球 / 冲球有没有落到他头上:二项分布(球队实际总数, 份额)', dfTip_play: '他每次接球 / 冲球 / 传球打出多少:用真实比赛里"同一球员同一场"的逐次结果重抽', dfTip_score: '有没有达阵:二项分布(机会数, 达阵率)',
+    dfTip_team: '球队比预期多打或少打了多少档:不计入骰子,全部算作可能改进', dfTip_other: '拦截、掉球、两分转换等:不计入骰子', dfNA: '未计',
+    dfP: '逐项:实际误差里多少是骰子', dfPS: '均方根,单位:分', dfH1: '误差来源', dfH2: '我们的实际误差', dfH3: '骰子底', dfH4: '骰子占比(方差)', dfH5: '最多还能改进',
+    dfNote: '算法:每个球员-周模拟 {0} 次。逐次结果的标准差(分 / 次):WR 每次目标 {1},RB 每次冲球 {2},QB 每次传球 {3}。达阵率先按位置校准到实际总数,三项相互独立。这是下界:比赛内的共同冲击(四分卫手感、伤退)都没有算进去。',
+    dfQ: '按位置和预测档', dfQS: '我们 对 全知预测者', dfF: '骰子底', dfFb: '最密区间', dfSh: '骰子占比',
+    cwT: '第二个外部意见 · 专家共识排名', cwS: 'FantasyPros 专家共识 · 存档 {0} 周 · 覆盖 {1} 的样本 · 本周页面 {2} 人有排名(抓取于 {3})',
+    cwNowThin: '<b>本周状态:暂未计入。</b>今天的专家页还太薄。文件里没有"多少位专家投了票",所以用"最好名次与最差名次之差 ÷ 标准差"反推等效人数:本周 {0};回测用的周五存档页最低 {1},中位 {2}。权重是在成熟页面上学到的,在本周页面达到存档最低水平之前,这一步不动任何数字;之后的每日更新会自动计入。模拟表明"人少"本身几乎不损失收益,这道闸防的是周初提交者不具代表性,存档里没有样本能验证这一点(见实验记录)。',
+    cwNowOn: '<b>本周状态:已计入。</b>本周专家页的等效人数 {0}(存档最低 {1},中位 {2}),{3} 名球员的数字因此改变。开赛后才下载到的页面不用于该场球员。',
+    cwNowOff: '<b>本周状态:未改变任何数字。</b>本周专家页的等效人数 {0}(存档最低 {1},中位 {2})。',
+    cwH5: '等效专家数:本周 / 存档最低 / 中位', cwH5t: '由每页前 24 名球员的(最差名次 − 最好名次)÷ 标准差反推(n 个正态样本的期望极差 = d2(n) × 标准差)。名次是离散且有下界的,所以它是比较页面厚薄的尺子,不是人头数', cwH6: '本周', cwNo: '未成熟', cwYes: '计入', cwIdle: '权重为 0',
+    cwF1: '单独看,它并不更准', cwF1p: '把排名按"名次移植"换成分数(同一周同一位置,专家排第 k 的球员拿走共识预测里第 k 高的分数):MAE {0},行业共识 {1}({2} 个样本)。排名本身不是更好的预测。',
+    cwF2: '但它知道共识不知道的事', cwF2p: '专家与共识的分歧里有共识没有的信息,目前只在 {0} 成立:生效的 {1} 个样本 MAE {2} → {3}(t = {4})。{5} 上没有,权重或置信度为 0,数字不动。',
+    cwF3: '两个被否决的用法', cwF3p: '专家之间吵得越凶 ≠ 球员越难预测:分歧度对误差大小没有预测力(t < 1)。另外,存档是周五抓取的,已打完周四比赛的球员排名疑似带赛后信息,这 {0} 行在回测里一律不用。',
+    cwH1: '单独 MAE(专家 / 共识)', cwH1t: '名次移植后的专家分数与行业共识各自的平均误差,同一批样本', cwH2: '权重', cwH3: '实际权重', cwH3t: '权重 × 置信度:专家换算分与当前数字之差有多少计入最终预测', cwH4: '生效样本 MAE',
+    cwNote: '做法:最终数字 += 置信度 × 权重 × clip(专家换算分 − 当前数字, ±{0})。权重是此前各周的收缩最小二乘(限制在 0–1),置信度是这一步自己样本外改善的超额概率,两者都只用更早的周。±{0} 沿用第 8 层学到的截断值,没有为这一步另调。本周用每天更新的排名页;回测用每周五的存档,所以回测略保守。',
+    nbT: '实验记录', nbS: '{0} · 样本 {1} · 共 {2} 项:采纳 {3},否决 {4}', nbH1: '结论', nbH2: '试了什么', nbH3: '指标:之前 → 之后',
+    nbNote: '这一栏是手记,不随每日更新重算;上面各板块里的数字才是每天重算的。被否决的实验同样保留:避免以后重复试,也方便检查我有没有只挑好看的说。',
+    nb_adopted: '采纳', nb_rejected: '否决', nb_guard: '防护', nb_blocked: '受阻',
+  });
+  Object.assign(L.en, {
+    sSure: '±3 certainty', w3Tip: 'Most likely window {0}–{1} pts · simulated chance of landing in it {2}', lgW3: 'Most likely 6-point window (numbers below = window · chance)',
+    fCrowd: 'Expert consensus (2nd outside opinion)', ecrLine: 'Expert consensus rank: {0} #{1} (spread ±{2}); rank transplant = {3} pts (PPR); moves the number by {4}.', ecrAt: 'scraped {0}',
+    ecrThin: 'Expert consensus rank: {0} #{1} (spread ±{2}); rank transplant = {3} pts (PPR). <b>Not used this week yet</b>: the page is worth only about {4} experts, and the weight was learned on Friday pages worth at least {5}; a later daily refresh picks it up once the page has filled.',
+    ecrLate: 'Expert consensus rank: {0} #{1}. This page (scraped {2}) cannot be shown to be older than his game, so the leak guard drops it.', ecrNoC: 'Expert consensus rank: {0} #{1}. The consensus has no projection for him, so the rank cannot be turned into points and is not used.',
+    sureNote: 'Sorted by ±3 certainty, players projected under 5 points come last: they look certain only because they barely play.',
+    l8b: 'A second outside opinion follows: the FantasyPros expert consensus ranking, turned into points and weighted per position; in the back-test it helps {0} only.', l8bThin: 'This week\'s page is still too thin and is not used yet.', l8bLive: 'It is in this week\'s numbers.', l8bNone: 'No usable expert page this week.',
+    anCd: 'Most of the share error is dice', anCdp: 'Volume error is {0} (team total {1}, own share {2}). Taking the share error apart: {3} of it is the pure chance of which player a given ball goes to; per-play efficiency is {4} dice and touchdowns {5}. The last version called share the main improvable part; that is withdrawn. Only the small remainder can be improved.',
+    anCfQ: 'QB confidence is too high: the model said {0}, the result was {1}. Rescaling the spread by position, a per-position ratio and an isotonic map all failed to improve it in the back-test (see the lab notebook), so it is published as is.',
+    dfT: 'The dice floor', dfS: 'Take an oracle who knows every player\'s true share, true efficiency and true touchdown rate for the game, and even how many passes and runs the team will actually call. How much error is left?',
+    dfA: 'The oracle\'s mean error', dfAp: 'That much comes from dice alone. The gap to it is {0} pts: the most any method could ever remove, and less in truth, because the oracle was handed the team\'s actual play counts for free.',
+    dfB: 'The oracle\'s ±3 ceiling', dfBp: 'That is his hit rate when he quotes the densest window; quoting the expected value he gets {0} (we get {1}). Within ±5: {2} (we get {3}). "Everyone within 3 points" does not exist physically.',
+    dfC: 'Share of the error that is dice', dfCs: 'by variance', dfCp: 'The oracle\'s RMSE is {0}, ours {1}. The remainder still contains the uncertainty of team play volume, interceptions and fumbles, none of which is counted as dice here.', dfOurs: 'ours',
+    df_share: 'Own share', df_play: 'Per-play efficiency', df_score: 'Touchdowns', df_team: 'Team volume', df_other: 'Other (INT, fumbles, 2-pt)',
+    dfTip_share: 'Whether each team target / carry went to him: Binomial(actual team total, share)', dfTip_play: 'What each of his targets / carries / attempts produced: resampled from real plays around the same player\'s same-game average', dfTip_score: 'Whether a touchdown came: Binomial(opportunities, rate)',
+    dfTip_team: 'The team ran more or fewer plays than expected: not counted as dice, all treated as improvable', dfTip_other: 'Interceptions, fumbles, two-point plays: not counted as dice', dfNA: 'not counted',
+    dfP: 'Part by part: how much of the miss is dice', dfPS: 'RMS, points', dfH1: 'Source', dfH2: 'Our actual error', dfH3: 'Dice floor', dfH4: 'Dice share (variance)', dfH5: 'Most that could be removed',
+    dfNote: 'Method: {0} simulations per player-week. Per-play standard deviation (points per play): WR target {1}, RB carry {2}, QB attempt {3}. Touchdown rates are first calibrated to actual totals by position; the three parts are independent. It is a lower bound: shocks shared within a game (a quarterback\'s off day, an injury exit) are not included.',
+    dfQ: 'By position and projection level', dfQS: 'ours vs the oracle', dfF: 'floor', dfFb: 'best window', dfSh: 'dice share',
+    cwT: 'Second outside opinion · expert consensus ranking', cwS: 'FantasyPros expert consensus · {0} archived weeks · covers {1} of rows · {2} players ranked on this week\'s page (scraped {3})',
+    cwNowThin: '<b>This week: not used yet.</b> Today\'s page is still too thin. The file does not say how many experts filed, so the number is inferred from (worst rank − best rank) ÷ standard deviation: this week {0}; the Friday pages of the back-test are never below {1}, median {2}. The weight was learned on mature pages, so until this week\'s page reaches the archive\'s own minimum the step moves nothing; a later daily refresh picks it up by itself. A simulation shows that fewer experts as such cost almost nothing; the gate is there because early filers may not be representative, which no archived page can test (see the lab notebook).',
+    cwNowOn: '<b>This week: in the numbers.</b> This week\'s page is worth {0} experts (archive minimum {1}, median {2}); {3} players\' numbers move. A page downloaded after a kickoff is not used for the players of that game.',
+    cwNowOff: '<b>This week: no number moved.</b> This week\'s page is worth {0} experts (archive minimum {1}, median {2}).',
+    cwH5: 'Experts: now / min / med.', cwH5t: 'Inferred from (worst − best) ÷ sd over the 24 best-ranked players of each page (the expected range of n normal draws is d2(n) × sd). Ranks are discrete and bounded, so this is a yardstick for comparing pages, not a head count', cwH6: 'This week', cwNo: 'too thin', cwYes: 'in use', cwIdle: 'weight 0',
+    cwF1: 'On its own it is not more accurate', cwF1p: 'Ranks become points by rank transplant (within a week and position, the player ranked k-th takes the k-th highest consensus projection): MAE {0} against {1} for the consensus ({2} rows). The ranking is not a better forecast.',
+    cwF2: 'But it knows something the consensus does not', cwF2p: 'Where the experts disagree with the consensus there is information the consensus lacks, currently only for {0}: on the {1} rows it moved, MAE {2} → {3} (t = {4}). Not for {5}: weight or dial is 0 and the number does not move.',
+    cwF3: 'Two uses that were rejected', cwF3p: 'Louder disagreement among experts does not mean a harder player: it has no power to predict the size of the miss (t < 1). And because the archive is a Friday scrape, ranks of players whose Thursday game was over look contaminated; those {0} rows are never used in the back-test.',
+    cwH1: 'MAE alone (exp. / cons.)', cwH1t: 'Mean error of the transplanted expert points and of the consensus on identical rows', cwH2: 'Weight', cwH3: 'Eff. weight', cwH3t: 'weight × dial: how much of the gap between expert points and the current number enters the final projection', cwH4: 'Moved-row MAE',
+    cwNote: 'Rule: final += dial × weight × clip(expert points − current number, ±{0}). The weight is a shrunk least-squares fit on earlier weeks (kept in 0–1); the dial is the excess probability that this step has helped out of sample; both use earlier weeks only. ±{0} is the clip layer 8 learned, not tuned here. The live week uses the daily page; the back-test uses the Friday archive, so the back-test is slightly conservative.',
+    nbT: 'Lab notebook', nbS: '{0} · sample {1} · {2} entries: {3} adopted, {4} rejected', nbH1: 'Verdict', nbH2: 'What was tried', nbH3: 'Metric: before → after',
+    nbNote: 'This is a hand-kept notebook and is not recomputed by the daily refresh; the numbers in the sections above are. Rejected experiments stay on the page so they are not repeated, and so you can check that only the flattering ones were not the ones reported.',
+    nb_adopted: 'adopted', nb_rejected: 'rejected', nb_guard: 'guard', nb_blocked: 'blocked',
+  });
+  /* ---- the dice floor: what an oracle could not call either ---- */
+  function floorBlock(A) {
+    const F = A.floor; if (!F || !F.all) return '';
+    const a = F.all, L = A.likely, P = ['QB', 'RB', 'WR', 'TE'];
+    const tile = (lab, val, sub, txt) => `<div class="rpt cl"><div class="rl">${lab}</div><div class="rv">${val}</div><div class="rs">${sub}</div><p>${txt}</p></div>`;
+    const tiles = [
+      tile(t('dfA'), a.mae_floor.toFixed(2), `${t('dfOurs')} ${a.mae.toFixed(2)}`, t('dfAp', (a.mae - a.mae_floor).toFixed(2))),
+      tile(t('dfB'), pct(a.w3_floor_best, 1), `${t('dfOurs')} ${L ? pct(L.mode, 1) : pct(a.w3, 1)}`, t('dfBp', pct(a.w3_floor, 1), pct(a.w3, 1), pct(a.w5_floor, 1), pct(a.w5, 1))),
+      tile(t('dfC'), pct(a.var_share), t('dfCs'), t('dfCp', a.rmse_floor.toFixed(2), a.rmse.toFixed(2))),
+    ].join('');
+    const KEYS = [['share', '#12a37f'], ['play', '#e39a00'], ['score', '#c8437f'], ['team', '#2a6fdb'], ['other', '#8b9099']];
+    const part = (v) => KEYS.map(([k, col]) => { const x = v.parts[k], dice = x.dice == null ? null : Math.min(x.dice, 1), left = x.floor == null ? null : Math.sqrt(Math.max(x.obs * x.obs - x.floor * x.floor, 0));
+      return `<tr class="static" data-tip="${esc(t('df_' + k))}\n${esc(t('dfTip_' + k))}"><td><i class="dot" style="background:${col}"></i><b>${t('df_' + k)}</b></td><td class="n">${x.obs.toFixed(2)}</td><td class="n">${x.floor == null ? '<span class="dim">–</span>' : x.floor.toFixed(2)}</td>
+        <td style="min-width:96px">${dice == null ? `<span class="dim">${t('dfNA')}</span>` : `<div class="ob" style="grid-template-columns:1fr 44px"><div class="obt"><i style="width:${(dice * 100).toFixed(1)}%;background:${col}"></i></div><b>${pct(dice)}</b></div>`}</td><td class="n ${left != null && left < 1 ? 'dim' : ''}">${left == null ? `≤ ${x.obs.toFixed(2)}` : `≤ ${left.toFixed(2)}`}</td></tr>`; }).join('');
+    const prow = (lab, v) => `<tr class="static"><td>${lab}</td><td class="n dim">${v.n}</td><td class="n"><b>${v.mae.toFixed(2)}</b></td><td class="n">${v.mae_floor.toFixed(2)}</td><td class="n"><b>${pct(v.w3, 1)}</b></td><td class="n">${pct(v.w3_floor, 1)}</td><td class="n">${pct(v.w3_floor_best, 1)}</td><td class="n dim">${pct(v.var_share)}</td></tr>`;
+    const posT = prow(`<b>${t('all')}</b>`, a) + P.filter((k) => F.pos[k]).map((k) => prow(posChip(k), F.pos[k])).join('') + (F.buckets || []).map((b) => prow(`<span class="dim">${t('anK1')}</span> <b>${b.hi > 90 ? b.lo + '+' : b.lo + '–' + b.hi}</b>`, b)).join('');
+    return `<div class="dfl"><h4 class="subh">${t('dfT')}<small>${t('dfS')}</small></h4>
+      <div class="rpts r3">${tiles}</div>
+      <div class="g2 tight" style="border-top:1px solid var(--line-2)"><div><h4 class="subh">${t('dfP')}<small>${t('dfPS')}</small></h4><div class="tablebox"><table class="grid"><thead><tr><th>${t('dfH1')}</th><th class="n">${t('dfH2')}</th><th class="n">${t('dfH3')}</th><th>${t('dfH4')}</th><th class="n">${t('dfH5')}</th></tr></thead><tbody>${part(a)}</tbody></table></div>
+        <div class="pad note">${t('dfNote', F.sims, F.per_play.rec_WR, F.per_play.rush_RB, F.per_play.pass_QB)}</div></div>
+      <div><h4 class="subh">${t('dfQ')}<small>${t('dfQS')}</small></h4><div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">${t('rpPn')}</th><th class="n">MAE</th><th class="n">${t('dfF')}</th><th class="n">±3</th><th class="n">${t('dfF')}</th><th class="n">${t('dfFb')}</th><th class="n">${t('dfSh')}</th></tr></thead><tbody>${posT}</tbody></table></div></div></div></div>`;
+  }
+  /* ---- second outside opinion: the expert consensus ranking ---- */
+  const CPOS = ['QB', 'RB', 'WR', 'TE'];
+  const crowdOn = () => (B && B.crowd && B.crowd.pos ? CPOS.filter((k) => B.crowd.pos[k] && B.crowd.pos[k].w * B.crowd.pos[k].dial > 0) : []);
+  const crowdThin = () => { const X = B && B.crowd && B.crowd.experts; return !!X && crowdOn().some((k) => X[k] && X[k].thin); };
+  const crowdMoved = () => H.players.filter((p) => p.ecr && p.ecr.adj).length;
+  function ecrLine(p) {
+    const e = p.ecr; if (!e || e.rank == null) return '';
+    const X = B && B.crowd && B.crowd.experts && B.crowd.experts[p.pos], d = `<span class="dim">${t('ecrAt', e.date || '–')}</span>`;
+    if (e.pts == null) return '<br>' + t('ecrNoC', p.pos, f1(e.rank));
+    if (e.late) return '<br>' + t('ecrLate', p.pos, f1(e.rank), e.date || '–');
+    if (e.thin && X) return '<br>' + t('ecrThin', p.pos, f1(e.rank), f1(e.sd), f1(e.pts), X.live == null ? '–' : Math.round(X.live), X.min == null ? '–' : Math.round(X.min)) + ' ' + d;
+    return '<br>' + t('ecrLine', p.pos, f1(e.rank), f1(e.sd), f1(e.pts), `<b>${sg(e.adj, 2)}</b>`) + ' ' + d;
+  }
+  function crowdBlock() {
+    const C = B && B.crowd; if (!C || !C.pos || !C.score) return '';
+    const P = CPOS, sc = C.score, X = C.experts || {}, find = (h, x) => `<div class="fnd"><h4>${h}</h4><p>${x}</p></div>`;
+    const on = crowdOn(), off = P.filter((k) => !on.includes(k)), moved = crowdMoved(), thin = crowdThin();
+    const nx = (v) => (v == null ? '–' : v >= 399 ? '400+' : v.toFixed(0));
+    const rows = P.map((k) => { const v = C.pos[k] || {}, a = (C.by_pos || {})[k] || {}, h = (C.h2h || {})[k] || {}, eff = (v.w || 0) * (v.dial || 0), x = X[k] || {};
+      return `<tr class="static"><td>${posChip(k)}</td><td class="n">${h.ecr == null ? '–' : h.ecr.toFixed(2)} <span class="dim">/ ${h.cons == null ? '–' : h.cons.toFixed(2)}</span></td><td class="n">${(v.w || 0).toFixed(2)}</td><td class="n ${v.dial > 0 ? 'up' : 'dim'}"><b>${pct(v.dial || 0)}</b></td><td class="n dim">${sg(v.t, 2)}</td>
+        <td class="n ${eff > 0 ? '' : 'dim'}"><b>${eff.toFixed(2)}</b></td><td class="n dim">${a.n ? a.n.toLocaleString() : '0'}</td><td class="n">${a.n ? `${a.before.toFixed(3)} → <b class="${a.after < a.before ? 'up' : 'dn'}">${a.after.toFixed(3)}</b>` : '<span class="dim">–</span>'}</td>
+        <td class="n"><b class="${x.thin ? 'dn' : ''}">${nx(x.live)}</b> <span class="dim">/ ${nx(x.min)} / ${nx(x.med)}</span></td><td>${x.live == null ? '<span class="dim">–</span>' : `<span class="tag nb ${x.thin ? 'guard' : eff > 0 ? 'adopted' : 'rejected'}">${t(x.thin ? 'cwNo' : eff > 0 ? 'cwYes' : 'cwIdle')}</span>`}</td></tr>`; }).join('');
+    const lv = P.filter((k) => X[k] && X[k].live != null), now = lv.length ? t(moved ? 'cwNowOn' : thin ? 'cwNowThin' : 'cwNowOff', lv.map((k) => `${k} ${nx(X[k].live)}`).join(' · '), lv.map((k) => `${k} ${nx(X[k].min)}`).join(' · '), lv.map((k) => `${k} ${nx(X[k].med)}`).join(' · '), moved) : '';
+    return `<section class="card lab"><h3>${t('cwT')}<small>${t('cwS', C.weeks, pct(C.cover), C.live_seen == null ? C.live_n : C.live_seen, C.live_date || '–')}</small></h3>
+      ${now ? `<div class="pad note cwn ${moved ? 'on' : ''}">${now}</div>` : ''}
+      <div class="fnds">${find(t('cwF1'), t('cwF1p', C.mae_ecr == null ? '–' : C.mae_ecr.toFixed(3), C.mae_cons == null ? '–' : C.mae_cons.toFixed(3), C.n.toLocaleString()))}
+        ${find(t('cwF2'), t('cwF2p', on.join(' / ') || '–', sc.applied_n.toLocaleString(), `<b>${sc.applied_before == null ? '–' : sc.applied_before.toFixed(3)}</b>`, `<b>${sc.applied_after == null ? '–' : sc.applied_after.toFixed(3)}</b>`, sc.t == null ? '–' : sg(sc.t, 2), off.join(' / ') || '–'))}
+        ${find(t('cwF3'), t('cwF3p', C.thursday_dropped.toLocaleString()))}</div>
+      <div class="tablebox" style="border-top:1px solid var(--line-2)"><table class="grid"><thead><tr><th>${t('tlPos')}</th><th class="n" data-tip="${esc(t('cwH1t'))}">${t('cwH1')}</th><th class="n">${t('cwH2')}</th><th class="n">${t('tlW')}</th><th class="n">${t('tlTt')}</th><th class="n" data-tip="${esc(t('cwH3t'))}">${t('cwH3')}</th><th class="n">${t('tlN')}</th><th class="n">${t('cwH4')}</th><th class="n" data-tip="${esc(t('cwH5t'))}">${t('cwH5')}</th><th>${t('cwH6')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="pad note">${t('cwNote', C.clip)}</div></section>`;
+  }
+  /* ---- lab notebook: everything that was tried, including what did not work ---- */
+  function notebookBlock() {
+    const N = H.notebook; if (!N || !N.items) return '';
+    const lg = S.lang === 'zh' ? 'zh' : 'en', cnt = (v) => N.items.filter((x) => x.v === v).length;
+    const fm = (m, v) => (v == null ? '–' : m === '±3' ? pct(v, 1) : m === 'Brier' ? v.toFixed(4) : m === 'IC' ? v.toFixed(3) : m === 't' ? sg(v, 2) : m === 'ΔMAE' ? v.toFixed(4) : v.toFixed(3));
+    const rows = N.items.map((x) => { const y = x[lg] || x.en; return `<tr class="static"><td><span class="tag nb ${x.v}">${t('nb_' + x.v)}</span></td><td class="nbt"><b>${esc(y.t)}</b><p>${esc(y.d)}</p></td>
+      <td class="n">${x.m ? `<span class="dim">${x.m}</span><br>${x.a == null ? '' : fm(x.m, x.a) + ' → '}<b>${fm(x.m, x.b)}</b>` : '<span class="dim">–</span>'}</td><td class="n dim">${x.n == null ? '–' : x.n.toLocaleString()}</td></tr>`; }).join('');
+    return `<section class="card lab"><h3>${t('nbT')}<small>${t('nbS', N.date, N.window, N.items.length, cnt('adopted'), cnt('rejected'))}</small></h3>
+      <div class="tablebox"><table class="grid nbk"><thead><tr><th>${t('nbH1')}</th><th>${t('nbH2')}</th><th class="n">${t('nbH3')}</th><th class="n">${t('rpPn')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="pad note">${t('nbNote')}</div></section>`;
   }
   /* ---- factor lab ---- */
   const LAB = H.lab || null;
@@ -1002,12 +1142,13 @@
         <div class="bigs"><div class="bg f"><b>${B.all.final.mae.toFixed(2)}</b><span>${t('bFinal')}</span></div><div class="bg"><b>${B.all.cons.mae.toFixed(2)}</b><span>${t('bCons')}</span></div><div class="bg"><b>${B.all.raw.mae.toFixed(2)}</b><span>${t('bRaw')}</span></div><div class="bg"><b>${B.all.naive.mae.toFixed(2)}</b><span>${t('bNaive')}</span></div><div class="bg w"><b>${ww.final_beats_cons}<small>/${ww.n}</small></b><span>${t('kWeeks', ww.n)}</span></div></div>
         <div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">${t('aN')}</th><th class="n">${t('bFinal')}</th><th class="n">${t('bCons')}</th><th class="n">${t('bRaw')}</th><th class="n">${t('bNaive')}</th><th class="n">${t('bVs')}</th><th class="n">${t('bRmse')}</th><th class="n">${t('bR')}</th></tr></thead><tbody>${tbl}</tbody></table></div>
         <div class="pad prose"><p>${t('hon5', B.all.cons.mae.toFixed(2), B.all.final.mae.toFixed(2), B.all.raw.mae.toFixed(2), ww.n, ww.final_beats_cons)}</p><p>${t('hon6')}</p></div></section>
+      ${crowdBlock()}
       <div class="g2"><section class="card"><h3>${t('bWkT')}</h3><div class="pad">${weekBars(B.weekly)}<div class="note">${t('bWkS', ww.n, ww.final_beats_cons)}</div></div></section>
         <section class="card"><h3>${t('eT')}<small>${t('eS')}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>${t('eGap')}</th><th class="n">${t('aN')}</th><th class="n">${t('eAvg')}</th><th class="n">${t('eAct')}</th><th></th><th class="n">${t('eBeat')}</th></tr></thead><tbody>${eRows}</tbody></table></div><div class="pad note">${t('eNote', B.slope.toFixed(2))}</div></section></div>
       <div class="g2"><section class="card"><h3>${t('rcT')}<small>${t('rcS', m.season)}</small></h3>
           <div class="bar"><div class="chips">${wks.map((x) => `<button type="button" data-cw="${x}" aria-pressed="${x === cw}">${x}</button>`).join('')}</div><span class="note grow">${t('rcSum', cs.length, closer, mean(4).toFixed(2), mean(5).toFixed(2), mean(6).toFixed(2))}</span></div>
           <div class="tablebox" style="max-height:420px;overflow-y:auto"><table class="grid"><thead><tr><th>${t('player')}</th><th class="n">${t('cRaw')}</th><th class="n">${t('cCons')}</th><th class="n">${t('cGap')}</th><th class="n">${t('cFin')}</th><th class="n">${t('actual')}</th><th>${t('rcWho')}</th></tr></thead><tbody>${cRows}</tbody></table></div></section>
-        <section class="card"><h3>${t('kdT')}<small>${t('kdS')}</small></h3><table class="mini"><tr><th></th><th>${t('aN')}</th><th>Hashmark</th><th>${t('bCons')}</th><th>Δ</th><th>r</th></tr>${kd(posChip('K'), B.k)}${kd(posChip('DST'), B.dst)}</table></section></div>`;
+        <section class="card"><h3>${t('kdT')}<small>${t('kdS')}</small></h3><div class="tablebox"><table class="mini"><tr><th></th><th>${t('aN')}</th><th>Hashmark</th><th>${t('bCons')}</th><th>Δ</th><th>r</th></tr>${kd(posChip('K'), B.k)}${kd(posChip('DST'), B.dst)}</table></div></section></div>`;
   }
 
   /* ================================================================== tactics board
@@ -1212,6 +1353,7 @@
     if (p.why) {
       const items = [['fMarket', p.why.market], ['fDefense', p.why.defense], ['fTilt', p.why.tilt], ['fWeather', p.why.weather], ['fAbs', p.why.absences]];
       if (p.why.consensus != null && p.cons) items.push(['fCons', p.why.consensus]);
+      if (p.ecr && p.ecr.ok && p.why.crowd != null) items.push(['fCrowd', p.why.crowd]);
       if (p.tac) items.push(['fTac', p.why.tactics || 0]);
       if (p.fl) items.push(['fLab', p.why.factors || 0]);
       const span = Math.max(1.5, ...items.map((x) => Math.abs(x[1])));
@@ -1479,8 +1621,8 @@
     const tmae = tr.length ? tr.reduce((s, r) => s + Math.abs(r[5] - r[6]), 0) / tr.length : 0;
     app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats">${B ? `<span><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span>` : ''}<span><b>${m.headline.mae.toFixed(2)}</b>${B ? t('bRaw') : 'Hashmark'} · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
-        ${reportBlock()}${anatomyBlock()}${benchBlock()}${labBlock()}
-        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).concat(H.lab ? [10] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">${String(i).padStart(2, '0')}</div><h4>${t('l' + i)}</h4><p>${i === 10 ? t('l10p', H.lab.params.thr, H.lab.params.k) : i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
+        ${reportBlock()}${anatomyBlock()}${benchBlock()}${labBlock()}${notebookBlock()}
+        <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).concat(H.lab ? [10] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">${String(i).padStart(2, '0')}</div><h4>${t('l' + i)}</h4><p>${i === 10 ? t('l10p', H.lab.params.thr, H.lab.params.k) : i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) + (B.crowd && B.crowd.pos ? ' ' + t('l8b', crowdOn().join(' / ') || '–') + ' ' + t(crowdMoved() ? 'l8bLive' : crowdThin() ? 'l8bThin' : 'l8bNone') : '') : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>
           <div class="tablebox"><table class="grid"><thead><tr><th>${t('aPos')}</th><th class="n">${t('aN')}</th><th class="n">${t('aModel')}</th><th class="n">${t('aEwm')}</th><th class="n">${t('aSeason')}</th><th class="n">${t('aLast4')}</th><th class="n">${t('aGain')}</th><th class="n">${t('aR')}</th><th class="n">${t('aBias')}</th></tr></thead><tbody>${accT}</tbody></table></div></section>
@@ -1624,6 +1766,7 @@
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   });
   document.addEventListener('pointerleave', () => tip.classList.remove('on'));
+  document.addEventListener('pointerdown', () => tip.classList.remove('on'));   /* a click that opens a sheet must not leave the old tip floating */
   window.addEventListener('hashchange', route);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

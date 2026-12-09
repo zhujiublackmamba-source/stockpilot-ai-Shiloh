@@ -254,12 +254,22 @@ def main():
     all_row = sc[sc.pos == "ALL"].iloc[0]
 
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
-    bench, tac_layer, flab = None, None, None
+    bench, tac_layer, flab, crowd = None, None, None, None
     try:
         cons = CN.load(cs, week, offline=a.offline)
         j = CN.attach(e.proj, cons)
         assert len(j) == len(e.proj)
         j, binfo = CN.blend(j, e.truth, cs, week)
+        try:                                                  # second outside opinion: expert consensus ranking -> points
+            import crowd as CR
+            j = CR.attach(j, CR.load(cs, week, offline=a.offline))
+            crowd = CR.summary(j, cs, week)
+            j, cinfo = CR.blend(j, cs, week)
+            crowd.update(cinfo)
+            print("      crowd:", crowd, flush=True)
+        except Exception as ex:
+            crowd = None
+            print("      crowd skipped:", repr(ex), flush=True)
         try:                                                  # layer 9: tactics, weighted and gated by their own record
             import tactics as TC
             tout, tinfo, tlive = TC.layer(j, cs, week, e.games)
@@ -290,11 +300,12 @@ def main():
             print("      factor lab skipped:", repr(ex), flush=True)
         bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
         bench["blend"] = binfo
+        bench["crowd"] = crowd
         e.proj = e.proj.reset_index(drop=True)
         for f in ("ppr", "half", "std"):
             e.proj["raw_" + f] = e.proj["fp_" + f]
             e.proj["fp_" + f] = j["fin_" + f].to_numpy()
-        for c_ in [c for c in j.columns if c.startswith(("c_", "tac_", "tf_", "tc_", "fl_"))]:
+        for c_ in [c for c in j.columns if c.startswith(("c_", "tac_", "tf_", "tc_", "fl_", "e_"))]:
             e.proj[c_] = j[c_].to_numpy()
         print("      benchmark:", {k: bench["all"][k]["mae"] for k in ("raw", "cons", "final", "naive")}, bench["weeks_won"], binfo, flush=True)
     except Exception as ex:
@@ -349,6 +360,11 @@ def main():
         report, band_k = RP.season(hist, pt_cur, cs, week)
         report["anatomy"] = RP.anatomy(hist, pt_cur, e.truth, cs, week)
         ptrack = report["anatomy"].pop("players")
+        try:                                                  # first-principles floor: the part of the error that is dice
+            report["anatomy"]["floor"] = RP.floor(hist, e.truth, e.p, cs)
+            print("      dice floor:", {k: v for k, v in report["anatomy"]["floor"]["all"].items() if k != "parts"}, flush=True)
+        except Exception as ex:
+            print("      dice floor skipped:", repr(ex), flush=True)
         print("      anatomy:", report["anatomy"].get("likely"), report["anatomy"]["source"]["all"], report["anatomy"].get("conf", {}).get("top10"), report["anatomy"].get("player_spread"), flush=True)
         print("      season report:", {k: report.get(k) for k in ("n", "ceiling", "tier_all")}, report.get("range", {}).get("cov90"),
               (report.get("decision") or {}).get("acc"), (report.get("decision") or {}).get("thr90"), flush=True)
@@ -413,6 +429,8 @@ def main():
         tadj = float(p.tac_adj) if has_t else 0.0
         has_f = "fl_adj" in P.columns and pd.notna(p.fl_adj)
         fadj = float(p.fl_adj) if has_f else 0.0
+        has_e = "e_rank" in P.columns and pd.notna(p.e_rank)
+        cadj = float(p.e_adj) if has_e and "e_adj" in P.columns and pd.notna(p.e_adj) else 0.0
         sc_ = float(np.clip(p.fp_ppr / p.raw_ppr, 0.25, 2.5)) if p.raw_ppr > 0.5 else 1.0
         players.append({
             "id": pid, "name": p.full_name, "pos": p.pos, "team": p.team, "opp": p.opp, "home": int(p.home),
@@ -447,7 +465,10 @@ def main():
             "mt": {"tilt": R(p.tilt, 4), "pos": R(p.mt_pos, 4), "depth": R(p.mt_depth, 4), "side": R(p.mt_loc, 4)},
             "why": None if c is None else {"market": R(c.market), "defense": R(c.defense), "tilt": R(c.tilt),
                                            "weather": R(c.wx), "absences": R(c.absences),
-                                           "consensus": R(p.fp_ppr - p.raw_ppr - tadj - fadj), "tactics": R(tadj), "factors": R(fadj)},
+                                           "consensus": R(p.fp_ppr - p.raw_ppr - tadj - fadj - cadj), "crowd": R(cadj),
+                                           "tactics": R(tadj), "factors": R(fadj)},
+            "ecr": None if not has_e else {"rank": R(p.e_rank, 1), "sd": R(p.e_sd, 1), "pts": R(p.e_pts, 1), "adj": R(cadj), "date": p.e_date,
+                                           "ok": bool(p.e_ok), "thin": bool(getattr(p, "e_thin", False)), "late": bool(getattr(p, "e_late", False))},
             "fl": None if not has_f else {"adj": R(p.fl_adj), "raw": R(p.fl_raw), **(p.fl_note if isinstance(p.fl_note, dict) else {})},
             "tac": None if not has_t else {"adj": R(p.tac_adj), "raw": R(p.tac_raw),
                                             "f": {k: R(p["tf_" + k], 4) for k in TKEYS}, "c": {k: R(p["tc_" + k]) for k in TKEYS}},
@@ -565,6 +586,8 @@ def main():
         "accuracy": {"by_season": acc, "weekly": wk, "kicker": acc_k, "dst": acc_d, "calibration": cal},
         "track": track,
         "bench": bench,
+        "notebook": json.loads((Path(__file__).parent / "experiments.json").read_text())
+        if (Path(__file__).parent / "experiments.json").exists() else None,
         "report": report,
         "lab": flab,
         "tac": tac,

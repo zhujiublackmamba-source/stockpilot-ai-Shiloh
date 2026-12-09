@@ -54,12 +54,12 @@ on identical player-weeks, and blends the two:
 
 | 2024 wk 10 – 2026 wk 13, n = 7,677 | MAE | RMSE | r |
 |---|---|---|---|
-| Hashmark final (blend) | **5.33** | **6.91** | **0.557** |
+| Hashmark final (all layers) | **5.32** | **6.90** | **0.558** |
 | Consensus | 5.37 | 6.97 | 0.548 |
 | Independent model alone | 5.46 | 7.09 | 0.524 |
 | Naive recent average | 5.61 | 7.30 | 0.495 |
 
-The blend was closer than the consensus in 28 of 38 weeks. The independent model alone is slightly *worse* than
+The final number was closer than the consensus in 30 of 38 weeks. The independent model alone is slightly *worse* than
 the consensus; its value is that its disagreements carry information: when it is 2–4 points above consensus the
 actual score lands 1.4 above consensus on average (n = 918), and 1.0 below when it is 2–4 under (n = 826).
 Kickers (3.65 vs 3.75) and defenses (3.89 vs 3.92) beat the consensus outright and are not blended.
@@ -70,6 +70,33 @@ historical projections only saw the Friday report.
 The same feed is used as a second injury source: a player is ruled out only when the status flag and a zero
 projection agree; when ESPN lists a player out but the consensus still projects a full game he is treated as
 questionable.
+
+## Second outside opinion: the expert consensus ranking
+
+`pipeline/crowd.py` adds a source that is independent of the first one: the FantasyPros expert consensus ranking
+(ECR), archived every Friday by DynastyProcess (`pipeline/ecr_hist.csv.gz`, 2024 wk 4 – 2026 wk 13, 42 weeks).
+
+* **Rank transplant, nothing fitted.** A ranking is not a projection. Within a week and position, the player the
+  experts rank k-th receives the k-th highest consensus projection of that group.
+* **On its own it is not better.** Transplanted expert points: MAE 5.410, consensus 5.373 on the same 7,635 rows.
+* **Its disagreements carry information for two positions.** The number moves by
+  `dial × w × clip(expert points − current number, ±3)`; `w` is a shrunk least-squares weight and the dial is
+  `max(0, 2Φ(t) − 1)` of the step's own out-of-sample gain, both from earlier weeks only.
+  WR: w 0.41, dial 94% (t = 1.88); TE: w 0.22, dial 71% (t = 1.05); RB and QB: dial 0, the number does not move.
+  On the 2,564 rows it moved, MAE 5.2375 → 5.2180 (t = 1.76); all rows 5.324 → 5.318. By season the sign is the
+  same but never strong (t = 0.87, 1.70, 0.50), so this is a small edge, not a proven one.
+* **Leak guard.** A page scraped on or after the day of a player's game is not used for him: the archive is a
+  Friday scrape, and Thursday players showed a suspicious weekly IC of 0.133 against 0.026 for everyone else
+  (781 rows dropped). The live page is also accepted when the copy was downloaded before the player's kickoff.
+* **Maturity guard.** Early in the week few experts have filed. The file has no head count, so the effective
+  number is inferred from `(worst − best) / sd` over the 24 best-ranked players (the expected range of n normal
+  draws is d2(n)·sd). Archived Friday pages: never below 20–27, median about 40. A Wednesday page: about 10.
+  The live page is used only once it reaches the archive's own minimum for that position; until then the step
+  moves nothing and the site says so. A simulation (random subsets of n experts) shows that thinness as such
+  costs almost nothing (gain 0.0195 mature, 0.0187 at n = 10); the gate is there because early filers need not
+  be a random subset, which no archived page can test.
+* **Rejected uses.** As one factor inside the factor lab it was diluted (5.3243 → 5.3242). Expert disagreement
+  does not predict the size of the miss (t < 1).
 
 ## Play calling, tactics and expected deployment
 
@@ -95,7 +122,8 @@ Cover 1–6) are only published after a season ends, so the site shows last seas
   ruled out is replaced by the roster's next quarterback, and weather is the Open-Meteo forecast for
   the kickoff window. Each of the three falls back gracefully when its host is unreachable
   (last nflverse report flagged as stale, nflverse lines, stadium same-month climatology).
-- The build needs outbound access to `api.open-meteo.com` and `site.api.espn.com`.
+- The build needs outbound access to `api.open-meteo.com`, `site.api.espn.com`, `api.sleeper.app` (consensus) and
+  `raw.githubusercontent.com` (player-id table and the expert ranking); each source is skipped when unreachable.
 - ESPN statuses are midweek designations; the backtest was trained on official Friday reports.
 - No coverage-scheme (man/zone) data for the current season.
 
@@ -143,8 +171,8 @@ pass rate). This is a face-value scenario tool and is deliberately not weight-ad
   6.908 -> 6.895 but MAE is 5.330 vs 5.327.)
 * **Proven-factor layer.** A factor moves the number in week t only if its weekly-IC t-stat against the error
   over earlier weeks is >= 2.5 (max 3 per position, sign must match), capped at 20% of the projection and
-  scaled by the same confidence dial as layer 9. Walk-forward: 5.327 -> 5.324 overall; 5.007 -> 4.994 on the
-  1,437 rows it touched. Live dials: RB 65%, TE 89%, QB and WR 0%.
+  scaled by the same confidence dial as layer 9. Walk-forward: 5.320 -> 5.318 overall; 5.006 -> 4.994 on the
+  1,437 rows it touched. Live dials: RB 65%, TE 87%, QB and WR 0%.
 
 Admitted this week: RB volume gap (negative), game total, implied team total; TE opponent yards per target in
 coverage and pass-depth fit; WR volume gap and QB new-team are selected but their position dial is 0.
@@ -152,16 +180,16 @@ coverage and pass-depth fit; WR volume gap and QB new-team are selected but thei
 ## Season report card
 
 `pipeline/report.py` scores every published number of the current season against results (2026 wk 1–13,
-2,425 player-weeks projected ≥ 5) under four definitions of accuracy:
+2,423 player-weeks projected ≥ 5) under four definitions of accuracy:
 
 | Definition | Result | 90%? |
 |---|---|---|
-| Result inside the stated 90% range (conformal width from earlier weeks only) | 91.3% | yes |
-| Higher projection outscored the lower, gap ≥ 14 pts (478 pairs; all pairs 65.0%, gap ≥ 6: 80.4%) | 88.7% | no |
-| Projected starters who did not finish outside 2x the starting slots | 85.2% | no |
-| Projection within ±5 pts (noise ceiling from the calibrated simulation: 54.7%) | 54.4% | impossible |
+| Result inside the stated 90% range (conformal width from earlier weeks only) | 91.4% | yes |
+| Higher projection outscored the lower, gap ≥ 14 pts (470 pairs; all pairs 65.1%, gap ≥ 6: 80.1%) | 88.7% | no |
+| Projected starters who did not finish outside 2x the starting slots | 85.3% | no |
+| Projection within ±5 pts (noise ceiling from the calibrated simulation: 54.6%) | 54.4% | impossible |
 
-MAE 5.45 vs 5.51 for the consensus on the same rows; 90% of projections land within ±11.0 points.
+MAE 5.46 vs 5.51 for the consensus on the same rows; 90% of projections land within ±10.9 points.
 Point accuracy sits at the noise ceiling, so the remaining error is game randomness rather than model error.
 
 ## Error anatomy (no averages)
@@ -169,12 +197,45 @@ Point accuracy sits at the noise ceiling, so the remaining error is game randomn
 `pipeline/report.py::anatomy` breaks every miss of the season down instead of averaging it:
 
 * **Best single number for "within 3".** The centre of the densest 6-point window of the simulation (the
-  most-likely score) is within ±3 of the result 39.8% of the time, against 32.7% for the expected value
-  (ceilings 41.7% and 33.7%). It sits about 3 points below the mean, so it is shown next to the projection,
-  not instead of it.
+  most-likely score) is within ±3 of the result 39.8% of the time, against 32.9% for the expected value
+  (ceilings 41.6% and 33.7%). It sits about 3 points below the mean, so it is shown next to the projection,
+  not instead of it. The board draws that window on every ruler and can be sorted by its probability.
 * **Sources.** Share of error variance: touchdowns 42%, volume 34% (team volume 9%, own share 25%),
-  efficiency 23%. With touchdown counts known in advance MAE would be 3.66 and the ±3 rate 49.5%.
-* **By projection level.** ±3 rate is 41% for players projected 5–8 and 26% for players projected 14+.
-* **Confidence is honest.** The 10% of rows the model called tightest: said 62.5%, got 63.2%.
-* **Per player.** Of 207 players with ≥ 6 games, 3.4% have a season mean error ≤ 3; the median is 5.35.
+  efficiency 23%. With touchdown counts known in advance MAE would be 3.66 and the ±3 rate 49.4%.
+* **By projection level.** ±3 rate is 40% for players projected 5–8 and 25–26% for players projected 14+.
+* **Confidence is honest overall, not for quarterbacks.** The 10% of rows the model called tightest: said 62.5%,
+  got 63.2%. By position: QB said 35.9%, got 28.5%; RB 43.0 / 41.1; WR 41.8 / 40.3; TE 44.0 / 46.5. Three
+  repairs (per-position spread, ratio, isotonic) did not improve the Brier score and were not applied.
+* **Per player.** Of 207 players with ≥ 6 games, 2.9% have a season mean error ≤ 3; the median is 5.35.
   Each player sheet shows his own week-by-week errors.
+
+### The dice floor
+
+`pipeline/report.py::floor` asks what an oracle could not call either. The oracle knows every player's share,
+per-play efficiency and touchdown rate for the game, and even the team's actual number of passes and runs. What
+is left is dice: which player a given ball goes to (binomial), what each play produced (real per-play outcomes
+resampled around the same player's same-game mean), and whether a touchdown came (binomial, rates calibrated to
+actual totals by position); 400 simulations per player-week.
+
+| 2026 wk 1–13, n = 2,423 | Hashmark | Oracle |
+|---|---|---|
+| MAE | 5.46 | 4.33 |
+| Within ±3 | 32.8% (39.8% quoting the densest window) | 43.3% (46.1% quoting the densest window) |
+| Within ±5 | 54.4% | 65.8% |
+| RMSE | 6.97 | 5.57 |
+
+Dice are 64% of the error variance. Part by part (RMS points, ours / dice floor): own share 3.31 / 2.80 (72% dice),
+per-play efficiency 3.14 / 2.93 (87%), touchdowns 3.75 / 3.82 (all dice). An earlier version of this page called
+"own share" the main improvable part; that is withdrawn: most of the share error is the luck of the draw.
+"Every player within 3 points" does not exist: the oracle reaches 46%, and 56% even for players projected 5–8.
+The floor is a lower bound (shocks shared within a game are not counted), and the oracle was handed the team's
+play counts for free, so the real room for improvement is below the 1.13-point gap.
+
+### Lab notebook
+
+`pipeline/experiments.json` is a dated, hand-kept record of every experiment of the last round, shown on the
+model page with its before/after metric: 1 adopted (expert ranking), 2 guards (leak, thin page), 11 rejected
+(kickoff-time actives, a player's own running residual, a "volatile player" label, linear recalibration, other
+centres for the most-likely score, per-position spread, confidence recalibration, the everything-at-once stack,
+three weights by disagreement source, the expert ranking as a lab factor, expert disagreement as a volatility
+signal) and 1 blocked (ESPN and NFL.com projection feeds are outside the network allow-list).

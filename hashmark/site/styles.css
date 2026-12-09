@@ -637,3 +637,26 @@ table.tcd tr.off td { opacity: .5; }
 .trt u { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--line); }
 @media (max-width: 980px) { .fnds.f4 { grid-template-columns: 1fr 1fr; } .fnds.f4 .fnd { border-bottom: 1px solid var(--line-2); } }
 @media (max-width: 560px) { .fnds.f4 { grid-template-columns: 1fr; } .mlc { grid-template-columns: 1fr; } }
+
+/* ---------- v9: +-3 window on the ruler, dice floor, second opinion, lab notebook ---------- */
+.ruler .w3 { position: absolute; top: 1px; bottom: 1px; border: 2px solid var(--flag); border-radius: 4px; background: color-mix(in srgb, var(--flag) 14%, transparent); pointer-events: none; }
+.lg-w3 { width: 20px; height: 12px; border: 2px solid var(--flag); border-radius: 3px; background: color-mix(in srgb, var(--flag) 14%, transparent); }
+.rnum em { font-style: normal; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.rnum em.on { color: var(--ink); font-weight: 800; }
+.rpts.r3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dfl { border-top: 1px solid var(--line-2); }
+.dfl > .subh small { display: block; margin: 4px 0 0; font-weight: 500; line-height: 1.5; white-space: normal; }
+.dfl .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: baseline; }
+.dfl .ob { font-size: 12px; }
+table.nbk td { vertical-align: top; padding-top: 12px; padding-bottom: 12px; }
+table.nbk td.nbt { white-space: normal; min-width: 300px; }
+table.nbk td.nbt p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); font-weight: 400; }
+.tag.nb { border-radius: 999px; padding: 3px 9px; font-weight: 700; }
+.tag.nb.adopted { background: var(--good); border-color: var(--good); color: #fff; }
+.tag.nb.rejected { border-color: var(--line); color: var(--ink-2); }
+.tag.nb.guard { border-color: var(--warn); color: var(--warn); }
+.tag.nb.blocked { border-color: var(--ink); color: var(--ink); border-style: dashed; }
+.cwn { border-left: 4px solid var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); line-height: 1.65; }
+.cwn.on { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 7%, transparent); }
+@media (max-width: 980px) { .rpts.r3 { grid-template-columns: 1fr; } .rpts.r3 .rpt { border-right: 0; } }
+@media (max-width: 560px) { table.nbk td.nbt { min-width: 220px; } }

@@ -1,0 +1,250 @@
+{
+ "date": "2026-12-09",
+ "window": "2024 wk 2 – 2026 wk 13",
+ "items": [
+  {
+   "k": "ecr",
+   "v": "adopted",
+   "m": "MAE",
+   "a": 5.2375,
+   "b": 5.218,
+   "n": 2564,
+   "t": 1.76,
+   "zh": {
+    "t": "专家共识排名作为第二个外部意见",
+    "d": "FantasyPros 专家共识的周排名(周五存档页,等效约 40 位专家),按“名次移植”换成分数后,对每个位置单独学权重并配置信度旋钮。WR、TE 有效(WR 2,357 个样本 5.310 → 5.290),QB、RB 无效,权重自动为 0。分赛季看方向一致但都不强:2024 t = 0.87,2025 t = 1.70,2026 t = 0.50。"
+   },
+   "en": {
+    "t": "Expert consensus ranking as a second outside opinion",
+    "d": "The weekly FantasyPros expert consensus ranking (Friday archive pages, worth about 40 experts), turned into points by rank transplant, with a weight and a confidence dial learned per position. It helps WR and TE (WR, 2,357 rows: 5.310 → 5.290) and does nothing for QB and RB, whose weight is 0. Season by season the sign is the same but never strong: 2024 t = 0.87, 2025 t = 1.70, 2026 t = 0.50."
+   }
+  },
+  {
+   "k": "ecr_factor",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3243,
+   "b": 5.3242,
+   "n": 7677,
+   "zh": {
+    "t": "把专家排名当成因素层里的一个因素",
+    "d": "信号被稀释:WR 的置信度被同层另一个旧因素的坏记录拖到 0.19。改为独立一步后同一批样本是 5.3178,所以采用独立一步。"
+   },
+   "en": {
+    "t": "Expert ranking as one more factor inside the factor layer",
+    "d": "The signal was diluted: the WR dial was dragged to 0.19 by the poor record of another factor in the same layer. As a separate step the same rows score 5.3178, so the separate step was kept."
+   }
+  },
+  {
+   "k": "ecr_leak",
+   "v": "guard",
+   "m": "IC",
+   "a": 0.026,
+   "b": 0.133,
+   "n": 609,
+   "zh": {
+    "t": "防泄漏:周四已开赛球员的排名",
+    "d": "存档是周五抓取的。已经打完周四比赛的球员,其排名差对误差的周相关性是 0.133,其余球员只有 0.026,疑似含赛后信息。回测里这些行一律不用(共 781 行)。"
+   },
+   "en": {
+    "t": "Leak guard: rankings of players who had already played on Thursday",
+    "d": "The archive is a Friday scrape. For players whose Thursday game was over, the rank gap correlated 0.133 with the error against 0.026 for everyone else, which looks like post-game information. Those rows (781) are never used in the back-test."
+   }
+  },
+  {
+   "k": "ecr_thin",
+   "v": "guard",
+   "m": "ΔMAE",
+   "a": 0.0195,
+   "b": 0.0187,
+   "n": 2564,
+   "t": 1.68,
+   "zh": {
+    "t": "防护:周初的专家页太薄时不计入",
+    "d": "周三的页面按极差反推只有约 10 位专家,而回测用的 43 张周五页面最低 20–27 位、中位约 40 位。先做模拟:把成熟页面的每个名次加上“标准差 ÷ √n”的噪声(相当于随机只留 n 位专家),权重仍用成熟页面学到的。生效样本的平均改善:成熟 0.0195,n = 10 时 0.0187(12 次抽样,t 1.44–1.93),n = 3 时 0.0189。所以“人少”本身几乎不损失收益。闸门仍然保留,因为周初提交者未必是随机的一批(占位榜单、还没看周中训练报告),存档里没有薄页面可以验证;在页面达到存档最低水平之前,这一步不动本周数字。左栏数字是生效样本上每行平均减少的误差。"
+   },
+   "en": {
+    "t": "Guard: the early-week expert page is not used while it is thin",
+    "d": "By its rank ranges Wednesday's page is worth about 10 experts; the 43 Friday pages of the back-test are never below 20–27 and sit near 40. A simulation came first: every rank on the mature pages got noise of sd ÷ √n (a random subset of n experts), with weights still learned on mature pages. Mean gain on moved rows: 0.0195 mature, 0.0187 at n = 10 (12 draws, t 1.44–1.93), 0.0189 at n = 3. So fewer experts as such cost almost nothing. The gate stays anyway, because early filers need not be a random subset (placeholder lists, no mid-week practice reports yet) and no thin page exists in the archive to test that; until the page reaches the archive's own minimum the step moves nothing this week. The figures on the left are the mean error removed per moved row."
+   }
+  },
+  {
+   "k": "ecr_sd",
+   "v": "rejected",
+   "m": "t",
+   "a": null,
+   "b": 0.68,
+   "n": 6328,
+   "zh": {
+    "t": "专家分歧度能否预测误差大小",
+    "d": "去掉预测水平的影响后,专家排名的标准差、最好—最差跨度与下一场 |误差| 的周相关性 t 值都小于 1。专家吵得凶不等于这名球员更难预测。"
+   },
+   "en": {
+    "t": "Does expert disagreement predict the size of the miss?",
+    "d": "With the projection level removed, neither the spread of expert ranks nor the best-to-worst span correlates with the next |error| (every t below 1). Loud disagreement does not mean a player is harder to call."
+   }
+  },
+  {
+   "k": "kickoff",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3264,
+   "b": 5.322,
+   "n": 7677,
+   "t": 1.0,
+   "zh": {
+    "t": "开球前 90 分钟的正式出场名单",
+    "d": "把队友的出场概率换成比赛日的真实 active / inactive。独立模型自己从 5.464 降到 5.440,但与共识混合后只有 5.326 → 5.322:共识在开球前已经包含这条信息,增量落在噪声范围内。"
+   },
+   "en": {
+    "t": "Official inactive lists 90 minutes before kickoff",
+    "d": "Teammates' availability replaced by the real game-day active / inactive status. The independent model alone improves from 5.464 to 5.440, but after blending the gain is 5.326 → 5.322: the consensus already carries this information by kickoff."
+   }
+  },
+  {
+   "k": "resid",
+   "v": "rejected",
+   "m": "t",
+   "a": null,
+   "b": -0.61,
+   "n": 7677,
+   "zh": {
+    "t": "球员自己的历史残差",
+    "d": "“模型总是低估他”这种直觉:用球员此前的预测误差(上一场、衰减均值、收缩后的赛季均值)预测下一场误差,四个位置的周相关性 |t| 都不到 1.6。模型不会系统性地反复错同一名球员。"
+   },
+   "en": {
+    "t": "A player's own past residuals",
+    "d": "The intuition that the model keeps underrating someone: last game's miss, a decayed mean and a shrunk season mean of a player's past errors were tested against his next error; |t| stays below 1.6 in every position. The model does not keep missing the same player the same way."
+   }
+  },
+  {
+   "k": "vol_player",
+   "v": "rejected",
+   "m": "t",
+   "a": null,
+   "b": -1.47,
+   "n": 7600,
+   "zh": {
+    "t": "“波动型球员”标签",
+    "d": "去掉预测水平后,球员过去的 |误差| 不能预测他下一场的 |误差|(t = −1.47,方向还是反的)。除了预测值本身的高低,没有可持续的“这人特别不稳”。"
+   },
+   "en": {
+    "t": "A “volatile player” label",
+    "d": "With the projection level removed, a player's past |error| does not predict his next |error| (t = −1.47, and in the wrong direction). Beyond the level of the projection itself there is no persistent “this player is erratic”."
+   }
+  },
+  {
+   "k": "slope",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.2984,
+   "b": 5.3391,
+   "n": 5951,
+   "t": -7.04,
+   "zh": {
+    "t": "线性再校准(整体缩放)",
+    "d": "实际得分对预测的回归斜率是 0.987 ± 0.017,与 1 没有显著差别;逐周前推做线性再校准反而更差。各预测档的偏差都在 2 个标准误以内,水平已经校准。"
+   },
+   "en": {
+    "t": "Linear recalibration of the level",
+    "d": "The slope of actual on projected points is 0.987 ± 0.017, not different from 1; a walk-forward linear recalibration makes things worse. Bias is within two standard errors at every projection level."
+   }
+  },
+  {
+   "k": "centre",
+   "v": "rejected",
+   "m": "±3",
+   "a": 0.398,
+   "b": 0.389,
+   "n": 2206,
+   "zh": {
+    "t": "换一种“最可能得分”的取法",
+    "d": "最密 6 分窗口的命中率是 39.8%。逐周学一个平移量 38.9%,向中位数靠一半 37.9%,核密度众数 38.4%,三种窗口宽度取平均 39.8%。没有一种更好,保留最密窗口。"
+   },
+   "en": {
+    "t": "Other ways to pick the most likely score",
+    "d": "The densest 6-point window hits 39.8%. A shift learned week by week: 38.9%; half-way to the median: 37.9%; kernel-density mode: 38.4%; average of three window widths: 39.8%. Nothing beats the densest window."
+   }
+  },
+  {
+   "k": "spread",
+   "v": "rejected",
+   "m": "±3",
+   "a": 0.405,
+   "b": 0.379,
+   "n": 1621,
+   "zh": {
+    "t": "按位置缩放模拟分布的宽度",
+    "d": "QB 的模拟分布偏窄(实际平均误差 6.02,模拟 5.57),WR、TE 偏宽。按位置逐周缩放宽度后,±3 命中率从 40.5% 掉到 37.9%,Brier 分也变差。不采用;QB 把握度偏高的事实直接公布在表里。"
+   },
+   "en": {
+    "t": "Rescaling the simulated spread by position",
+    "d": "The QB distribution is slightly too tight (actual mean miss 6.02, simulated 5.57) and WR / TE slightly too wide. Rescaling week by week drops the ±3 hit rate from 40.5% to 37.9% and worsens the Brier score. Not adopted; the QB over-confidence is published in the table instead."
+   }
+  },
+  {
+   "k": "conf_cal",
+   "v": "rejected",
+   "m": "Brier",
+   "a": 0.22588,
+   "b": 0.2258,
+   "n": 1621,
+   "zh": {
+    "t": "把握度再校准",
+    "d": "按位置的比例校准:Brier 0.22588 → 0.22580,等于没变;整体保序回归:0.22666,更差。把握度整体已经校准(基准 0.2410),所以原样公布。"
+   },
+   "en": {
+    "t": "Recalibrating the stated confidence",
+    "d": "A per-position ratio: Brier 0.22588 → 0.22580, no change; a pooled isotonic map: 0.22666, worse. The stated confidence is already calibrated overall (base rate 0.2410), so it is published as is."
+   }
+  },
+  {
+   "k": "stack",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.311,
+   "b": 5.354,
+   "n": 7300,
+   "zh": {
+    "t": "把全部因素一次性堆进一个回归",
+    "d": "66 个因素同时进岭回归,样本外比简单融合更差。公开信息大多已在预测里,多加变量主要是加噪声。"
+   },
+   "en": {
+    "t": "Every factor at once in a single regression",
+    "d": "All 66 factors in one ridge regression do worse out of sample than the simple blend. Most public information is already in the number; more variables mostly add noise."
+   }
+  },
+  {
+   "k": "gapw",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.327,
+   "b": 5.33,
+   "n": 7677,
+   "zh": {
+    "t": "按分歧来源给三个权重",
+    "d": "把与共识的分歧拆成用量、效率、达阵三块分别加权(0.23 / 0.56 / 0.85):RMSE 略好(6.895 对 6.908),MAE 略差,不采用。"
+   },
+   "en": {
+    "t": "Three weights by source of the disagreement",
+    "d": "Splitting the gap to the consensus into volume, efficiency and touchdowns with separate weights (0.23 / 0.56 / 0.85): slightly better RMSE (6.895 vs 6.908), slightly worse MAE. Not adopted."
+   }
+  },
+  {
+   "k": "feeds",
+   "v": "blocked",
+   "m": null,
+   "a": null,
+   "b": null,
+   "n": null,
+   "zh": {
+    "t": "ESPN、NFL.com 的官方预测接口",
+    "d": "第三、第四个独立预测源。当前运行环境的网络白名单不包含这两个域名,请求被代理拒绝,所以没有测试。"
+   },
+   "en": {
+    "t": "ESPN and NFL.com projection feeds",
+    "d": "A third and fourth independent source. The network allowlist of the environment this runs in does not include those hosts and the proxy refuses the requests, so they are untested."
+   }
+  }
+ ]
+}

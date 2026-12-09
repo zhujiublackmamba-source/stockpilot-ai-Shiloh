@@ -160,6 +160,50 @@ def mode_window(xs: np.ndarray, half: float = WIN) -> tuple[float, float]:
     return float(xs[i] + half), float(cnt[i] / len(xs))
 
 
+def _decomp(h: pd.DataFrame, hist: pd.DataFrame, truth: pd.DataFrame, cs: int):
+    """Split every error into volume (team total / own share), efficiency, touchdowns and the rest.
+    Returns the frame with the pieces, the scale that maps the raw stat line onto the published points,
+    and the per-channel inputs the noise floor needs."""
+    tcols = ["targets", "receptions", "receiving_yards", "receiving_tds", "carries", "rushing_yards", "rushing_tds", "attempts", "passing_yards", "passing_tds"]
+    tr = truth[["player_id", "season", "week"] + tcols].drop_duplicates(["player_id", "season", "week"])
+    d = h.merge(tr, on=["player_id", "season", "week"], how="left")
+    k = (d.fp_ppr / d.raw_ppr.where(d.raw_ppr > 0.5)).clip(0.25, 2.5).fillna(1.0)
+    z = lambda c: d[c].fillna(0).to_numpy(float)
+    kk = k.to_numpy()
+    chan = [("rec", z("tgt") * kk, (z("rec") + z("rec_yds") / 10) * kk, z("targets"), z("receptions") + z("receiving_yards") / 10),
+            ("rush", z("rush_att") * kk, z("rush_yds") / 10 * kk, z("carries"), z("rushing_yards") / 10),
+            ("pass", z("pass_att") * kk, z("pass_yds") / 25 * kk, z("attempts"), z("passing_yards") / 25)]
+    # team totals (actual and projected) so a volume miss can be split into "the team ran more/fewer plays" and "his share moved"
+    ta = truth[(truth.season == cs)].groupby(["team", "week"], as_index=False).agg(Ta_rec=("targets", "sum"), Ta_rush=("carries", "sum"))
+    tp = hist.assign(_t=hist.tgt.fillna(0), _c=hist.rush_att.fillna(0)).groupby(["team", "week"], as_index=False).agg(Tp_rec=("_t", "sum"), Tp_rush=("_c", "sum"))
+    d = d.merge(ta, on=["team", "week"], how="left").merge(tp, on=["team", "week"], how="left")
+    vol, eff, vteam, vshare = np.zeros(len(d)), np.zeros(len(d)), np.zeros(len(d)), np.zeros(len(d))
+    ch = {}
+    for nm, Op, Pp, Oa, Pa in chan:
+        rate = np.where(Op > 0.05, Pp / np.maximum(Op, 0.05), 0.0)
+        v_ = (Oa - Op) * rate
+        vol += v_
+        eff += Pa - Oa * rate
+        ch[nm] = {"Op": Op, "Oa": Oa, "rate": rate}
+        if nm in ("rec", "rush"):
+            Ta, Tp = d["Ta_" + nm].fillna(0).to_numpy(float), d["Tp_" + nm].fillna(0).to_numpy(float)
+            okt = (Ta > 0) & (Tp > 0)
+            sp = np.where(okt, Op / np.maximum(Tp, 1), 0.0)
+            tm_ = np.where(okt, (Ta - Tp) * sp * rate, 0.0)
+            vteam += tm_
+            vshare += v_ - tm_                                           # = (actual - share x actual team total) x rate
+            ch[nm].update({"Ta": np.where(okt, Ta, 0.0), "sp": np.clip(sp, 0.0, 0.95)})
+        else:
+            vteam += v_
+    lam = {"rec": z("rec_td") * kk, "rush": z("rush_td") * kk, "pass": z("pass_td") * kk}
+    acttd = {"rec": z("receiving_tds"), "rush": z("rushing_tds"), "pass": z("passing_tds")}
+    td = 6 * (acttd["rec"] - lam["rec"]) + 6 * (acttd["rush"] - lam["rush"]) + 4 * (acttd["pass"] - lam["pass"])
+    err = d.err.to_numpy()
+    d["c_vol"], d["c_eff"], d["c_td"], d["c_oth"] = vol, eff, td, err - vol - eff - td
+    d["c_team"], d["c_share"] = vteam, vshare
+    return d, k, {"ch": ch, "lam": lam, "acttd": acttd}
+
+
 def anatomy(hist: pd.DataFrame, pt: pd.DataFrame, truth: pd.DataFrame, cs: int, week: int) -> dict:
     out = {}
     h = hist[(hist.fp_ppr >= 5) & hist.pos.isin(list(START))].copy()
@@ -176,39 +220,9 @@ def anatomy(hist: pd.DataFrame, pt: pd.DataFrame, truth: pd.DataFrame, cs: int, 
     out["dist"] = {"edges": list(range(0, 21)), "share": [R(((ae >= k) & (ae < k + 1)).mean(), 4) for k in range(0, 20)] + [R((ae >= 20).mean(), 4)],
                    "signed": [R(((h.err >= k) & (h.err < k + 2)).mean(), 4) for k in range(-20, 20, 2)], "lt": R((h.err < -20).mean(), 4), "gt": R((h.err >= 20).mean(), 4)}
     # ---- where each miss came from: volume, efficiency, touchdowns ----
-    tcols = ["targets", "receptions", "receiving_yards", "receiving_tds", "carries", "rushing_yards", "rushing_tds", "attempts", "passing_yards", "passing_tds"]
-    tr = truth[["player_id", "season", "week"] + tcols].drop_duplicates(["player_id", "season", "week"])
-    d = h.merge(tr, on=["player_id", "season", "week"], how="left")
-    k = (d.fp_ppr / d.raw_ppr.where(d.raw_ppr > 0.5)).clip(0.25, 2.5).fillna(1.0)
-    z = lambda c: d[c].fillna(0).to_numpy(float)
-    kk = k.to_numpy()
-    chan = [("rec", z("tgt") * kk, (z("rec") + z("rec_yds") / 10) * kk, z("targets"), z("receptions") + z("receiving_yards") / 10),
-            ("rush", z("rush_att") * kk, z("rush_yds") / 10 * kk, z("carries"), z("rushing_yards") / 10),
-            ("pass", z("pass_att") * kk, z("pass_yds") / 25 * kk, z("attempts"), z("passing_yards") / 25)]
-    # team totals (actual and projected) so a volume miss can be split into "the team ran more/fewer plays" and "his share moved"
-    ta = truth[(truth.season == cs)].groupby(["team", "week"], as_index=False).agg(Ta_rec=("targets", "sum"), Ta_rush=("carries", "sum"))
-    tp = hist.assign(_t=hist.tgt.fillna(0), _c=hist.rush_att.fillna(0)).groupby(["team", "week"], as_index=False).agg(Tp_rec=("_t", "sum"), Tp_rush=("_c", "sum"))
-    d = d.merge(ta, on=["team", "week"], how="left").merge(tp, on=["team", "week"], how="left")
-    vol, eff, vteam, vshare = np.zeros(len(d)), np.zeros(len(d)), np.zeros(len(d)), np.zeros(len(d))
-    for nm, Op, Pp, Oa, Pa in chan:
-        rate = np.where(Op > 0.05, Pp / np.maximum(Op, 0.05), 0.0)
-        v_ = (Oa - Op) * rate
-        vol += v_
-        eff += Pa - Oa * rate
-        if nm in ("rec", "rush"):
-            Ta, Tp = d["Ta_" + nm].fillna(0).to_numpy(float), d["Tp_" + nm].fillna(0).to_numpy(float)
-            okt = (Ta > 0) & (Tp > 0)
-            sp = np.where(okt, Op / np.maximum(Tp, 1), 0.0)
-            tm_ = np.where(okt, (Ta - Tp) * sp * rate, 0.0)
-            vteam += tm_
-            vshare += v_ - tm_
-        else:
-            vteam += v_
-    td = 6 * (z("receiving_tds") - z("rec_td") * kk) + 6 * (z("rushing_tds") - z("rush_td") * kk) + 4 * (z("passing_tds") - z("pass_td") * kk)
-    err = d.err.to_numpy()
-    oth = err - vol - eff - td
-    d["c_vol"], d["c_eff"], d["c_td"], d["c_oth"] = vol, eff, td, oth
-    d["c_team"], d["c_share"] = vteam, vshare
+    d, k, _ = _decomp(h, hist, truth, cs)
+    vol, eff, td, oth = (d[c].to_numpy() for c in ("c_vol", "c_eff", "c_td", "c_oth"))
+    vteam, vshare, err = d.c_team.to_numpy(), d.c_share.to_numpy(), d.err.to_numpy()
     def share(m):
         v = np.var(err[m])
         return {"n": int(m.sum()), **{nm: R(float(np.cov(c[m], err[m])[0, 1] / v), 3) for nm, c in (("vol", vol), ("eff", eff), ("td", td), ("oth", oth))},
@@ -248,7 +262,10 @@ def anatomy(hist: pd.DataFrame, pt: pd.DataFrame, truth: pd.DataFrame, cs: int, 
             idx = order[int(len(order) * q / 5): int(len(order) * (q + 1) / 5)]
             bins.append({"q": q + 1, "n": int(len(idx)), "said": R(conf[idx].mean()), "got": R(h3[idx].mean()), "proj": R(float(mean[ok][idx].mean()), 1)})
         top = order[: max(int(len(order) * 0.1), 30)]
-        out["conf"] = {"bins": bins, "top10": {"n": int(len(top)), "said": R(conf[top].mean()), "got": R(h3[top].mean()), "proj": R(float(mean[ok][top].mean()), 1)}}
+        pv = P.pos.to_numpy()[ok]
+        out["conf"] = {"bins": bins, "top10": {"n": int(len(top)), "said": R(conf[top].mean()), "got": R(h3[top].mean()), "proj": R(float(mean[ok][top].mean()), 1)},
+                       "pos": {pos: {"n": int((pv == pos).sum()), "said": R(conf[pv == pos].mean()), "got": R(h3[pv == pos].mean())} for pos in START if (pv == pos).sum() >= 40},
+                       "brier": R(float(((conf - h3) ** 2).mean()), 4), "brier_base": R(float(((h3.mean() - h3) ** 2).mean()), 4)}
     # ---- every player's own record this season ----
     pl = {}
     for pid, g in h.groupby("player_id"):
@@ -261,4 +278,100 @@ def anatomy(hist: pd.DataFrame, pt: pd.DataFrame, truth: pd.DataFrame, cs: int, 
         m = np.array([v["mae"] for v in vals])
         out["player_spread"] = {"n": len(vals), "le3": R(float((m <= 3).mean())), "le4": R(float((m <= 4).mean())), "le5": R(float((m <= 5).mean())), "ge7": R(float((m >= 7).mean())),
                                 "q": [R(float(np.quantile(m, q)), 2) for q in (0.1, 0.25, 0.5, 0.75, 0.9)]}
+    return out
+
+
+# ----------------------------------------------------------------------------- the dice floor (first principles)
+def _pools(plays: pd.DataFrame, pos_of: dict, cs: int) -> dict:
+    """Per-play outcomes around the player's own average in that same game, so matchup, form and game plan are already
+    removed and only play-to-play chance is left.  Points per target / carry / pass attempt, touchdowns excluded."""
+    P = plays[(plays.season >= cs - 1) & (plays.season_type == "REG")]
+
+    def pool(df, ids, x):
+        q = pd.DataFrame({"k": np.asarray(ids), "g": df.game_id.to_numpy(), "x": np.asarray(x, float)})
+        q["pos"] = q.k.map(pos_of)
+        q = q.dropna(subset=["pos", "x"])
+        grp = q.groupby(["k", "g"]).x
+        n, mu = grp.transform("size"), grp.transform("mean")
+        r = (q.x - mu) * np.sqrt(n / (n - 1).clip(lower=1))               # undo the shrink of demeaning within a small game
+        return {p: r[(n >= 2) & (q.pos == p)].to_numpy() for p in START}
+    t, a = P[P.tgt == 1], P[P.att == 1]
+    r = P[(P.des == 1) | (P.scr == 1)]
+    return {"rec": pool(t, t.receiver_player_id, t.cmp * (1 + t.yds / 10)),
+            "rush": pool(r, r.rusher_player_id.fillna(r.passer_player_id), r.yds / 10),
+            "pass": pool(a, a.passer_player_id, a.cmp * a.yds / 25)}
+
+
+def floor(hist: pd.DataFrame, truth: pd.DataFrame, plays: pd.DataFrame, cs: int, n_sim: int = 400, seed: int = 11) -> dict:
+    """How much of the error is dice that no forecast can call.
+
+    An oracle is granted everything a forecast could ever know: each player's true share, true per-play efficiency and
+    true touchdown rate for that game, and even the team's exact number of pass targets and carries.  What is left is
+      share  -- which of the team's targets / carries went to him: Binomial(team total, share)
+      play   -- how each of his plays turned out: resampled from real plays around the player's own same-game average
+      score  -- whether a touchdown came: Binomial(opportunities, rate)
+    The three are independent given the oracle's knowledge.  Team play volume is not counted at all, so this is a
+    lower bound on the irreducible error."""
+    h = hist[(hist.fp_ppr >= 5) & hist.pos.isin(list(START))].copy()
+    h["err"] = h.a - h.fp_ppr
+    h["ae"] = h.err.abs()
+    d, _, X = _decomp(h, hist, truth, cs)
+    n, pos = len(d), d.pos.to_numpy()
+    if n < 200:
+        return {}
+    pos_of = truth[truth.season >= cs - 1].drop_duplicates("player_id", keep="last").set_index("player_id").position.to_dict()
+    pools = _pools(plays, pos_of, cs)
+    rng = np.random.default_rng(seed)
+    v = {k_: np.zeros(n) for k_ in ("share", "play", "score")}
+    s = {k_: np.zeros((n_sim, n)) for k_ in ("share", "play", "score")}
+    for nm in ("rec", "rush"):
+        c = X["ch"][nm]
+        Ta, sp, rate = np.round(c["Ta"]).astype(int), c["sp"], c["rate"]
+        v["share"] += Ta * sp * (1 - sp) * rate ** 2
+        s["share"] += (rng.binomial(Ta, sp, size=(n_sim, n)) - Ta * sp) * rate
+    per_play = {}
+    for nm in ("rec", "rush", "pass"):
+        Oa = np.round(X["ch"][nm]["Oa"]).astype(int)
+        for p_ in START:
+            m, pool = (pos == p_) & (Oa > 0), pools[nm].get(p_)
+            if not m.any() or pool is None or len(pool) < 300:
+                continue
+            per_play[f"{nm}_{p_}"] = R(float(pool.std()), 2)
+            v["play"][m] += Oa[m] * pool.var()
+            cnt = Oa[m]
+            draws = rng.choice(pool, size=(n_sim, int(cnt.sum())))
+            s["play"][:, m] += np.add.reduceat(draws, np.concatenate([[0], np.cumsum(cnt)[:-1]]), axis=1)
+    for nm, pts in (("rec", 6.0), ("rush", 6.0), ("pass", 4.0)):
+        lam, act, Op = X["lam"][nm].copy(), X["acttd"][nm], X["ch"][nm]["Op"]
+        for p_ in START:                                                  # a floor must not inherit a level bias
+            m = pos == p_
+            if lam[m].sum() > 1:
+                lam[m] *= act[m].sum() / lam[m].sum()
+        N = np.maximum(np.round(Op), 1).astype(int)
+        pr = np.clip(lam / N, 0.0, 0.9)
+        v["score"] += pts ** 2 * N * pr * (1 - pr)
+        s["score"] += pts * (rng.binomial(N, pr, size=(n_sim, n)) - N * pr)
+    S = s["share"] + s["play"] + s["score"]
+    best = np.array([mode_window(S[:, i])[1] for i in range(n)])          # best possible single number: densest 6-point window
+    err, obs = d.err.to_numpy(), {"share": d.c_share.to_numpy(), "play": d.c_eff.to_numpy(), "score": d.c_td.to_numpy(),
+                                  "team": d.c_team.to_numpy(), "other": d.c_oth.to_numpy()}
+
+    def block(m):
+        if m.sum() < 40:
+            return None
+        o = {"n": int(m.sum()),
+             "mae": R(float(np.abs(err[m]).mean()), 2), "mae_floor": R(float(np.abs(S[:, m]).mean()), 2),
+             "w3": R(float((np.abs(err[m]) <= WIN).mean())), "w3_floor": R(float((np.abs(S[:, m]) <= WIN).mean())), "w3_floor_best": R(float(best[m].mean())),
+             "w5": R(float((np.abs(err[m]) <= 5).mean())), "w5_floor": R(float((np.abs(S[:, m]) <= 5).mean())),
+             "rmse": R(float(np.sqrt((err[m] ** 2).mean())), 2), "rmse_floor": R(float(np.sqrt(sum(v[k_][m].mean() for k_ in v))), 2),
+             "parts": {}}
+        tot_f = sum(float(v[k_][m].mean()) for k_ in v)
+        o["var_share"] = R(tot_f / float((err[m] ** 2).mean()))
+        for k_ in ("share", "play", "score", "team", "other"):
+            ms = float((obs[k_][m] ** 2).mean())
+            fl = float(v[k_][m].mean()) if k_ in v else None
+            o["parts"][k_] = {"obs": R(np.sqrt(ms), 2), "floor": None if fl is None else R(np.sqrt(fl), 2), "dice": None if fl is None or ms <= 0 else R(min(fl / ms, 1.5), 3)}
+        return o
+    out = {"all": block(np.ones(n, bool)), "pos": {p_: block(pos == p_) for p_ in START}, "per_play": per_play, "sims": n_sim,
+           "buckets": [{"lo": lo, "hi": hi, **b} for lo, hi in BUCKETS for b in [block(((d.fp_ppr >= lo) & (d.fp_ppr < hi)).to_numpy())] if b]}
     return out

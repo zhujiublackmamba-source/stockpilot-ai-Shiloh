@@ -152,6 +152,7 @@ def external(j: pd.DataFrame, truth: pd.DataFrame, cs: int) -> pd.DataFrame:
 # ----------------------------------------------------------------------------- factor table
 GROUPS = {
     "gap": "g_vol g_eff g_td".split(),
+    "crowd": ["g_ecr"],
     "role": "snp_trend tsh_trend csh_trend rz_role deep_role snap_lvl vac_t vac_c".split(),
     "form": "last1 last3 sd5 max5 td_luck yd_luck".split(),
     "market": "implied spread total home".split(),
@@ -200,6 +201,8 @@ def table(j: pd.DataFrame, truth: pd.DataFrame, cs: int) -> pd.DataFrame:
         X["g_eff"] = d - X.g_vol - X.g_td
     for k in GROUPS["tactics"]:
         X[k] = j[k] if k in j else np.nan
+    # second outside opinion: what the expert ranking implies, minus what is already published
+    X["g_ecr"] = (j.e_pts - j.fin_ppr).where(j.e_ok.astype(bool)) if "e_pts" in j else np.nan
     return X
 
 

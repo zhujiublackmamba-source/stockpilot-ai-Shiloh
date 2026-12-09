@@ -161,7 +161,7 @@ def attach(j: pd.DataFrame, ecr: pd.DataFrame) -> pd.DataFrame:
         for c in take:
             m.loc[miss, c] = q[c].to_numpy()
     j["e_rank"], j["e_sd"], j["e_date"], j["e_n"] = m.ecr.to_numpy(float), m.sd.to_numpy(float), m.date.to_numpy(), m.n_exp.to_numpy(float)
-    j["e_thin"] = m.thin.fillna(False).astype(bool).to_numpy()
+    j["e_thin"] = m.thin.eq(True).to_numpy()
     day = pd.to_datetime(j.gameday)
     pre = (pd.to_datetime(j.e_date) < day).to_numpy()         # scraped before the day of the game
     got = pd.to_datetime(m.fetched, utc=True, errors="coerce")

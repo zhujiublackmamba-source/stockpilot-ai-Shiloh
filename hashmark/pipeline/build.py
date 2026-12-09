@@ -343,10 +343,13 @@ def main():
     pt_cur = pit_table(e, [(cs, w) for w in range(2, week)])
     cal = {"players": coverage(pt_cur),
            "note": f"{cs} weeks 2-{week - 1}; simulation settings were fixed before these games were scored"}
-    report, band_k = None, {}
+    report, band_k, ptrack = None, {}, {}
     try:
         import report as RP
         report, band_k = RP.season(hist, pt_cur, cs, week)
+        report["anatomy"] = RP.anatomy(hist, pt_cur, e.truth, cs, week)
+        ptrack = report["anatomy"].pop("players")
+        print("      anatomy:", report["anatomy"].get("likely"), report["anatomy"]["source"]["all"], report["anatomy"].get("conf", {}).get("top10"), report["anatomy"].get("player_spread"), flush=True)
         print("      season report:", {k: report.get(k) for k in ("n", "ceiling", "tier_all")}, report.get("range", {}).get("cov90"),
               (report.get("decision") or {}).get("acc"), (report.get("decision") or {}).get("thr90"), flush=True)
     except Exception as ex:
@@ -393,6 +396,9 @@ def main():
                 kb = band_k.get(p.pos, 1.0)                       # conformal width of the 90% band, from this season's record
                 qs[f] = {"q10": R(q10, 1), "q25": R(q25, 1), "q50": R(q50, 1), "q75": R(q75, 1), "q90": R(q90, 1),
                          "lo90": R(max(q50 - kb * (q50 - q5), 0), 1), "hi90": R(q50 + kb * (q95 - q50), 1)}
+                mc_, mp_ = RP.mode_window(std_c + w * rec_c)
+                mu_ = float(np.nanmean(std_c + w * rec_c))
+                qs[f].update({"ml": R(mc_, 1), "mlp": R(mp_, 3), "p3": R(float(np.nanmean(np.abs(std_c + w * rec_c - mu_) <= 3)), 3)})
         lg = []
         for _, r in (logs[pid].iterrows() if pid in logs else []):
             lg.append({"w": int(r.week), "opp": r.opponent_team, "ppr": R(r.fp_ppr, 1), "std": R(r.fp_std, 1),
@@ -425,6 +431,7 @@ def main():
                        "ra": R(p.c_car, 1), "ry": R(p.c_rushyd, 1), "rtd": R(p.c_rushtd), "tg": R(p.c_tgt, 1),
                        "rec": R(p.c_rec, 1), "rcy": R(p.c_recyd, 1), "rctd": R(p.c_rectd)}},
             "q": qs,
+            "trk": ptrack.get(pid),
             # stat line of the raw model, rescaled so that it adds up to the final (blended) points
             "st": {"pa": R(p.pass_att, 1), "pc": R(p.pass_cmp, 1), "py": R(p.pass_yds * sc_, 1), "ptd": R(p.pass_td * sc_),
                    "int": R(p.ints), "ra": R(p.rush_att * sc_, 1), "ry": R(p.rush_yds * sc_, 1), "rtd": R(p.rush_td * sc_),

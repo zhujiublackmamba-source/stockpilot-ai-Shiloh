@@ -163,3 +163,18 @@ coverage and pass-depth fit; WR volume gap and QB new-team are selected but thei
 
 MAE 5.45 vs 5.51 for the consensus on the same rows; 90% of projections land within ±11.0 points.
 Point accuracy sits at the noise ceiling, so the remaining error is game randomness rather than model error.
+
+## Error anatomy (no averages)
+
+`pipeline/report.py::anatomy` breaks every miss of the season down instead of averaging it:
+
+* **Best single number for "within 3".** The centre of the densest 6-point window of the simulation (the
+  most-likely score) is within ±3 of the result 39.8% of the time, against 32.7% for the expected value
+  (ceilings 41.7% and 33.7%). It sits about 3 points below the mean, so it is shown next to the projection,
+  not instead of it.
+* **Sources.** Share of error variance: touchdowns 42%, volume 34% (team volume 9%, own share 25%),
+  efficiency 23%. With touchdown counts known in advance MAE would be 3.66 and the ±3 rate 49.5%.
+* **By projection level.** ±3 rate is 41% for players projected 5–8 and 26% for players projected 14+.
+* **Confidence is honest.** The 10% of rows the model called tightest: said 62.5%, got 63.2%.
+* **Per player.** Of 207 players with ≥ 6 games, 3.4% have a season mean error ≤ 3; the median is 5.35.
+  Each player sheet shows his own week-by-week errors.

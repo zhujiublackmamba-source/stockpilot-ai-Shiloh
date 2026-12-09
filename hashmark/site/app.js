@@ -581,6 +581,17 @@
     rpPair: '起坐判断准确率,按预测差距', rpPairS: '差距 ≥ 该分数的所有配对;竖线 = 90%', rpGap: '差 ≥ {0}', rpShare: '占全部配对 {0}',
     rpPos: '分位置', rpPn: '样本', rpP5: '±5 内', rpP10: '±10 内', rpP90: '90% 区间命中', rpPw: '区间宽', rpPp: '起坐', rpPs: '首发命中', rpWk: '逐周', rpWc: '共识 MAE', rpW90: '90% 区间',
     r90: '90% 区间 {0} – {1} 分(本赛季同类区间实际命中 {2})',
+    anT: '误差解剖', anS: '不看平均:每一分误差从哪来、在哪类球员身上、谁可预测', anA: '±3 分命中率', anAp: '把发布的"期望值"换成"最可能得分"(模拟里最密的 6 分区间的中心),±3 命中从 {0} 升到 <b>{1}</b>,这个口径的上限是 {2}。代价:它平均比期望值低 {3} 分,不能用来排阵容。',
+    anB: '误差的最大来源:达阵', anBp: '达阵占误差方差的 {0}。假如达阵数事先已知,平均误差会从 {1} 降到 {2},±3 命中升到 {3}。达阵是单场最随机的事件。',
+    anC: '可改进的部分:份额', anCp: '出手量误差占 {0},其中"球队总量"只占 {1},"个人份额变了"占 {2}(平均 {3} 分)。效率占 {4}。',
+    anD: '模型说有把握的球员', anDp: '把握最高的 10%({0} 个,平均预测 {1} 分):模型说 ±3 概率 {2},实际 <b>{3}</b>。把握说多少就中多少,但高把握基本是低分球员。',
+    anSrc: '每个位置的误差来源(占误差方差的比例)', anL1: '球队总量', anL2: '个人份额', anL3: '效率', anL4: '达阵', anL5: '其他',
+    anBk: '按预测分数档', anBkS: '同一个"平均误差"在不同档位是完全不同的事', anK1: '预测档', anK2: '中位误差', anK3: '偏差', anK4: '高估 >3', anK5: '低估 >3', anK6: '90% 误差内',
+    anH: '误差分布(每 1 分一档)', anHS: '深色 = 3 分以内', anCf: '把握度校准', anCfS: '按模型自报的 ±3 概率分五组', anC1: '组', anC2: '平均预测', anC3: '模型说', anC4: '实际',
+    anM: '本赛季最大的 14 次失误', anMS: '每次失误拆成四块(分)', anM1: '预测', anM2: '实际', anM3: '机会(实际/预测)', anM4: '主因', cz_vol: '出手量', cz_eff: '效率', cz_td: '达阵', cz_oth: '其他',
+    anSp: '逐个球员(本赛季 ≥ 6 场,共 {0} 人):平均误差 ≤ 3 分的只有 {1},≤ 4 分 {2},≤ 5 分 {3},≥ 7 分 {4}。中位球员 {5} 分。',
+    mlT: '最可能得分', mlV: '{0}–{1} 分', mlP: '落在此区间的概率 {0}', mlN: '期望值 ±3 内的概率 {0}',
+    trT: '本赛季我对他的预测记录', trS: '{0} 场 · 平均误差 {1} · ±3 内 {2} · ±5 内 {3}', trBias: '平均偏差 {0}(正 = 我低估了他)', trW: '第 {0} 周:实际 − 预测 = {1}',
     fCons: '共识校准',
     vT: '结论', vTier1: '必上', vTier2: '稳定首发', vTier3: '可首发', vTier4: '看对位', vTier5: '板凳', vRank: '{0} 第 {1} 名 / {2}',
     finT: '位置排名概率', finS: '{0} 次模拟里,他在同位置的名次', finTop: '前 {0}', finMed: '名次中位数 {0}',
@@ -664,6 +675,17 @@
     rpPair: 'Start/sit accuracy by projected gap', rpPairS: 'all pairs with a gap ≥ the value; the line marks 90%', rpGap: 'gap ≥ {0}', rpShare: '{0} of all pairs',
     rpPos: 'By position', rpPn: 'n', rpP5: 'within ±5', rpP10: 'within ±10', rpP90: '90% range hit', rpPw: 'width', rpPp: 'start/sit', rpPs: 'starter hit', rpWk: 'By week', rpWc: 'Consensus MAE', rpW90: '90% range',
     r90: '90% range {0} – {1} pts (this season such ranges contained {2} of results)',
+    anT: 'Error anatomy', anS: 'No averages: where every point of error comes from, on which players, and who is predictable', anA: 'Within ±3 points', anAp: 'Replacing the published expected value with the most-likely score (centre of the densest 6-point window in the simulation) lifts the ±3 hit rate from {0} to <b>{1}</b>; the ceiling for that definition is {2}. The price: it sits {3} pts below the expected value on average and must not be used to set lineups.',
+    anB: 'Largest source: touchdowns', anBp: 'Touchdowns are {0} of error variance. If touchdown counts were known in advance, mean error would fall from {1} to {2} and the ±3 hit rate would rise to {3}. Touchdowns are the most random event in a single game.',
+    anC: 'The improvable part: share', anCp: 'Volume error is {0}; only {1} is the team running more or fewer plays, {2} is the player\'s own share moving ({3} pts on average). Efficiency is {4}.',
+    anD: 'When the model is confident', anDp: 'Most confident 10% ({0} rows, average projection {1}): the model said {2} for ±3 and got <b>{3}</b>. Confidence is honest, but high confidence is mostly low-scoring players.',
+    anSrc: 'Sources of error by position (share of error variance)', anL1: 'Team volume', anL2: 'Own share', anL3: 'Efficiency', anL4: 'Touchdowns', anL5: 'Other',
+    anBk: 'By projection level', anBkS: 'the same average error means different things at different levels', anK1: 'Projected', anK2: 'Median error', anK3: 'Bias', anK4: 'Over by >3', anK5: 'Under by >3', anK6: '90% within',
+    anH: 'Error distribution (1-point bins)', anHS: 'dark = within 3', anCf: 'Confidence calibration', anCfS: 'five groups by the model\'s own ±3 probability', anC1: 'Group', anC2: 'Avg projection', anC3: 'Model said', anC4: 'Actual',
+    anM: 'The 14 biggest misses this season', anMS: 'each miss split four ways (points)', anM1: 'Proj', anM2: 'Actual', anM3: 'Chances (actual / projected)', anM4: 'Main cause', cz_vol: 'Volume', cz_eff: 'Efficiency', cz_td: 'Touchdowns', cz_oth: 'Other',
+    anSp: 'Player by player (≥ 6 games this season, {0} players): mean error ≤ 3 for only {1}, ≤ 4 for {2}, ≤ 5 for {3}, ≥ 7 for {4}. The median player: {5}.',
+    mlT: 'Most likely score', mlV: '{0}–{1} pts', mlP: 'probability of landing in it {0}', mlN: 'probability within ±3 of the expected value {0}',
+    trT: 'My record on him this season', trS: '{0} games · mean error {1} · within ±3 {2} · within ±5 {3}', trBias: 'mean bias {0} (positive = I was too low)', trW: 'Week {0}: actual − projection = {1}',
     fCons: 'Consensus pull',
     vT: 'Verdict', vTier1: 'Must start', vTier2: 'Solid starter', vTier3: 'Startable', vTier4: 'Matchup play', vTier5: 'Bench', vRank: '{0}{1} of {2}',
     finT: 'Positional finish odds', finS: 'Where he ranks at his position across {0} simulations', finTop: 'Top {0}', finMed: 'Median rank {0}',
@@ -896,6 +918,40 @@
       <div class="g2 tight" style="border-top:1px solid var(--line-2)"><div><h4 class="subh">${t('rpPair')}<small>${t('rpPairS')}</small></h4><div class="pad obs">${bars}</div></div>
         <div><h4 class="subh">${t('rpPos')}</h4><div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">${t('rpPn')}</th><th class="n">MAE</th><th class="n">${t('rpP5')}</th><th class="n">${t('rpP10')}</th><th class="n">${t('rpP90')}</th><th class="n">${t('rpPw')}</th><th class="n">${t('rpPp')}</th><th class="n">${t('rpPs')}</th></tr></thead><tbody>${posT}</tbody></table></div>
         <h4 class="subh">${t('rpWk')}</h4><div class="tablebox" style="max-height:300px;overflow:auto"><table class="grid"><thead><tr><th>${S.lang === 'zh' ? '周' : 'Wk'}</th><th class="n">${t('rpPn')}</th><th class="n">MAE</th><th class="n">${t('rpWc')}</th><th class="n">${t('rpP5')}</th><th class="n">r</th><th class="n">${t('rpW90')}</th></tr></thead><tbody>${wkT}</tbody></table></div></div></div></section>`;
+  }
+  /* ---- error anatomy ---- */
+  const SRC = [['team', 'anL1', '#2a6fdb'], ['share', 'anL2', '#12a37f'], ['eff', 'anL3', '#e39a00'], ['td', 'anL4', '#c8437f'], ['oth', 'anL5', '#8b9099']];
+  function anatomyBlock() {
+    const A = RPT && RPT.anatomy; if (!A || !A.source) return '';
+    const L = A.likely, sa = A.source.all, cf = A.conf, sp = A.player_spread;
+    const find = (h, p) => `<div class="fnd"><h4>${h}</h4><p>${p}</p></div>`;
+    const fnds = [L ? find(t('anA'), t('anAp', pct(L.mean, 1), pct(L.mode, 1), pct(L.ceil_mode, 1), Math.abs(L.shift).toFixed(1))) : '',
+      find(t('anB'), t('anBp', `<b>${pct(sa.td)}</b>`, sa.mae.toFixed(2), `<b>${sa.no_td.mae.toFixed(2)}</b>`, pct(sa.no_td.w3, 1))),
+      find(t('anC'), t('anCp', pct(sa.vol), pct(sa.team), `<b>${pct(sa.share)}</b>`, sa.abs_share.toFixed(2), pct(sa.eff))),
+      cf ? find(t('anD'), t('anDp', cf.top10.n, cf.top10.proj.toFixed(1), pct(cf.top10.said, 1), pct(cf.top10.got, 1))) : ''].join('');
+    const stack = ['all', 'QB', 'RB', 'WR', 'TE'].filter((k) => A.source[k]).map((k) => { const v = A.source[k], tot = SRC.reduce((a, c) => a + Math.max(v[c[0]], 0), 0) || 1;
+      return `<div class="stk"><span>${k === 'all' ? t('all') : posChip(k)}</span><div class="stb">${SRC.map(([key, lab, col]) => { const w = Math.max(v[key], 0) / tot * 100; return w < 0.5 ? '' : `<i style="width:calc(${w.toFixed(1)}% - 2px);background:${col}" data-tip="${esc(t(lab))} ${pct(v[key], 1)}\nn=${v.n}">${w >= 9 ? `<em>${Math.round(v[key] * 100)}</em>` : ''}</i>`; }).join('')}</div><b>${v.mae.toFixed(2)}</b></div>`; }).join('');
+    const legend = `<div class="lgd">${SRC.map(([, lab, col]) => `<span><i style="background:${col}"></i>${t(lab)}</span>`).join('')}</div>`;
+    const bk = A.buckets.map((b) => `<tr class="static"><td><b>${b.hi > 90 ? b.lo + '+' : b.lo + '–' + b.hi}</b></td><td class="n dim">${b.n}</td><td class="n">${b.mae.toFixed(2)}</td><td class="n">${b.med.toFixed(2)}</td><td class="n"><b>${pct(b.w3)}</b></td><td class="n ${b.bias > 0.3 ? 'up' : b.bias < -0.3 ? 'dn' : 'dim'}">${sg(b.bias, 2)}</td><td class="n">${pct(b.over)}</td><td class="n">${pct(b.under)}</td><td class="n dim">±${b.p90.toFixed(1)}</td></tr>`).join('');
+    const hs = A.dist.share, hm = Math.max(...hs), hist = `<div class="hst">${hs.map((v, i) => `<i class="${i < 3 ? 'in' : ''}" style="height:${(v / hm * 100).toFixed(1)}%" data-tip="${i === 20 ? '20+' : i + '–' + (i + 1)}\n${pct(v, 1)}"></i>`).join('')}</div><div class="hsx"><span>0</span><span>5</span><span>10</span><span>15</span><span>20+</span></div>`;
+    const cfT = cf ? cf.bins.map((b) => `<tr class="static"><td><b>${b.q}</b></td><td class="n dim">${b.n}</td><td class="n">${b.proj.toFixed(1)}</td><td class="n">${pct(b.said, 1)}</td><td class="n ${Math.abs(b.said - b.got) <= 0.03 ? 'up' : ''}"><b>${pct(b.got, 1)}</b></td></tr>`).join('') : '';
+    const ms = A.misses.map((m) => { const cell = (v) => `<td class="n ${v > 2 ? 'up' : v < -2 ? 'dn' : 'dim'}">${sg(v, 1)}</td>`; return `<tr class="static" data-tip="${esc(m.name)}\n${t('anM3')}: ${m.opp} / ${m.opp_p.toFixed(1)}\n${t('cz_oth')} ${sg(m.oth, 1)}"><td class="n dim">${m.w}</td><td class="who"><span class="tmc"><b>${esc(m.name)}</b> <span class="dim">${m.pos}</span></span></td><td class="n">${m.proj.toFixed(1)}</td><td class="n"><b>${m.act.toFixed(1)}</b></td>${cell(m.vol)}${cell(m.eff)}${cell(m.td)}<td><span class="tag">${t('cz_' + m.cause)}${m.cause === 'td' ? ' ×' + m.tds : ''}</span></td></tr>`; }).join('');
+    return `<section class="card lab"><h3>${t('anT')}<small>${t('anS')}</small></h3>
+      <div class="fnds f4">${fnds}</div>
+      <div class="g2 tight" style="border-top:1px solid var(--line-2)"><div><h4 class="subh">${t('anSrc')}<small>MAE</small></h4><div class="pad">${stack}${legend}</div>
+        <h4 class="subh">${t('anH')}<small>${t('anHS')}</small></h4><div class="pad">${hist}</div>
+        ${cf ? `<h4 class="subh">${t('anCf')}<small>${t('anCfS')}</small></h4><div class="tablebox"><table class="grid"><thead><tr><th>${t('anC1')}</th><th class="n">${t('rpPn')}</th><th class="n">${t('anC2')}</th><th class="n">${t('anC3')}</th><th class="n">${t('anC4')}</th></tr></thead><tbody>${cfT}</tbody></table></div>` : ''}</div>
+      <div><h4 class="subh">${t('anBk')}<small>${t('anBkS')}</small></h4><div class="tablebox"><table class="grid"><thead><tr><th>${t('anK1')}</th><th class="n">${t('rpPn')}</th><th class="n">MAE</th><th class="n">${t('anK2')}</th><th class="n">±3</th><th class="n">${t('anK3')}</th><th class="n">${t('anK4')}</th><th class="n">${t('anK5')}</th><th class="n">${t('anK6')}</th></tr></thead><tbody>${bk}</tbody></table></div>
+        <h4 class="subh">${t('anM')}<small>${t('anMS')}</small></h4><div class="tablebox" style="max-height:420px;overflow:auto"><table class="grid"><thead><tr><th class="n">${S.lang === 'zh' ? '周' : 'Wk'}</th><th></th><th class="n">${t('anM1')}</th><th class="n">${t('anM2')}</th><th class="n">${t('cz_vol')}</th><th class="n">${t('cz_eff')}</th><th class="n">${t('cz_td')}</th><th>${t('anM4')}</th></tr></thead><tbody>${ms}</tbody></table></div></div></div>
+      ${sp ? `<div class="pad note" style="border-top:1px solid var(--line-2)">${t('anSp', sp.n, `<b>${pct(sp.le3, 1)}</b>`, pct(sp.le4, 1), pct(sp.le5, 1), pct(sp.ge7, 1), sp.q[2].toFixed(2))}</div>` : ''}</section>`;
+  }
+  function likelyCard(p) {
+    const q = p.q && p.q[S.fmt]; if (!q || q.ml == null) return '';
+    const bp = baseProj(p), k = bp > 0.3 ? proj(p) / bp : 1, c = q.ml * k, tr = p.trk;
+    let rec = '';
+    if (tr) { const mx = Math.max(6, ...tr.e.map((x) => Math.abs(x[1]))); rec = `<div class="trk"><div class="trh"><b>${t('trT')}</b><span class="dim">${t('trS', tr.n, tr.mae.toFixed(2), pct(tr.w3), pct(tr.w5))} · ${t('trBias', sg(tr.bias, 2))}</span></div>
+      <div class="trb">${tr.e.map(([w, e]) => `<div class="trc" data-tip="${esc(t('trW', w, sg(e, 1)))}"><div class="trt"><i class="${Math.abs(e) <= 3 ? 'in' : e > 0 ? 'up' : 'dn'}" style="height:${(Math.abs(e) / mx * 50).toFixed(1)}%;${e >= 0 ? 'bottom:50%' : 'top:50%'}"></i><u style="bottom:${(50 + 3 / mx * 50).toFixed(1)}%"></u><u style="bottom:${(50 - 3 / mx * 50).toFixed(1)}%"></u></div><span>${w}</span></div>`).join('')}</div></div>`; }
+    return `<section class="card"><div class="mlc"><div><div class="rl">${t('mlT')}</div><div class="mlv">${t('mlV', f1(Math.max(c - 3, 0)), f1(c + 3))}</div></div><div class="mlp"><div class="ob"><span>${t('mlP', '')}</span><div class="obt"><i style="width:${(q.mlp * 100).toFixed(1)}%"></i></div><b>${pct(q.mlp)}</b></div><div class="ob"><span>${t('mlN', '')}</span><div class="obt"><i style="width:${(q.p3 * 100).toFixed(1)}%"></i></div><b>${pct(q.p3)}</b></div></div></div>${rec}</section>`;
   }
   /* ---- factor lab ---- */
   const LAB = H.lab || null;
@@ -1204,7 +1260,7 @@
       <div class="sh-body">
         <div class="hero"><div class="big">${f1(pr)}<small>${t('projected')} · ${FMT[S.fmt]}</small></div>
           <div class="qrow">${[['q10', 'p10'], ['q25', 'p25'], ['q50', 'p50'], ['q75', 'p75'], ['q90', 'p90']].map(([q, l]) => `<div><b>${f1(quant(p, q))}</b><span>${t(l)}</span></div>`).join('')}</div></div>
-        ${verdictStrip(p)}
+        ${verdictStrip(p)}${likelyCard(p)}
         ${(() => { const sc = scout(p, g, dr); const ts = tacScout(p, g); sc.splice(Math.max(sc.length - 3, 0), 0, ...ts); return sc.length ? `<section class="card"><h3>${t('scT')}<small>${t('scS')}</small></h3><div class="notes">${sc.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('')}</div></section>` : ''; })()}
         ${compareCard(p)}
         <section class="card"><h3>${t('dist')}<small>${t('distS', H.meta.sims.toLocaleString(), p.d.length)}</small></h3><div class="pad">${histogram(act, pr, dnpShare)}</div></section>
@@ -1423,7 +1479,7 @@
     const tmae = tr.length ? tr.reduce((s, r) => s + Math.abs(r[5] - r[6]), 0) / tr.length : 0;
     app.innerHTML = `${pageHero(t('modelT'), t('modelP', tuned, m.season) + `<div class="pstats">${B ? `<span><b>${B.all.final.mae.toFixed(2)}</b>${t('kFinal', B.all.cons.mae.toFixed(2))}</span>` : ''}<span><b>${m.headline.mae.toFixed(2)}</b>${B ? t('bRaw') : 'Hashmark'} · ${t('mae')}</span><span><b>${m.headline.naive_mae.toFixed(2)}</b>${t('aEwm')}</span><span><b>${m.headline.r.toFixed(2)}</b>${t('aR')} (${m.headline.naive_r.toFixed(2)})</span><span><b>${m.headline.n.toLocaleString()}</b>${t('aN')}</span></div>`)}
       <div class="stack">
-        ${reportBlock()}${benchBlock()}${labBlock()}
+        ${reportBlock()}${anatomyBlock()}${benchBlock()}${labBlock()}
         <section><div class="sec-t card" style="border-bottom:0">${t('layersT')}</div><div class="layers">${[1, 2, 3, 4, 5, 6, 7].concat(B && B.blend && B.blend.w != null ? [8] : []).concat(TAC && TAC.layer ? [9] : []).concat(H.lab ? [10] : []).map((i) => `<div class="layer" style="--i:${i}"><div class="no">${String(i).padStart(2, '0')}</div><h4>${t('l' + i)}</h4><p>${i === 10 ? t('l10p', H.lab.params.thr, H.lab.params.k) : i === 9 ? t('l9p', TAC.layer.cap[0]) : i === 8 ? t('l8p', B.blend.w.toFixed(2), B.blend.clip) : t('l' + i + 'p', m.sims.toLocaleString())}</p></div>`).join('')}</div></section>
         <section class="card"><h3>${t('accT')} · ${FMT[S.fmt]}<small>${t('accS')}</small></h3>
           <div class="bar"><div class="chips">${seasons.map((x) => `<button type="button" data-acc="${x}" aria-pressed="${x === se}">${x}</button>`).join('')}</div></div>

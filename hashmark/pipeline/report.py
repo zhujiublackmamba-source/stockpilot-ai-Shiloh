@@ -140,3 +140,125 @@ def season(hist: pd.DataFrame, pt: pd.DataFrame, cs: int, week: int) -> tuple[di
         out["tier_all"] = {"hit": R(sum(v["hit"] * v["n"] for v in tr.values()) / tot), "hit15": R(sum(v["hit15"] * v["n"] for v in tr.values()) / tot),
                            "bust": R(sum(v["bust"] * v["n"] for v in tr.values()) / tot), "n": tot}
     return out, scale
+
+
+# ----------------------------------------------------------------------------- error anatomy (nothing averaged away)
+BUCKETS = [(5, 8), (8, 11), (11, 14), (14, 18), (18, 99)]
+WIN = 3.0
+
+
+def mode_window(xs: np.ndarray, half: float = WIN) -> tuple[float, float]:
+    """Centre of the 2*half-wide window that holds the most draws, and the share it holds."""
+    xs = np.sort(xs[np.isfinite(xs)])
+    if len(xs) < 20:
+        return float("nan"), float("nan")
+    hi = np.searchsorted(xs, xs + 2 * half, side="right")
+    cnt = hi - np.arange(len(xs))
+    best = cnt.max()
+    i = np.where(cnt >= best - max(1, int(0.01 * len(xs))))[0]            # near-ties: take the middle, less jitter
+    i = int(i[len(i) // 2])
+    return float(xs[i] + half), float(cnt[i] / len(xs))
+
+
+def anatomy(hist: pd.DataFrame, pt: pd.DataFrame, truth: pd.DataFrame, cs: int, week: int) -> dict:
+    out = {}
+    h = hist[(hist.fp_ppr >= 5) & hist.pos.isin(list(START))].copy()
+    h["err"] = h.a - h.fp_ppr
+    h["ae"] = h.err.abs()
+    # ---- by projection level: averages hide that a 20-point player and a 6-point player are different problems ----
+    def row(g):
+        e, ae = g.err.to_numpy(), g.ae.to_numpy()
+        return {"n": int(len(g)), "proj": R(g.fp_ppr.mean(), 1), "mae": R(ae.mean(), 2), "med": R(np.median(ae), 2), "w3": R((ae <= 3).mean()), "w5": R((ae <= 5).mean()),
+                "bias": R(e.mean(), 2), "over": R((e < -3).mean()), "under": R((e > 3).mean()), "p90": R(np.quantile(ae, .9), 1), "rel": R(float(np.median(ae / g.fp_ppr)), 2)}
+    out["buckets"] = [{"lo": lo, "hi": hi, **row(g)} for lo, hi in BUCKETS for g in [h[(h.fp_ppr >= lo) & (h.fp_ppr < hi)]] if len(g) >= 30]
+    out["pos_buckets"] = {pos: [{"lo": lo, "hi": hi, **row(g)} for lo, hi in BUCKETS for g in [h[(h.pos == pos) & (h.fp_ppr >= lo) & (h.fp_ppr < hi)]] if len(g) >= 25] for pos in START}
+    ae = h.ae.to_numpy()
+    out["dist"] = {"edges": list(range(0, 21)), "share": [R(((ae >= k) & (ae < k + 1)).mean(), 4) for k in range(0, 20)] + [R((ae >= 20).mean(), 4)],
+                   "signed": [R(((h.err >= k) & (h.err < k + 2)).mean(), 4) for k in range(-20, 20, 2)], "lt": R((h.err < -20).mean(), 4), "gt": R((h.err >= 20).mean(), 4)}
+    # ---- where each miss came from: volume, efficiency, touchdowns ----
+    tcols = ["targets", "receptions", "receiving_yards", "receiving_tds", "carries", "rushing_yards", "rushing_tds", "attempts", "passing_yards", "passing_tds"]
+    tr = truth[["player_id", "season", "week"] + tcols].drop_duplicates(["player_id", "season", "week"])
+    d = h.merge(tr, on=["player_id", "season", "week"], how="left")
+    k = (d.fp_ppr / d.raw_ppr.where(d.raw_ppr > 0.5)).clip(0.25, 2.5).fillna(1.0)
+    z = lambda c: d[c].fillna(0).to_numpy(float)
+    kk = k.to_numpy()
+    chan = [("rec", z("tgt") * kk, (z("rec") + z("rec_yds") / 10) * kk, z("targets"), z("receptions") + z("receiving_yards") / 10),
+            ("rush", z("rush_att") * kk, z("rush_yds") / 10 * kk, z("carries"), z("rushing_yards") / 10),
+            ("pass", z("pass_att") * kk, z("pass_yds") / 25 * kk, z("attempts"), z("passing_yards") / 25)]
+    # team totals (actual and projected) so a volume miss can be split into "the team ran more/fewer plays" and "his share moved"
+    ta = truth[(truth.season == cs)].groupby(["team", "week"], as_index=False).agg(Ta_rec=("targets", "sum"), Ta_rush=("carries", "sum"))
+    tp = hist.assign(_t=hist.tgt.fillna(0), _c=hist.rush_att.fillna(0)).groupby(["team", "week"], as_index=False).agg(Tp_rec=("_t", "sum"), Tp_rush=("_c", "sum"))
+    d = d.merge(ta, on=["team", "week"], how="left").merge(tp, on=["team", "week"], how="left")
+    vol, eff, vteam, vshare = np.zeros(len(d)), np.zeros(len(d)), np.zeros(len(d)), np.zeros(len(d))
+    for nm, Op, Pp, Oa, Pa in chan:
+        rate = np.where(Op > 0.05, Pp / np.maximum(Op, 0.05), 0.0)
+        v_ = (Oa - Op) * rate
+        vol += v_
+        eff += Pa - Oa * rate
+        if nm in ("rec", "rush"):
+            Ta, Tp = d["Ta_" + nm].fillna(0).to_numpy(float), d["Tp_" + nm].fillna(0).to_numpy(float)
+            okt = (Ta > 0) & (Tp > 0)
+            sp = np.where(okt, Op / np.maximum(Tp, 1), 0.0)
+            tm_ = np.where(okt, (Ta - Tp) * sp * rate, 0.0)
+            vteam += tm_
+            vshare += v_ - tm_
+        else:
+            vteam += v_
+    td = 6 * (z("receiving_tds") - z("rec_td") * kk) + 6 * (z("rushing_tds") - z("rush_td") * kk) + 4 * (z("passing_tds") - z("pass_td") * kk)
+    err = d.err.to_numpy()
+    oth = err - vol - eff - td
+    d["c_vol"], d["c_eff"], d["c_td"], d["c_oth"] = vol, eff, td, oth
+    d["c_team"], d["c_share"] = vteam, vshare
+    def share(m):
+        v = np.var(err[m])
+        return {"n": int(m.sum()), **{nm: R(float(np.cov(c[m], err[m])[0, 1] / v), 3) for nm, c in (("vol", vol), ("eff", eff), ("td", td), ("oth", oth))},
+                "abs": {nm: R(float(np.abs(c[m]).mean()), 2) for nm, c in (("vol", vol), ("eff", eff), ("td", td), ("oth", oth))},
+                "team": R(float(np.cov(vteam[m], err[m])[0, 1] / v), 3), "share": R(float(np.cov(vshare[m], err[m])[0, 1] / v), 3),
+                "abs_team": R(float(np.abs(vteam[m]).mean()), 2), "abs_share": R(float(np.abs(vshare[m]).mean()), 2),
+                "mae": R(float(np.abs(err[m]).mean()), 2), "w3": R(float((np.abs(err[m]) <= 3).mean())),
+                "no_td": {"mae": R(float(np.abs(err[m] - td[m]).mean()), 2), "w3": R(float((np.abs(err[m] - td[m]) <= 3).mean()))},
+                "no_td_eff": {"mae": R(float(np.abs(vol[m] + oth[m]).mean()), 2), "w3": R(float((np.abs(vol[m] + oth[m]) <= 3).mean()))}}
+    allm = np.ones(len(d), bool)
+    out["source"] = {"all": share(allm), **{pos: share((d.pos == pos).to_numpy()) for pos in START}}
+    # ---- the biggest misses of the season, each with its main cause ----
+    big = d.reindex(d.ae.sort_values(ascending=False).index).head(14)
+    names = {"c_vol": "vol", "c_eff": "eff", "c_td": "td", "c_oth": "oth"}
+    out["misses"] = [{"w": int(r.week), "name": r.full_name, "pos": r.pos, "team": r.team, "proj": R(r.fp_ppr, 1), "act": R(r.a, 1),
+                      "vol": R(r.c_vol, 1), "eff": R(r.c_eff, 1), "td": R(r.c_td, 1), "oth": R(r.c_oth, 1),
+                      "cause": names[max(names, key=lambda c: r[c] * np.sign(r.err))],
+                      "tds": int(r.receiving_tds + r.rushing_tds + r.passing_tds), "opp": int(r.targets + r.carries), "opp_p": R((r.tgt + r.rush_att) * k.loc[r.name], 1)} for _, r in big.iterrows()]
+    # ---- the best single number for "within 3": the densest 6-point window, not the mean ----
+    P = pt[pt.pos.isin(list(START))].reset_index(drop=True)
+    if len(P):
+        mw = np.array([mode_window(x) for x in P.draws])
+        act, mean, med = P.act.to_numpy(), P.proj.to_numpy(), np.array([np.median(x) for x in P.draws])
+        pin_mean = np.array([float((np.abs(x - m_) <= WIN).mean()) for x, m_ in zip(P.draws, mean)])
+        hit = lambda c: np.abs(act - c) <= WIN
+        ok = np.isfinite(mw[:, 0])
+        out["likely"] = {"n": int(ok.sum()), "mean": R(hit(mean)[ok].mean()), "median": R(hit(med)[ok].mean()), "mode": R(hit(mw[:, 0])[ok].mean()),
+                         "ceil_mean": R(pin_mean[ok].mean()), "ceil_mode": R(mw[ok, 1].mean()),
+                         "mae_mean": R(np.abs(act - mean)[ok].mean(), 2), "mae_median": R(np.abs(act - med)[ok].mean(), 2), "mae_mode": R(np.abs(act - mw[:, 0])[ok].mean(), 2),
+                         "shift": R(float((mw[ok, 0] - mean[ok]).mean()), 2),
+                         "pos": {pos: {"n": int((ok & (P.pos == pos)).sum()), "mean": R(hit(mean)[ok & (P.pos == pos).to_numpy()].mean()), "mode": R(hit(mw[:, 0])[ok & (P.pos == pos).to_numpy()].mean())} for pos in START}}
+        # confidence: when the model says a player is tight, is he?
+        conf, h3 = mw[ok, 1], hit(mw[:, 0])[ok]
+        order = np.argsort(-conf)
+        bins = []
+        for q in range(5):
+            idx = order[int(len(order) * q / 5): int(len(order) * (q + 1) / 5)]
+            bins.append({"q": q + 1, "n": int(len(idx)), "said": R(conf[idx].mean()), "got": R(h3[idx].mean()), "proj": R(float(mean[ok][idx].mean()), 1)})
+        top = order[: max(int(len(order) * 0.1), 30)]
+        out["conf"] = {"bins": bins, "top10": {"n": int(len(top)), "said": R(conf[top].mean()), "got": R(h3[top].mean()), "proj": R(float(mean[ok][top].mean()), 1)}}
+    # ---- every player's own record this season ----
+    pl = {}
+    for pid, g in h.groupby("player_id"):
+        if len(g) >= 3:
+            pl[pid] = {"n": int(len(g)), "mae": R(g.ae.mean(), 2), "w3": R((g.ae <= 3).mean(), 2), "w5": R((g.ae <= 5).mean(), 2), "bias": R(g.err.mean(), 2), "worst": R(g.ae.max(), 1),
+                       "e": [[int(w), R(e_, 1)] for w, e_ in zip(g.week, g.err)]}
+    out["players"] = pl
+    vals = [v for v in pl.values() if v["n"] >= 6]
+    if vals:
+        m = np.array([v["mae"] for v in vals])
+        out["player_spread"] = {"n": len(vals), "le3": R(float((m <= 3).mean())), "le4": R(float((m <= 4).mean())), "le5": R(float((m <= 5).mean())), "ge7": R(float((m >= 7).mean())),
+                                "q": [R(float(np.quantile(m, q)), 2) for q in (0.1, 0.25, 0.5, 0.75, 0.9)]}
+    return out

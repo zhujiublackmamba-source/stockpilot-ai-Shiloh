@@ -71,6 +71,21 @@ The same feed is used as a second injury source: a player is ruled out only when
 projection agree; when ESPN lists a player out but the consensus still projects a full game he is treated as
 questionable.
 
+## Play calling, tactics and expected deployment
+
+`pipeline/tactics.py` reads play-by-play plus FTN charting for the current season and exports, per team:
+pass rate in ten situations (down and distance, red zone, goal line, leading, trailing), run direction by gap
+with yards per carry, pass depth and side, concept usage and EPA (play action, motion, screens, RPO, shotgun,
+no huddle, empty, first read), pace, and fourth-and-short aggression; and for each defense blitz rate by
+situation, rushers, box counts by formation, and what it allows by gap, depth and concept.
+
+For every game it also forecasts the deployment the defense will show *this* offense:
+`rate = league + defense habit + what this offense draws`, a two-way ridge fitted on earlier games. Walk-forward
+error per game (2025–2026, n ≈ 670): blitz rate 9.6 pp with the league average, 8.5 pp with the defense habit,
+8.6 pp two-way; light-box rate 12.5 → 12.3 → 12.0 pp. So blitzing is the defense's own habit and box counts
+depend partly on the offense. Single-game rates are noisy; these are tendencies. Coverage shells (man/zone,
+Cover 1–6) are only published after a season ends, so the site shows last season's and says so.
+
 ## Known limits
 
 - Single-week fantasy scoring is mostly noise; the edge over naive averages is 3–6 % of MAE.

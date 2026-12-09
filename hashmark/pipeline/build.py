@@ -478,6 +478,13 @@ def main():
     for k in ("tshare_WR", "tshare_TE", "tshare_RB", "cshare_RB"):
         if (cs, k) in e.models:
             models[k] = e.models[(cs, k)].describe()
+    tac = None
+    try:
+        import tactics
+        tac = tactics.build(cs, week, e.games)
+        print("      tactics audit:", {k: (v["league"], v["def_only"], v["two_way"]) for k, v in tac["audit"].items()}, flush=True)
+    except Exception as ex:
+        print("      tactics skipped:", repr(ex), flush=True)
     out = {
         "meta": {"season": cs, "week": week, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                  "data_through_week": int(played.week.max()), "games_played": int(len(played)),
@@ -495,6 +502,7 @@ def main():
         "accuracy": {"by_season": acc, "weekly": wk, "kicker": acc_k, "dst": acc_d, "calibration": cal},
         "track": track,
         "bench": bench,
+        "tac": tac,
         "weather": {"lab": lab, "coef": e.wx},
         "model": {"params": e.P.__dict__, "team_models": models, "tilt": {str(k): v for k, v in e.betas.items()},
                   "level": {f"{k[0]}_{k[1]}": v for k, v in e.level.items() if k[0] == cs},

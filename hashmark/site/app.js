@@ -815,6 +815,167 @@
         <section class="card"><h3>${t('kdT')}<small>${t('kdS')}</small></h3><table class="mini"><tr><th></th><th>${t('aN')}</th><th>Hashmark</th><th>${t('bCons')}</th><th>Δ</th><th>r</th></tr>${kd(posChip('K'), B.k)}${kd(posChip('DST'), B.dst)}</table></section></div>`;
   }
 
+  /* ================================================================== tactics board
+     play calling by situation, run lanes, pass concepts, and the deployment each defense is expected to show */
+  Object.assign(L.zh, {
+    tbT: '战术板 · {0} 持球', tbS: '{0} 怎么叫战术 × {1} 预计怎么布置(数据截至第 {2} 周)',
+    tbCall: '按局面的传球比例', tbCallS: '竖线 = 联盟平均;右侧为联盟排名(1 = 最爱传)', tbRun: '跑球方向', tbRunS: '柱高 = {0} 往这个方向跑的比例;底色 = {1} 在这个方向放的码数(红 = 好跑,蓝 = 难跑)',
+    tbCon: '战术概念', tbConS: '{0} 的使用率与效果,以及 {1} 防这类战术时放的 EPA', tbDep: '预计 {0} 的防守布置', tbDepS: '○ {0} 的习惯 · ◇ {1} 平时遇到的 · ● 本场预计 · 竖线联盟平均',
+    tbPlan: '比赛计划推演', tbPlanS: '把两边的习惯对在一起得出的结论', tbDepthT: '传球深度', tbCov: '覆盖(上赛季 {0},本赛季数据赛季结束后才公布)',
+    s_d1: '1 档 10 码', s_d2l: '2 档长码(7+)', s_d2s: '2 档短码(≤3)', s_d3s: '3 档短码(≤2)', s_d3m: '3 档中码(3–6)', s_d3l: '3 档长码(7+)', s_rz: '红区(早期档)', s_gl: '门线前 5 码', s_lead: '下半场领先 7+', s_trail: '下半场落后 7+',
+    g_LE: '左外', g_LT: '左截锋', g_LG: '左护锋', g_MD: '中路', g_RG: '右护锋', g_RT: '右截锋', g_RE: '右外',
+    c_pa: '假跑真传', c_motion: '开球前移动', c_screen: '掩护短传', c_rpo: 'RPO', c_gun: '散弹枪 / 手枪', c_nohuddle: '不聚商', c_empty: '空后场', c_first_read: '传给第一读', c_oop: '口袋外出手',
+    cUse: '使用率', cEpa: '用时 EPA', cDefEpa: '{0} 放的 EPA', cGunPass: '散弹枪时传球 {0} · 中锋下 {1}',
+    d_blitz: '闪击率', d_rush5: '5 人以上冲传', d_box8: '8 人堆箱', d_light: '轻箱(≤6 人)', d_box_avg: '平均箱内人数',
+    dSit: '{0} 闪击:早期档 {1} · 3 档短 {2} · 3 档长 {3} · 红区 {4}', dBox: '{0} 堆箱:对手中锋下开球 {1} · 散弹枪 {2}',
+    covLine: '{0} 上赛季人盯人 {1}(第 {2}),双高位安全卫 {3}(第 {4}),最常用 {5}。人盯人时放 EPA {6},区域时 {7}。', covOff: '{0} 上赛季面对人盯人 EPA {1},面对区域 {2}。', covNew: '主教练已更换,上赛季的覆盖数据参考价值有限。',
+    pScriptF: '盘口让 {0} 分:领先时 {1} 的传球比例是 {2}(联盟 {3}),{4}。', pScriptD: '盘口受让 {0} 分:落后时 {1} 的传球比例是 {2}(联盟 {3}),{4}。', pMoreRun: '跑锋的出手次数有保障', pMorePass: '接球手和四分卫的量有保障', pBalanced: '倾向与联盟差不多',
+    pId: '{0} 早期档中性局面传球 {1}(第 {2}),超预期传球率 {3}。{4}', pIdRun: '这是一支先跑后传的进攻。', pIdPass: '这是一支以传为主的进攻。', pIdMid: '跑传比较均衡。', pTrend: '近 4 周早期档传球比例变为 {0}({1})。',
+    pRunHit: '跑球突破口:{0} 有 {1} 的跑球走{2}(每次 {3} 码),而 {4} 在这个方向每次放 {5} 码(联盟第 {6} 多)。', pRunWall: '跑球死路:{0} 有 {1} 的跑球走{2},但 {3} 在这里每次只放 {4} 码(联盟第 {5} 少)。',
+    pDepthHit: '传球突破口:{0} 在{1}放 EPA {2}/次(联盟第 {3} 多),{4} 有 {5} 的传球打这个深度(自身 EPA {6})。', pDepthWall: '{0} 封得最死的是{1}(EPA {2}/次,第 {3} 少),{4} 有 {5} 的传球打这里。',
+    pPA: '假跑真传:{0} 使用率 {1}(第 {2}),用时 EPA {3};{4} 防假跑放 EPA {5}(第 {6} 多)—— {7}。', pPAgood: '可以多用', pPAbad: '对手防得住', pPAmid: '没有明显便宜',
+    pMotion: '开球前移动:{0} 使用率 {1}(第 {2});{3} 面对移动时放 EPA {4}(第 {5} 多)。', pScreen: '掩护短传:{0} 使用率 {1}(第 {2});{3} 防掩护放 EPA {4}(第 {5} 多)—— 跑锋接球有额外空间。',
+    pBlitz: '预计 {0} 闪击 {1}(联盟 {2};{3} 平时遇到 {4})。{3} 被闪击时 EPA {5},不被闪击时 {6} —— {7}。', pBlitzGood: '闪击反而送分', pBlitzBad: '闪击会压低传球效率', pBlitzFlat: '闪击与否差别不大',
+    pBlitz3: '{0} 在 3 档长码闪击 {1}(第 {2})—— {3}。', pBlitz3Hi: '关键档会有额外压力,短传泄压和跑锋接球变多', pBlitz3Lo: '关键档更多靠 4 人冲传加人数覆盖,深传窗口更小',
+    pBoxHi: '预计 {0} 用 8 人堆箱 {1}(联盟 {2})。{3} 面对堆箱每次冲 {4} 码,面对轻箱 {5} 码。', pBoxLt: '预计 {0} 轻箱 {1}(联盟 {2})—— 防线后撤防传。{3} 面对轻箱每次冲 {4} 码({5} 次),跑锋效率有上行空间。', pBoxAvg: '预计箱内人数 {0}(联盟 {1}),布置上没有明显倾向。',
+    pPace: '节奏:{0} 中性局面每 {1} 秒开一档(第 {2} 快),{3}。', pPaceFast: '总档数偏多,全员的量都会被抬高', pPaceSlow: '总档数偏少,全员的量都会被压低',
+    pGo4: '4 档短码 {0} 选择进攻的比例 {1}(联盟 {2},{3} 次)—— {4}。', pGoHi: '进攻延续多,达阵机会更多,踢球手机会更少', pGoLo: '保守,踢球手任意球机会更多',
+    pGl: '门线前:{0} 在 5 码内传球 {1}(联盟 {2})—— {3}。', pGlPass: '近端达阵更可能给接球手 / 近端锋', pGlRun: '近端达阵更可能给跑锋',
+    pCovMan: '{0} 上赛季人盯人比例 {1}(第 {2}),{3} 上赛季面对人盯人 EPA {4}、面对区域 {5}。仅供参考:本赛季覆盖数据尚未公布。',
+    taT: '对手布置预测的核对', taS: '用开赛前的数据预测每场比赛防守方实际的布置比例,再和实际对比(单场平均误差)', taM: '指标', taL: '只用联盟平均', taD: '只看防守方习惯', taTw: '防守方习惯 + 进攻方引来的', taN: '比赛数',
+    taNote: '读法:闪击主要由防守方自己的习惯决定,进攻方是谁几乎不改变它;箱内人数则有一部分取决于进攻方。单场比例本身波动很大,这些是倾向,不是保证。布置预测目前只用于分析文字,预测分里只包含闪击与压迫的交互项。',
+    sTacBlitz: '预计 {0} 闪击 {1}(联盟 {2})。本队被闪击时每次传球 EPA {3},不被闪击 {4}。', sTacBox: '预计 {0} 轻箱 {1}、8 人堆箱 {2}(联盟 {3} / {4})。本队面对轻箱每次冲 {5} 码,面对堆箱 {6} 码。',
+    sTacLane: '{0} 最常跑{1}({2}),{3} 在这个方向每次放 {4} 码(联盟第 {5} 多)。', sTacGl: '门线前 5 码 {0} 传球 {1}(联盟 {2})。', sTacPA: '{0} 假跑真传使用率 {1}(第 {2}),{3} 防假跑放 EPA {4}(第 {5} 多)。',
+  });
+  Object.assign(L.en, {
+    tbT: 'Tactics board · {0} with the ball', tbS: 'How {0} calls plays × how {1} is expected to line up (through week {2})',
+    tbCall: 'Pass rate by situation', tbCallS: 'Tick = league average; rank on the right (1 = most pass-heavy)', tbRun: 'Run direction', tbRunS: 'Bar height = share of {0} runs that way; shading = yards {1} allows there (red = soft, blue = stout)',
+    tbCon: 'Concepts', tbConS: 'How often {0} uses each and how it works, plus the EPA {1} allows against it', tbDep: 'Expected {0} deployment', tbDepS: '○ {0} habit · ◇ what {1} usually faces · ● expected here · tick = league',
+    tbPlan: 'Game-plan read', tbPlanS: 'What follows from putting the two sets of habits together', tbDepthT: 'Pass depth', tbCov: 'Coverage (last season, {0}; this season is only published after it ends)',
+    s_d1: '1st & 10', s_d2l: '2nd & long (7+)', s_d2s: '2nd & short (≤3)', s_d3s: '3rd & short (≤2)', s_d3m: '3rd & medium (3–6)', s_d3l: '3rd & long (7+)', s_rz: 'Red zone (early downs)', s_gl: 'Inside the 5', s_lead: 'Up 7+ in 2nd half', s_trail: 'Down 7+ in 2nd half',
+    g_LE: 'L end', g_LT: 'L tackle', g_LG: 'L guard', g_MD: 'Middle', g_RG: 'R guard', g_RT: 'R tackle', g_RE: 'R end',
+    c_pa: 'Play action', c_motion: 'Pre-snap motion', c_screen: 'Screens', c_rpo: 'RPO', c_gun: 'Shotgun / pistol', c_nohuddle: 'No huddle', c_empty: 'Empty backfield', c_first_read: 'Throws to first read', c_oop: 'Throws outside pocket',
+    cUse: 'Usage', cEpa: 'EPA when used', cDefEpa: '{0} allows', cGunPass: 'pass rate {0} from gun · {1} under center',
+    d_blitz: 'Blitz rate', d_rush5: '5+ rushers', d_box8: '8-man box', d_light: 'Light box (≤6)', d_box_avg: 'Average box',
+    dSit: '{0} blitz: early downs {1} · 3rd short {2} · 3rd long {3} · red zone {4}', dBox: '{0} 8-man boxes: {1} vs under center · {2} vs shotgun',
+    covLine: '{0} played man on {1} of dropbacks last season (rank {2}) and two-high on {3} (rank {4}); most used: {5}. EPA allowed {6} in man, {7} in zone.', covOff: '{0} last season: EPA {1} vs man, {2} vs zone.', covNew: 'The head coach changed, so last season\'s coverage picture is of limited use.',
+    pScriptF: 'Favoured by {0}: when ahead {1} passes on {2} (league {3}); {4}.', pScriptD: 'Getting {0}: when behind {1} passes on {2} (league {3}); {4}.', pMoreRun: 'running-back volume is protected', pMorePass: 'pass-catcher and QB volume is protected', pBalanced: 'about league-typical',
+    pId: '{0} passes on {1} of neutral early downs (rank {2}), {3} over expected. {4}', pIdRun: 'A run-first offense.', pIdPass: 'A pass-first offense.', pIdMid: 'Balanced.', pTrend: 'Over the last 4 weeks that moved to {0} ({1}).',
+    pRunHit: 'Run lane: {1} of {0} runs go {2} ({3} a carry) and {4} allows {5} a carry there ({6} most).', pRunWall: 'Run wall: {1} of {0} runs go {2}, but {3} allows only {4} a carry there ({5} fewest).',
+    pDepthHit: 'Pass window: {0} allows {2} EPA per throw {1} ({3} most); {4} sends {5} of its throws there (own EPA {6}).', pDepthWall: '{0} is stingiest {1} ({2} EPA per throw, {3} fewest); {4} sends {5} of its throws there.',
+    pPA: 'Play action: {0} uses it on {1} (rank {2}) for {3} EPA; {4} allows {5} EPA against it ({6} most): {7}.', pPAgood: 'worth leaning on', pPAbad: 'the defense handles it', pPAmid: 'no clear edge',
+    pMotion: 'Motion: {0} uses it on {1} (rank {2}); {3} allows {4} EPA against motion ({5} most).', pScreen: 'Screens: {0} uses them on {1} (rank {2}); {3} allows {4} EPA against screens ({5} most), so backs get extra room as receivers.',
+    pBlitz: '{0} is expected to blitz {1} (league {2}; {3} usually sees {4}). {3} EPA when blitzed {5}, when not {6}: {7}.', pBlitzGood: 'blitzing gives points away', pBlitzBad: 'the blitz drags passing efficiency down', pBlitzFlat: 'little difference either way',
+    pBlitz3: '{0} blitzes {1} on 3rd & long (rank {2}): {3}.', pBlitz3Hi: 'extra heat on the money down, so more hot throws and back targets', pBlitz3Lo: 'rush four and drop bodies, so smaller deep windows',
+    pBoxHi: '{0} is expected to load the box on {1} (league {2}). {3} averages {4} a carry into 8-man boxes and {5} against light ones.', pBoxLt: '{0} is expected to play a light box on {1} (league {2}), sitting back against the pass. {3} averages {4} a carry against light boxes ({5} carries), so there is room for the backs.', pBoxAvg: 'Expected box count {0} (league {1}); nothing unusual.',
+    pPace: 'Pace: {0} snaps every {1} seconds in neutral situations ({2} fastest); {3}.', pPaceFast: 'more total plays, which lifts everyone\'s volume', pPaceSlow: 'fewer total plays, which trims everyone\'s volume',
+    pGo4: 'On 4th & short {0} goes for it {1} of the time (league {2}, {3} chances): {4}.', pGoHi: 'drives stay alive, so more touchdown chances and fewer kicks', pGoLo: 'conservative, so more field-goal tries',
+    pGl: 'Inside the 5, {0} passes on {1} (league {2}): {3}.', pGlPass: 'short touchdowns lean toward receivers and tight ends', pGlRun: 'short touchdowns lean toward the backs',
+    pCovMan: '{0} played man on {1} last season (rank {2}); {3} produced {4} EPA vs man and {5} vs zone. Reference only: this season\'s coverage data is not out yet.',
+    taT: 'Auditing the deployment forecast', taS: 'Forecast each defense\'s game-level rates from earlier games only, then compare with what it did (mean error per game)', taM: 'Metric', taL: 'League average only', taD: 'Defense habit', taTw: 'Defense habit + what the offense draws', taN: 'Games',
+    taNote: 'How to read it: blitzing is driven by the defense\'s own habit and barely changes with the opponent; box counts depend partly on the offense. Single-game rates are noisy, so these are tendencies, not guarantees. The deployment forecast feeds the written analysis; the projection itself only carries the blitz and pressure interaction terms.',
+    sTacBlitz: '{0} is expected to blitz {1} (league {2}). This offense: EPA {3} per dropback when blitzed, {4} when not.', sTacBox: '{0} is expected to show light boxes on {1} and 8-man boxes on {2} (league {3} / {4}). This offense: {5} a carry vs light, {6} vs loaded.',
+    sTacLane: '{0} runs {1} most ({2}); {3} allows {4} a carry there ({5} most).', sTacGl: 'Inside the 5, {0} passes on {1} (league {2}).', sTacPA: '{0} uses play action on {1} (rank {2}); {3} allows {4} EPA against it ({5} most).',
+  });
+  const TAC = H.tac || null;
+  const tacT = (tm) => (TAC && TAC.teams[tm]) || null;
+  const depOf = (g, i) => (TAC && TAC.deploy.games[g.id] ? TAC.deploy.games[g.id][i] : null);
+  const e3 = (v) => (v == null ? '–' : sg(v, 2));
+  function runLanes(o, dTeam) {
+    const O = tacT(o), Dd = tacT(dTeam), lg = TAC.lg.gaps, K = ['LE', 'LT', 'LG', 'MD', 'RG', 'RT', 'RE'], Wd = 560, Ht = 190, cw = (Wd - 12) / 7, mx = Math.max(...K.map((k) => O.off.gaps[k][0] || 0), 0.2);
+    const cols = K.map((k, j) => {
+      const [sh, ypc, , n] = O.off.gaps[k], dy = Dd.def.gaps[k][1], ly = lg[k][1], h = heat(dy && ly ? Math.log(dy / ly) : 0, 0.3), ink = h.dark ? '#fff' : 'var(--ink)', x = 6 + j * cw, bh = (sh || 0) / mx * 78;
+      return `<g data-tip="${esc(t('g_' + k))}\n${o}: ${pct(sh)} · ${f2(ypc)} ypc · n=${n}\n${dTeam}: ${f2(dy)} ypc ${t('uRank', Dd.def.rk['gap_' + k])}/32\nLG ${f2(ly)}"><rect x="${x + 2}" y="6" width="${cw - 4}" height="${Ht - 12}" rx="8" fill="${h.bg}"/>
+        <rect x="${x + cw / 2 - 11}" y="${112 - bh}" width="22" height="${Math.max(bh, 2)}" rx="4" fill="${ink}" fill-opacity=".88"/>
+        <text x="${x + cw / 2}" y="${106 - bh}" text-anchor="middle" style="fill:${ink};font-size:12px;font-weight:700">${pct(sh)}</text>
+        <text x="${x + cw / 2}" y="132" text-anchor="middle" style="fill:${ink};font-size:11.5px">${t('g_' + k)}</text>
+        <text x="${x + cw / 2}" y="153" text-anchor="middle" style="fill:${ink};font:800 17px var(--display)">${f1(dy)}</text>
+        <text x="${x + cw / 2}" y="170" text-anchor="middle" style="fill:${ink};font-size:10.5px;opacity:.85">${o} ${f1(ypc)}</text></g>`;
+    }).join('');
+    return `<svg class="zone" viewBox="0 0 ${Wd} ${Ht}" width="100%" role="img" aria-label="${t('tbRun')}">${cols}</svg>`;
+  }
+  function gauge(key, d, lgv, isPct) {
+    const fm = isPct ? (v) => pct(v) : (v) => f2(v), span = isPct ? Math.max(0.16, Math.abs(d.pred - lgv) * 1.6, Math.abs(d.def - lgv) * 1.6, Math.abs(d.off - lgv) * 1.6) : 0.7, lo = lgv - span, x = (v) => clamp((v - lo) / (2 * span) * 100, 2, 98).toFixed(1);
+    const dv = d.pred - lgv, big = isPct ? 0.04 : 0.12;
+    return `<div class="gz" data-tip="${esc(t('d_' + key))}\n● ${fm(d.pred)}\n○ ${fm(d.def)}\n◇ ${fm(d.off)}\nLG ${fm(lgv)}"><span class="gl">${t('d_' + key)}</span><div class="gt2"><i class="lgt" style="left:50%"></i><i class="od" style="left:${x(d.off)}%"></i><i class="dd" style="left:${x(d.def)}%"></i><i class="pd" style="left:${x(d.pred)}%"></i></div><b class="${dv > big ? 'hot' : dv < -big ? 'cool' : ''}">${fm(d.pred)}</b><span class="dim">${fm(lgv)}</span></div>`;
+  }
+  function gamePlan(g, i) {
+    const o = g.sides[i].team, dTeam = g.sides[1 - i].team, O = tacT(o), Dd = tacT(dTeam), dp = depOf(g, i), out = [];
+    if (!O || !Dd) return out;
+    const A = O.off, DF = Dd.def, LG = TAC.lg, add = (tone, txt, wgt) => out.push({ tone, txt, wgt }), zh = S.lang === 'zh';
+    const spr = i === 1 ? g.spread_home : -g.spread_home;
+    if (spr >= 3.5 && A.sit.lead[1] >= 15) { const v = A.sit.lead[0], l = LG.sit.lead[0]; add('n', t('pScriptF', spr.toFixed(1), o, `<b>${pct(v)}</b>`, pct(l), t(v < l - 0.04 ? 'pMoreRun' : v > l + 0.04 ? 'pMorePass' : 'pBalanced')), 3); }
+    else if (spr <= -3.5 && A.sit.trail[1] >= 15) { const v = A.sit.trail[0], l = LG.sit.trail[0]; add('n', t('pScriptD', Math.abs(spr).toFixed(1), o, `<b>${pct(v)}</b>`, pct(l), t(v > l + 0.04 ? 'pMorePass' : v < l - 0.04 ? 'pMoreRun' : 'pBalanced')), 3); }
+    if (A.early_pass != null) { const r = A.rk.early_pass, tr = A.trend.early_pass, dl = tr != null ? tr - A.early_pass : 0; add('n', t('pId', o, `<b>${pct(A.early_pass)}</b>`, r, sgp(A.proe || 0, 1), t(r <= 9 ? 'pIdPass' : r >= 24 ? 'pIdRun' : 'pIdMid')) + (Math.abs(dl) >= 0.05 ? ' ' + t('pTrend', pct(tr), sgp(dl, 0)) : ''), 2.6 + (Math.abs(dl) >= 0.05 ? 0.6 : 0)); }
+    const K = ['LE', 'LT', 'LG', 'MD', 'RG', 'RT', 'RE'].filter((k) => A.gaps[k][3] >= 12 && DF.gaps[k][3] >= 12 && A.gaps[k][0] >= 0.09);
+    if (K.length) {
+      const sc = (k) => DF.gaps[k][1] - LG.gaps[k][1], best = K.slice().sort((a, b) => sc(b) - sc(a))[0], worst = K.slice().sort((a, b) => sc(a) - sc(b))[0];
+      if (sc(best) > 0.35) add('p', t('pRunHit', o, pct(A.gaps[best][0]), t('g_' + best), f1(A.gaps[best][1]), dTeam, `<b>${f1(DF.gaps[best][1])}</b>`, ord(DF.rk['gap_' + best])), 3 + sc(best));
+      if (sc(worst) < -0.35 && worst !== best) add('m', t('pRunWall', o, pct(A.gaps[worst][0]), t('g_' + worst), dTeam, `<b>${f1(DF.gaps[worst][1])}</b>`, ord(33 - DF.rk['gap_' + worst])), 2.6 - sc(worst));
+    }
+    const dk = ['bl', 'sh', 'md', 'dp'], dl2 = { bl: 'depthBL', sh: 'depthSH', md: 'depthMD', dp: 'depthDP' }, ds = (k) => (DF.depth[k][1] ?? 0) - (LG.depth[k][1] ?? 0), bd = dk.slice().sort((a, b) => ds(b) - ds(a))[0], wd = dk.slice().sort((a, b) => ds(a) - ds(b))[0];
+    if (ds(bd) > 0.06) add('p', t('pDepthHit', dTeam, t(dl2[bd]), `<b>${e3(DF.depth[bd][1])}</b>`, ord(DF.rk['depth_' + bd]), o, pct(A.depth[bd][0]), e3(A.depth[bd][1])), 2.8 + ds(bd) * 6);
+    if (ds(wd) < -0.06 && wd !== bd && A.depth[wd][0] >= 0.15) add('m', t('pDepthWall', dTeam, t(dl2[wd]), `<b>${e3(DF.depth[wd][1])}</b>`, ord(33 - DF.rk['depth_' + wd]), o, pct(A.depth[wd][0])), 2.4 - ds(wd) * 6);
+    if (A.c.pa[0] != null && DF.c.pa[1] != null) { const good = DF.rk.epa_pa <= 10 && A.rk.pa <= 16, bad = DF.rk.epa_pa >= 23; if (good || bad || A.rk.pa <= 6) add(good ? 'p' : bad ? 'm' : 'n', t('pPA', o, pct(A.c.pa[0]), A.rk.pa, e3(A.c.pa[1]), dTeam, `<b>${e3(DF.c.pa[1])}</b>`, ord(DF.rk.epa_pa), t(good ? 'pPAgood' : bad ? 'pPAbad' : 'pPAmid')), good ? 3.2 : 2.2); }
+    if (A.c.motion[0] != null && DF.c.motion[1] != null && A.rk.motion <= 10 && (DF.rk.epa_motion <= 8 || DF.rk.epa_motion >= 25)) add(DF.rk.epa_motion <= 8 ? 'p' : 'm', t('pMotion', o, pct(A.c.motion[0]), A.rk.motion, dTeam, `<b>${e3(DF.c.motion[1])}</b>`, ord(DF.rk.epa_motion)), 2);
+    if (A.c.screen[0] != null && DF.c.screen[1] != null && A.rk.screen <= 10 && DF.rk.epa_screen <= 8) add('p', t('pScreen', o, pct(A.c.screen[0], 1), A.rk.screen, dTeam, `<b>${e3(DF.c.screen[1])}</b>`, ord(DF.rk.epa_screen)), 2.2);
+    if (dp && dp.blitz && A.vs.epa_blitz[1] >= 30) { const eb = A.vs.epa_blitz[0], en = A.vs.epa_noblitz[0], df = eb - en, hi = dp.blitz.pred - LG.dep.blitz; add(df > 0.06 ? (hi > 0.03 ? 'p' : 'n') : df < -0.06 ? (hi > 0.03 ? 'm' : 'n') : 'n', t('pBlitz', dTeam, `<b>${pct(dp.blitz.pred)}</b>`, pct(LG.dep.blitz), o, pct(dp.blitz.off), e3(eb), e3(en), t(df > 0.06 ? 'pBlitzGood' : df < -0.06 ? 'pBlitzBad' : 'pBlitzFlat')), 2.6 + Math.abs(hi) * 12 + Math.abs(df) * 3); }
+    if (DF.dep.blitz_d3l != null && (DF.rk.blitz_d3l <= 6 || DF.rk.blitz_d3l >= 27)) add('n', t('pBlitz3', dTeam, `<b>${pct(DF.dep.blitz_d3l)}</b>`, DF.rk.blitz_d3l, t(DF.rk.blitz_d3l <= 6 ? 'pBlitz3Hi' : 'pBlitz3Lo')), 2.1);
+    if (dp && dp.box8) {
+      if (dp.box8.pred - LG.dep.box8 > 0.03 && A.vs.ypc_box8[1] >= 8) add(A.vs.ypc_box8[0] < 3.6 ? 'm' : 'n', t('pBoxHi', dTeam, `<b>${pct(dp.box8.pred)}</b>`, pct(LG.dep.box8), o, f1(A.vs.ypc_box8[0]), f1(A.vs.ypc_light[0])), 2.8);
+      else if (dp.light.pred - LG.dep.light > 0.05 && A.vs.ypc_light[1] >= 25) add(A.vs.ypc_light[0] >= 4.5 ? 'p' : 'n', t('pBoxLt', dTeam, `<b>${pct(dp.light.pred)}</b>`, pct(LG.dep.light), o, f1(A.vs.ypc_light[0]), A.vs.ypc_light[1]), 2.8);
+      else add('n', t('pBoxAvg', f2(dp.box_avg.pred), f2(LG.dep.box_avg)), 0.8);
+    }
+    if (A.sit.gl[1] >= 12) { const v = A.sit.gl[0], l = LG.sit.gl[0]; if (Math.abs(v - l) >= 0.1) add('n', t('pGl', o, `<b>${pct(v)}</b>`, pct(l), t(v > l ? 'pGlPass' : 'pGlRun')), 2.5); }
+    if (A.pace != null && (A.rk.pace >= 27 || A.rk.pace <= 6)) add('n', t('pPace', o, f1(A.pace), 33 - A.rk.pace, t(A.rk.pace >= 27 ? 'pPaceFast' : 'pPaceSlow')), 1.8);
+    if (A.go4 && A.go4[1] >= 8 && Math.abs(A.go4[0] - LG.go4) >= 0.12) add('n', t('pGo4', o, `<b>${pct(A.go4[0])}</b>`, pct(LG.go4), A.go4[1], t(A.go4[0] > LG.go4 ? 'pGoHi' : 'pGoLo')), 1.6);
+    const cv = TAC.cov && TAC.cov.def ? TAC.cov.def[dTeam] : null, co = TAC.cov && TAC.cov.off ? TAC.cov.off[o] : null;
+    if (cv && co && cv.same_coach && (cv.man_rk <= 6 || cv.man_rk >= 27) && Math.abs(co.epa_man - co.epa_zone) >= 0.08) add('n', t('pCovMan', dTeam, pct(cv.man), cv.man_rk, o, e3(co.epa_man), e3(co.epa_zone)), 1.4);
+    return out.sort((a, b) => b.wgt - a.wgt).slice(0, 10);
+  }
+  function tacticCard(g, i) {
+    const o = g.sides[i].team, dTeam = g.sides[1 - i].team, O = tacT(o), Dd = tacT(dTeam), dp = depOf(g, i);
+    if (!O || !Dd) return '';
+    const A = O.off, DF = Dd.def, LG = TAC.lg, spr = i === 1 ? g.spread_home : -g.spread_home, hot = spr >= 3.5 ? 'lead' : spr <= -3.5 ? 'trail' : null;
+    const sit = ['d1', 'd2l', 'd2s', 'd3s', 'd3m', 'd3l', 'rz', 'gl', 'lead', 'trail'].map((k) => { const [v, n] = A.sit[k], l = LG.sit[k][0]; if (v == null || n < 6) return '';
+      return `<div class="sr ${k === hot ? 'hot' : ''}" data-tip="${esc(t('s_' + k))}\n${o} ${pct(v)} · n=${n}\nLG ${pct(l)}"><span>${t('s_' + k)}</span><div class="srt"><i style="width:${(v * 100).toFixed(1)}%"></i><em style="left:${(l * 100).toFixed(1)}%"></em></div><b class="${v - l > 0.06 ? 'up' : v - l < -0.06 ? 'dn' : ''}">${pct(v)}</b><span class="dim">${t('uRank', A.rk['sit_' + k] ?? '–')}</span></div>`; }).join('');
+    const con = ['pa', 'motion', 'screen', 'rpo', 'gun', 'nohuddle', 'empty', 'first_read', 'oop'].map((k) => { const c = A.c[k]; if (c[0] == null) return ''; const de = DF.c[k] && ['pa', 'motion', 'screen'].includes(k) ? DF.c[k][1] : null, rk = DF.rk['epa_' + k];
+      return `<tr><td>${t('c_' + k)}</td><td><b>${pct(c[0], c[0] < 0.2 ? 1 : 0)}</b> <span class="dim">${t('uRank', A.rk[k] ?? '–')}</span></td>${k === 'gun' ? `<td colspan="2" style="white-space:normal"><span class="dim">${t('cGunPass', pct(c[1]), pct(c[2]))}</span></td>` : `<td>${c[1] == null ? '' : `<span class="${c[1] > 0.1 ? 'up' : c[1] < -0.1 ? 'dn' : ''}">${e3(c[1])}</span>`}</td><td>${de == null ? '' : `<span class="${rk <= 8 ? 'up' : rk >= 25 ? 'dn' : ''}">${e3(de)}</span> <span class="dim">${t('uRank', rk)}</span>`}</td>`}</tr>`; }).join('');
+    const gz = dp ? ['blitz', 'rush5', 'box8', 'light'].map((k) => gauge(k, dp[k], LG.dep[k], true)).join('') + gauge('box_avg', dp.box_avg, LG.dep.box_avg, false) : '';
+    const dd = DF.dep, cv = TAC.cov && TAC.cov.def ? TAC.cov.def[dTeam] : null, co = TAC.cov && TAC.cov.off ? TAC.cov.off[o] : null;
+    const shell = (s0) => s0.replace('COVER_', 'Cover ').replace('2_MAN', '2-Man').replace('_', ' ');
+    const plan = gamePlan(g, i);
+    return `<section class="card tac"><h3>${t('tbT', o)}<small>${t('tbS', o, dTeam, TAC.through_week)}</small></h3>
+      <div class="tacg">
+        <div class="tb"><h4>${t('tbPlan')}<small>${t('tbPlanS')}</small></h4><div class="notes">${plan.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('')}</div></div>
+        <div class="tb"><h4>${t('tbDep', dTeam)}<small>${t('tbDepS', dTeam, o)}</small></h4><div class="gzs">${gz}</div>
+          <div class="pad note">${t('dSit', dTeam, pct(dd.blitz_d12), pct(dd.blitz_d3s), pct(dd.blitz_d3l), pct(dd.blitz_rz))}<br>${t('dBox', dTeam, pct(dd.box8_uc), pct(dd.box8_gun))}
+            ${cv ? `<br><span class="dim">${t('tbCov', TAC.cov.season)}</span><br>${t('covLine', dTeam, pct(cv.man), cv.man_rk, pct(cv.two_high), cv.two_high_rk, cv.shells.map((s0) => `${shell(s0[0])} ${pct(s0[1])}`).join(' · '), e3(cv.epa_man), e3(cv.epa_zone))}${co ? ' ' + t('covOff', o, e3(co.epa_man), e3(co.epa_zone)) : ''}${cv.same_coach ? '' : ' ' + t('covNew')}` : ''}</div></div>
+        <div class="tb"><h4>${t('tbCall')}<small>${t('tbCallS')}</small></h4><div class="srs">${sit}</div></div>
+        <div class="tb"><h4>${t('tbRun')}<small>${t('tbRunS', o, dTeam)}</small></h4><div class="pad">${runLanes(o, dTeam)}<div class="scale"><i style="background:var(--lo)"></i>${t('tougher')}<i style="background:var(--mid)"></i><i style="background:var(--hi)"></i>${t('softer')}</div></div>
+          <h4 style="border-top:1px solid var(--line-2)">${t('tbCon')}<small>${t('tbConS', o, dTeam)}</small></h4><div class="tablebox"><table class="mini"><tr><th></th><th>${t('cUse')}</th><th>${t('cEpa')}</th><th>${t('cDefEpa', dTeam)}</th></tr>${con}</table></div></div>
+      </div></section>`;
+  }
+  function tacAudit() {
+    if (!TAC || !TAC.audit || !Object.keys(TAC.audit).length) return '';
+    const rows = Object.entries(TAC.audit).map(([k, a]) => { const pc = k !== 'box_avg', fm = (v) => (pc ? (v * 100).toFixed(1) + ' pp' : v.toFixed(3)); return `<tr class="static"><td><b>${t('d_' + k)}</b></td><td class="n dim">${a.n}</td><td class="n">${fm(a.league)}</td><td class="n">${fm(a.def_only)} <span class="dim">${sgp(a.def_only / a.league - 1, 1)}</span></td><td class="n"><b>${fm(a.two_way)}</b> <span class="dim">${sgp(a.two_way / a.league - 1, 1)}</span></td></tr>`; }).join('');
+    return `<section class="card"><h3>${t('taT')}<small>${t('taS')}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>${t('taM')}</th><th class="n">${t('taN')}</th><th class="n">${t('taL')}</th><th class="n">${t('taD')}</th><th class="n">${t('taTw')}</th></tr></thead><tbody>${rows}</tbody></table></div><div class="pad note">${t('taNote')}</div></section>`;
+  }
+  function tacScout(p, g) {
+    const out = []; if (!TAC || !g) return out;
+    const i = g.away === p.team ? 0 : 1, O = tacT(p.team), Dd = tacT(p.opp), dp = depOf(g, i); if (!O || !Dd) return out;
+    const A = O.off, DF = Dd.def, LG = TAC.lg;
+    if (p.pos === 'QB' && dp && A.vs.epa_blitz[1] >= 30) { const df = A.vs.epa_blitz[0] - A.vs.epa_noblitz[0], hi = dp.blitz.pred - LG.dep.blitz; out.push({ tone: hi > 0.03 ? (df > 0.06 ? 'p' : df < -0.06 ? 'm' : 'n') : 'n', txt: t('sTacBlitz', p.opp, `<b>${pct(dp.blitz.pred)}</b>`, pct(LG.dep.blitz), e3(A.vs.epa_blitz[0]), e3(A.vs.epa_noblitz[0])) }); }
+    if (p.pos === 'RB' && dp) {
+      out.push({ tone: dp.light.pred - LG.dep.light > 0.05 ? 'p' : dp.box8.pred - LG.dep.box8 > 0.03 ? 'm' : 'n', txt: t('sTacBox', p.opp, `<b>${pct(dp.light.pred)}</b>`, pct(dp.box8.pred), pct(LG.dep.light), pct(LG.dep.box8), f1(A.vs.ypc_light[0]), A.vs.ypc_box8[1] >= 5 ? f1(A.vs.ypc_box8[0]) : '–') });
+      const K = ['LE', 'LT', 'LG', 'MD', 'RG', 'RT', 'RE'], top = K.slice().sort((a, b) => (A.gaps[b][0] || 0) - (A.gaps[a][0] || 0))[0], rk = DF.rk['gap_' + top];
+      out.push({ tone: rk <= 10 ? 'p' : rk >= 23 ? 'm' : 'n', txt: t('sTacLane', p.team, t('g_' + top), pct(A.gaps[top][0]), p.opp, `<b>${f1(DF.gaps[top][1])}</b>`, ord(rk)) });
+    }
+    if (['RB', 'TE', 'WR'].includes(p.pos) && A.sit.gl[1] >= 12 && Math.abs(A.sit.gl[0] - LG.sit.gl[0]) >= 0.08) { const passy = A.sit.gl[0] > LG.sit.gl[0]; out.push({ tone: (passy && p.pos !== 'RB') || (!passy && p.pos === 'RB') ? 'p' : 'm', txt: t('sTacGl', p.team, `<b>${pct(A.sit.gl[0])}</b>`, pct(LG.sit.gl[0])) }); }
+    if (['QB', 'WR', 'TE'].includes(p.pos) && A.c.pa[0] != null && A.rk.pa <= 12 && (DF.rk.epa_pa <= 8 || DF.rk.epa_pa >= 25)) out.push({ tone: DF.rk.epa_pa <= 8 ? 'p' : 'm', txt: t('sTacPA', p.team, pct(A.c.pa[0]), A.rk.pa, p.opp, `<b>${e3(DF.c.pa[1])}</b>`, ord(DF.rk.epa_pa)) });
+    return out;
+  }
+
   /* ------------------------------------------------------------------ PLAYER SHEET */
   function renderSheet() {
     const el = $('#sheet'), p = PBY.get(S.sel);
@@ -878,7 +1039,7 @@
         <div class="hero"><div class="big">${f1(pr)}<small>${t('projected')} · ${FMT[S.fmt]}</small></div>
           <div class="qrow">${[['q10', 'p10'], ['q25', 'p25'], ['q50', 'p50'], ['q75', 'p75'], ['q90', 'p90']].map(([q, l]) => `<div><b>${f1(quant(p, q))}</b><span>${t(l)}</span></div>`).join('')}</div></div>
         ${verdictStrip(p)}
-        ${(() => { const sc = scout(p, g, dr); return sc.length ? `<section class="card"><h3>${t('scT')}<small>${t('scS')}</small></h3><div class="notes">${sc.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('')}</div></section>` : ''; })()}
+        ${(() => { const sc = scout(p, g, dr); const ts = tacScout(p, g); sc.splice(Math.max(sc.length - 3, 0), 0, ...ts); return sc.length ? `<section class="card"><h3>${t('scT')}<small>${t('scS')}</small></h3><div class="notes">${sc.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('')}</div></section>` : ''; })()}
         ${compareCard(p)}
         <section class="card"><h3>${t('dist')}<small>${t('distS', H.meta.sims.toLocaleString(), p.d.length)}</small></h3><div class="pad">${histogram(act, pr, dnpShare)}</div></section>
         ${oddsCard(p, dr)}
@@ -960,6 +1121,7 @@
             <div class="field"><span>${t('precip')}</span><div class="chips"><button type="button" data-precip="0" aria-pressed="${!w.precip}">${t('dry')}</button><button type="button" data-precip="1" aria-pressed="${!!w.precip}">${t('wet')}</button></div></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn alt" id="wxReset" ${S.wx[g.id] ? '' : 'disabled'}>${t('reset')}</button><button type="button" class="btn alt" id="wxLive">${t('live')}</button></div></div>
           <div class="pad note" id="wxMsg" style="padding-top:0">${t('wxEff', `<b>${sgp(wmult('ypt', w) - 1, 1)}</b>`, `<b>${sgp(wmult('cr', w) - 1, 1)}</b>`, `<b>${sgp(wmult('db_share', w) - 1, 1)}</b>`)}</div>`}</section>
+        ${TAC ? tacticCard(g, 0) + tacticCard(g, 1) : ''}
         <div class="two">${unitCard(g, 0)}${unitCard(g, 1)}</div>
         <div class="two">${noteCard(0)}${noteCard(1)}</div>
         ${B ? (() => { const cb = callsBlock(H.players.filter((p) => p.game === g.id && ['QB', 'RB', 'WR', 'TE'].includes(p.pos)), 3); return cb ? `<section class="card"><h3>${t('muCalls')}<small>${t('callsS')}</small></h3>${cb}</section>` : ''; })() : ''}
@@ -1122,6 +1284,7 @@
             <tr><td>${posChip('DST')}</td><td>${A.dst.n}</td><td><b>${A.dst.model_mae.toFixed(2)}</b></td><td>${A.dst.season_avg_mae.toFixed(2)}</td><td>${A.dst.model_r.toFixed(2)} / ${A.dst.season_avg_r.toFixed(2)}</td></tr></table>
             <h3 style="border-top:1px solid var(--line)">${t('srcT')}</h3><div class="pad prose" style="font-size:13px"><p>${t('src1')}</p><p>${t('src2')}</p><p>${t('src3', m.seasons[0], m.seasons[1], m.plays.toLocaleString(), m.player_games.toLocaleString(), m.generated.replace('T', ' ').replace('Z', ''))}</p></div></section>
         </div>
+        ${tacAudit()}
         <section class="card"><h3>${t('trackT')}<small>${t('trackS', m.season)}</small></h3>
           <div class="bar"><div class="chips">${weeks.map((x) => `<button type="button" data-tw="${x}" aria-pressed="${!tq && x === tw}">${x}</button>`).join('')}</div>
             <label class="field" style="flex:1 1 180px"><span>${t('search')}</span><input id="trackQ" type="search" value="${esc(S.trackQ)}" autocomplete="off"></label>

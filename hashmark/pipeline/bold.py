@@ -69,6 +69,23 @@ def _finish_arrays(truth):
     return arrs, set(zip(t.season.astype(int), t.week.astype(int), t.team.astype(str)))
 
 
+def _week_state(frame, tws, live_tw):
+    """{tw: (state, teams without a box score)} for past weeks.  'final': every team on the schedule has its box score.
+    'settled': some are missing but a later week's box scores are in, so those games are taken as not played (moved or
+    cancelled).  'open': results still coming; nothing that week is scored, because finishing ranks need the whole field."""
+    f = frame[frame.team.notna() & ((frame.season * 100 + frame.week) < live_tw)]
+    sched = {}
+    for s_, w_, t_ in zip(f.season.astype(int), f.week.astype(int), f.team.astype(str)):
+        sched.setdefault(s_ * 100 + w_, set()).add(t_)
+    latest = max((s_ * 100 + w_ for s_, w_, _ in tws), default=0)
+    out = {}
+    for tw, teams in sched.items():
+        s_, w_ = divmod(tw, 100)
+        miss = sorted(t_ for t_ in teams if (s_, w_, t_) not in tws)
+        out[tw] = ("final" if not miss else "settled" if latest > tw else "open", miss)
+    return out
+
+
 def _finish(season, week, pos, pts, arrs):
     """1 + number of players at the position that week with strictly more PPR points."""
     a = arrs.get((season, week, pos), np.array([]))
@@ -99,10 +116,11 @@ def _build(frame, truth, role_per, live_tw):
     f["crank"] = f.groupby(["tw", "pos"]).cumcount() + 1
     f = f.sort_index()
     arrs, tws = _finish_arrays(truth)
+    ws = _week_state(frame, tws, live_tw)
     a0 = f.act.fillna(0.0).to_numpy(float)
     fin = np.full(len(f), np.nan)
     for i, (s, w, p, tm, tw) in enumerate(zip(f.season.to_numpy(), f.week.to_numpy(), f.pos.to_numpy(), f.team.astype(str).to_numpy(), f.tw.to_numpy())):
-        if tw < live_tw and (int(s), int(w), tm) in tws:          # no box score for the team yet: outcome unknown, not a zero
+        if tw < live_tw and ws.get(int(tw), ("open",))[0] != "open" and (int(s), int(w), tm) in tws:   # unknown, not a zero
             fin[i] = _finish(s, w, p, a0[i], arrs)
     f["finish"] = fin
     f["done"] = f.finish.notna()
@@ -117,7 +135,7 @@ def _build(frame, truth, role_per, live_tw):
     b["y"] = np.where(b.done, (b.finish <= b.pos.map(BOOM_TOP)).astype(float), np.nan)
     u = f[ok & (f.crank <= tier)].copy()
     u["y"] = np.where(u.done, (u.finish > u.pos.map(BUST_OUT)).astype(float), np.nan)
-    return {"boom": b, "bust": u}, arrs, tws
+    return {"boom": b, "bust": u}, arrs, tws, ws
 
 
 # ------------------------------------------------------------------ walk-forward chances
@@ -445,18 +463,22 @@ def _git_state(key):
         return False, None
 
 
-def _score(rows, side, season, week, truth_pts, arrs, tws):
+def _score(rows, side, season, week, truth_pts, arrs, tws, ws):
     """Score takes from the box score.  A player with no stat line in a game whose box score is loaded scored 0 (a no-show:
-    a boom miss, a bust hit).  If his team's box score is not loaded yet the whole week is pending (None), never a zero."""
+    a boom miss, a bust hit).  While any team's box score for the week is missing the whole week is pending (None), never
+    a zero and never a rank against a partial field.  Once the week is settled, a take whose team has no box score is void."""
+    if ws.get(season * 100 + week, ("open",))[0] == "open":
+        return None
     out = []
     for t in rows:
         if (season, week, str(t.get("team"))) not in tws:
-            return None
+            out.append(t | {"act": None, "finish": None, "hit": None, "noshow": 0, "void": 1})
+            continue
         pts = truth_pts.get((season, week, t["id"]))
         act = 0.0 if pts is None else float(pts)
         fin = _finish(season, week, t["pos"], act, arrs)
         hit = fin <= BOOM_TOP[t["pos"]] if side == "boom" else fin > BUST_OUT[t["pos"]]
-        out.append(t | {"act": R(act, 1), "finish": fin, "hit": int(hit), "noshow": int(pts is None)})
+        out.append(t | {"act": R(act, 1), "finish": fin, "hit": int(hit), "noshow": int(pts is None), "void": 0})
     return out
 
 
@@ -477,7 +499,8 @@ def _summary(W, with_gap):
     """Record over a list of scored forward weeks (zero-take weeks count as weeks)."""
     if not W:
         return None
-    ft = [t | {"tw": w["tw"]} for w in W for t in w["takes"]]
+    ft = [t | {"tw": w["tw"]} for w in W for t in w["takes"] if not t.get("void")]
+    nvoid = sum(1 for w in W for t in w["takes"] if t.get("void"))
     D_ = pd.DataFrame(ft, columns=["tw", "hit", "pc", "p", "noshow"]) if not ft else pd.DataFrame(ft)
     for c in ("hit", "pc", "p", "noshow"):
         D_[c] = pd.to_numeric(D_[c], errors="coerce").fillna(0.0)
@@ -487,7 +510,7 @@ def _summary(W, with_gap):
     lo, hi = CA._wilson(k, n) if n else (None, None)
     C = D_[D_.noshow == 0]
     out = {"weeks": len(W), "n": n, "hits": k, "exp": R(D_.pc.sum(), 2), "exp_ours": R(D_.p.sum(), 2), "lo": R(lo), "hi": R(hi),
-           "noshow": int(D_.noshow.sum()), "vs": _boot(Wf, "h", "e"), "vs_ours": _boot(Wf, "h", "o"),
+           "noshow": int(D_.noshow.sum()), "void": nvoid, "vs": _boot(Wf, "h", "e"), "vs_ours": _boot(Wf, "h", "o"),
            "clean": {"n": int(len(C)), "hits": int(C.hit.sum()), "exp": R(C.pc.sum(), 2)}}
     if with_gap and all(w.get("gap") is not None for w in W):
         Wf["gh"] = pd.Series({w["tw"]: w["gap"]["hits"] for w in W}).reindex(idx).fillna(0.0)
@@ -508,7 +531,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
     live_tw = cs * 100 + week
     pg, tgm = tables
     tgm = tgm[(tgm.season * 100 + tgm.week) < live_tw]
-    E0, arrs, tws = _build(frame, truth, role_per, live_tw)
+    E0, arrs, tws, ws = _build(frame, truth, role_per, live_tw)
     tp = truth[["season", "week", "player_id", "fp_ppr"]].drop_duplicates(["season", "week", "player_id"])
     truth_pts = {(int(s), int(w), p): float(v) for s, w, p, v in zip(tp.season, tp.week, tp.player_id, tp.fp_ppr)}
     key = str(live_tw)
@@ -525,7 +548,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
     info = {"rule": {"tier": TIER, "boom_top": BOOM_TOP, "bust_out": BUST_OUT, "c_floor": C_FLOOR, "k": K, "gap": G_MIN, "lam": LAM},
             "frozen": FROZEN, "week": int(week), "season": int(cs), "now": nows, "cons_at": cons_at, "cons_now": cons_at,
             "layers_missing": [c for c in (*LAYERS, "fl_note") if c not in frame], "pool_n": {p: int(cnt.get(p, 0)) for p in POS}}
-    marks, new_entry, new_next, new_gap, new_skip = {}, {}, {}, {}, {}
+    marks, new_entry, new_next, new_gap, new_skip, Tsave = {}, {}, {}, {}, {}, {}
     for side in ("boom", "bust"):
         E = _walk(E0[side], live_tw)
         E = E.merge(_prev_qb(E, frame, tgm), on=["tw", "team"], how="left").set_axis(E.index)
@@ -568,6 +591,10 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
                     sv = cur_rows.at[t["id"], "report_status"]
                     t["status_now"] = None if pd.isna(sv) else sv
                 t["still"], t["rec"] = int(t["id"] in cur), 1
+            late = side in ent.get("late", []) or (not logged and bool(ent.get("skipped", {}).get(side)))
+            side_out["late"] = late
+            if late:                                           # nothing on record for this side: show the rule's list, marked
+                logged = [r | {"rec": 0} for r in now_rows]
             side_out["live"], side_out["logged_at"] = logged, ent.get("at")
             side_out["skipped"] = ent.get("skipped", {}).get(side, [])
             side_out["now_differs"] = [r["name"] for r in now_rows if r["id"] not in {t["id"] for t in logged}]
@@ -581,6 +608,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
             Lk = L[~L.game_id.map(started).astype(bool)] if kick is not None else L
             new_gap[side] = _gap_picks(Lk, side, len(keep))
             side_out["live"] = [r | {"rec": int(not started(r["game"]))} for r in now_rows]
+            side_out["late"] = bool(now_rows) and not keep
             side_out["logged_at"], side_out["skipped"], side_out["now_differs"], side_out["next"] = None, new_skip[side], [], nxt
         for t in side_out["live"]:
             marks[t["id"]] = {"s": side, "p": t["p"], "c": t["pc"], "cons": t["cons"], "ours": t["ours"]}
@@ -591,19 +619,24 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
             ent = log.get(str(tw))
             if ent is not None:
                 rows, src, gp = [dict(t) for t in ent.get(side, [])], "log", (ent.get("gap") or {}).get(side)
+                if side in ent.get("late", []) or (not rows and ent.get("skipped", {}).get(side)):
+                    fw.append({"tw": tw, "src": "late", "takes": [], "skipped": ent.get("skipped", {}).get(side, [])})
+                    continue
             else:
                 rows, src, gp = [_row(r, side) for r in _takes(E[E.tw == tw], side).itertuples()], "rerun", None
-            sc = _score(rows, side, s_, w_, truth_pts, arrs, tws)
-            gs = _score(gp, side, s_, w_, truth_pts, arrs, tws) if gp is not None else None
+            sc = _score(rows, side, s_, w_, truth_pts, arrs, tws, ws)
+            gs = _score(gp, side, s_, w_, truth_pts, arrs, tws, ws) if gp is not None else None
             if sc is None or (gp is not None and gs is None) or not E[E.tw == tw].done.any():
                 fw.append({"tw": tw, "src": "pending", "of": src, "takes": rows})
                 continue
-            gsum = None if gs is None else {"n": len(gs), "hits": R(sum(g["w"] * g["hit"] for g in gs), 2), "exp": R(sum(g["w"] * (g["pc"] or 0.0) for g in gs), 2)}
+            gv = [g for g in (gs or []) if not g.get("void")]
+            gsum = None if gs is None else {"n": len(gv), "hits": R(sum(g["w"] * g["hit"] for g in gv), 2), "exp": R(sum(g["w"] * (g["pc"] or 0.0) for g in gv), 2)}
             fw.append({"tw": tw, "src": src, "takes": sc, "gap": gsum})
         side_out["fwd_weeks"] = fw
         side_out["fwd"] = _summary([w for w in fw if w["src"] == "log"], True)
         side_out["fwd_rerun"] = _summary([w for w in fw if w["src"] == "rerun"], False)
         side_out["fwd_pending"] = [w["tw"] for w in fw if w["src"] == "pending"]
+        side_out["fwd_late"] = [w["tw"] for w in fw if w["src"] == "late"]
         # ---- season history of each live take (display only; never written to the record)
         seen, picked = {}, {}
         for r in T[T.tw < FROZEN].itertuples():
@@ -611,7 +644,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
         for w in fw:
             for t in w["takes"]:
                 picked.setdefault(w["tw"], set()).add(t["id"])
-                if w["src"] != "pending":
+                if w["src"] != "pending" and not t.get("void"):
                     seen.setdefault(w["tw"], {})[t["id"]] = (int(t["hit"]), float(t["pc"] or 0.0))
         order = sorted((int(w) for w in done.tw.unique() if w // 100 == cs), reverse=True)
         order = sorted(set(order) | {w for w in picked if w // 100 == cs}, reverse=True)
@@ -623,16 +656,26 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
                 k += 1
             return {"seas": [len(h), sum(a for a, _ in h), R(sum(b for _, b in h), 2)], "streak": k}
         side_out["live"] = [t | hist(t["id"]) for t in side_out["live"]]          # a new list: the record keeps the bare take
-        # ---- the latest finished week, to show how the rule's takes turned out (forward if any, else the last back-test week)
-        lastw = next((w for w in reversed(fw) if w["src"] != "pending"), None)
-        if lastw:
-            side_out["last"] = {"tw": lastw["tw"], "src": lastw["src"], "takes": lastw["takes"]}
-        elif len(T):
-            lt = int(T.tw.max())
-            Tl = T[T.tw == lt]
-            side_out["last"] = {"tw": lt, "src": "back", "takes": [_row(r, side, fl_cols) | {"act": R(r.act if pd.notna(r.act) else 0.0, 1), "finish": int(r.finish),
-                                                                                          "hit": int(r.y), "noshow": int(r.noshow)} for r in Tl.itertuples()]}
+        Tsave[side] = (T, fl_cols)
         info[side] = side_out
+    # ---- the latest finished week, the same week for both sides: a forward week neither side still waits on, else the
+    # last back-test week before the rule was frozen (never a forward week rebuilt from partial box scores)
+    fws = {sd: {w["tw"]: w for w in info[sd]["fwd_weeks"]} for sd in ("boom", "bust")}
+    pick = next((tw for tw in sorted(set(fws["boom"]) | set(fws["bust"]), reverse=True)
+                 if all(fws[sd].get(tw, {}).get("src", "pending") != "pending" for sd in ("boom", "bust"))), None)
+    if pick is not None:
+        for sd in ("boom", "bust"):
+            w = fws[sd][pick]
+            info[sd]["last"] = {"tw": pick, "src": w["src"], "takes": w["takes"]}
+    else:
+        lts = [int(Tsave[sd][0][Tsave[sd][0].tw < FROZEN].tw.max()) for sd in ("boom", "bust") if (Tsave[sd][0].tw < FROZEN).any()]
+        if lts:
+            lt = max(lts)
+            for sd in ("boom", "bust"):
+                T_, fc = Tsave[sd]
+                Tl = T_[T_.tw == lt]
+                info[sd]["last"] = {"tw": lt, "src": "back", "takes": [_row(r, sd, fc) | {"act": R(r.act if pd.notna(r.act) else 0.0, 1), "finish": int(r.finish),
+                                                                                       "hit": int(r.y), "noshow": int(r.noshow), "void": 0} for r in Tl.itertuples()]}
     both = {}
     for wn in WINDOWS:
         a, b = info["boom"]["rec"][wn], info["bust"]["rec"][wn]
@@ -648,6 +691,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
         if new_gap and write_log and not log_err:
             ent["gap"], ent["gap_at"] = new_gap, nows
             _log_save(log)
+        info["log"]["gap_at"] = ent.get("gap_at")             # when the comparison picks were added to an older entry, if they were
     else:
         lg = frame.loc[(frame.season == cs) & (frame.week == week), "game_id"].dropna().unique()
         all_started = kick is not None and len(lg) > 0 and all(started(g) for g in lg)
@@ -655,6 +699,9 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
                   else "late" if all_started or (not any(new_entry.values()) and any(new_skip.values())) else None)
         if reason is None:
             log[key] = {"at": nows, "cons_at": cons_at, **new_entry, "next": new_next, "skipped": new_skip, "gap": new_gap}
+            new_late = [sd for sd in ("boom", "bust") if not new_entry[sd] and new_skip[sd]]
+            if new_late:
+                log[key]["late"] = new_late                   # this side's takes were all in started games: not a week of record
             _log_save(log)
             for side in ("boom", "bust"):
                 info[side]["logged_at"] = nows

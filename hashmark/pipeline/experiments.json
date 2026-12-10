@@ -623,12 +623,12 @@
    "n": 138,
    "zh": {
     "t": "大胆预测第二版:按公布数字(含专家排名层)的分歧排序",
-    "d": "爆发 138 次中 14,预计 7.9,区间 −0.1 到 +13.0,含 0;哑火 132 次中 34,预计 25.4,区间 −0.6 到 +17.8,含 0。由专家排名层推动的判断不如共识(爆发 2 对 2.1,哑火 2 对 5.8),所以第三版为了前后一致去掉了这一层(本周专家排名页面还太薄,不足以使用,这一层本来就是 0)。",
+    "d": "爆发 138 次中 14,预计 7.9,区间 −0.1 到 +13.0,含 0;哑火 132 次中 34,预计 25.4,区间 −0.6 到 +17.8,含 0。由专家排名层推动的判断不如共识(爆发 2 对 2.1,哑火 2 对 5.8),所以第三版为了前后一致完全不用这一层。",
     "w": "2024 – 2026 第 13 周 · 爆发 · 事后"
    },
    "en": {
     "t": "Bold takes v2: rank by the gap in the published number (with the expert-ranking layer)",
-    "d": "Boom 14 hits in 138 vs 7.9 expected, range -0.1 to +13.0, includes 0; bust 34 in 132 vs 25.4, range -0.6 to +17.8, includes 0. Takes driven by the expert-ranking layer scored at or below the consensus (boom 2 vs 2.1, bust 2 vs 5.8), so v3 drops that layer for consistency (this week the expert-ranking page is still too thin to use, so the layer is 0 anyway).",
+    "d": "Boom 14 hits in 138 vs 7.9 expected, range -0.1 to +13.0, includes 0; bust 34 in 132 vs 25.4, range -0.6 to +17.8, includes 0. Takes driven by the expert-ranking layer scored at or below the consensus (boom 2 vs 2.1, bust 2 vs 5.8), so v3 never uses that layer, for consistency.",
     "w": "2024 – 2026 wk 13 · boom · post hoc"
    }
   },
@@ -695,12 +695,12 @@
    "n": 36,
    "zh": {
     "t": "定价偏差型哑火:直接挑公布数字比共识低得最多的 3 个首发",
-    "d": "最简单的规则。2024–25:78 次中 24,预计 15.7(p 0.014,平局平分后 0.052);2026 第 2–13 周只跑一次:36 次中 12,预计 9.8(p 0.16);合计 36 对 25.5(p 0.009)。但按我们自己公布的数字本来就预计 11.9 次:它没有超出已经公布的数字。观察中;它的想法已并入大胆预测的排序。",
+    "d": "最简单的规则。2024–25:78 次中 24,预计 15.7(p 0.014,平局平分后 0.052);2026 第 2–13 周只跑一次:36 次中 12,预计 9.8(p 0.16);合计 36 对 25.5(p 0.009;平局平分后 p 0.028,去掉球队换了 QB 的周后 p 0.057,都比这个数弱)。但按我们自己公布的数字本来就预计 11.9 次:它没有超出已经公布的数字。观察中;它的想法已并入大胆预测的排序。",
     "w": "2026 第 2–13 周 · 只跑一次"
    },
    "en": {
     "t": "Pricing-error busts: the 3 starters most below the consensus in our published number",
-    "d": "The simplest rule. 2024-25: 24 in 78 vs 15.7 (p 0.014; 0.052 with ties shared); run once on 2026 wk 2-13: 12 in 36 vs 9.8 (p 0.16); combined 36 vs 25.5 (p 0.009). But our own published number already expected 11.9 in 2026: nothing beyond what we publish. On watch; its idea is part of the bold-take ranking.",
+    "d": "The simplest rule. 2024-25: 24 in 78 vs 15.7 (p 0.014; 0.052 with ties shared); run once on 2026 wk 2-13: 12 in 36 vs 9.8 (p 0.16); combined 36 vs 25.5 (p 0.009; 0.028 with ties shared and 0.057 without team-weeks where the QB changed, both weaker). But our own published number already expected 11.9 in 2026: nothing beyond what we publish. On watch; its idea is part of the bold-take ranking.",
     "w": "2026 wk 2–13 · run once"
    }
   },

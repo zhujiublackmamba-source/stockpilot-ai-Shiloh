@@ -194,13 +194,18 @@ moves nothing in the published number.
   labels both sides "unproven" and badges the backtest.
 * **Forward record.** At the first build of each week the takes (with consensus, our number, both chances, the
   consensus download time, the next in line and the simple rule's picks) are written to `pipeline/bold_log.json`;
-  players in games that have already kicked off are left out, and an entry, once there, is never rewritten. Nothing is
+  players in games that have already kicked off are left out, and the takes in an entry are never rewritten. A week
+  counts as on record only once its entry is committed. (Week 14's entry was written at 16:14 UTC and committed at
+  16:19; its simple-rule picks were added once by a later build at 16:54 UTC, before any kickoff, because the field did
+  not exist yet; entries without them get that fill only while no game has started.) Nothing is
   written for a `--week` rebuild, an incomplete consensus pull (fewer than twice the start tier at a position), an
   unreadable log (left untouched) or a week whose games have started; the page says which, and whether this week's
   entry is committed (with the commit time), only in the file, or new. After the games each logged take is scored from
-  the box score against the consensus-expected count, our own chances and the simple rule, with and without no-shows;
-  a week whose box score is not loaded stays pending instead of scoring zeros. A week without a log entry is re-run on
-  the final data and reported apart as "re-run", never in the clean record. The "unproven" label comes off a side only
+  the box score against the consensus-expected count, our own chances and the simple rule, with and without no-shows.
+  A week stays pending until every scheduled team's box score is loaded (finishing ranks need the whole field), never
+  scored as zeros or against part of the field; once a later week's box scores are in, a take whose team did not play
+  is void. A side whose takes were all in games that had started is "late" and not counted. A week without a log
+  entry is re-run on the final data and reported apart as "re-run", never in the clean record. The "unproven" label comes off a side only
   after at least 30 recorded weeks with p < .05 and not below the simple rule.
 * **What failed** (each designed on 2024–25 and run once by an independent verifier on held-out 2026 weeks: 1–13,
   or 2–13 for the role and pricing tracks): role-change

@@ -1,0 +1,744 @@
+{
+ "date": "2026-12-10",
+ "window": "2024 wk 2 – 2026 wk 13",
+ "items": [
+  {
+   "k": "sneak_lift",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 4.258,
+   "b": 4.277,
+   "n": 75,
+   "t": null,
+   "zh": {
+    "t": "指定推挤手(tush-push)的冲球达阵加成",
+    "d": "非 QB 的指定推挤手(本赛季推挤过、近期占球队推挤 ≥ 40%,如 Barner)在 75 场里冲球达阵 7 次(6 场至少 1 次);共识只给了 1.21 次(p = 0.00026),模型 2.28 次,我们的情境模型 3.76 次。去掉引出问题的那一场(第 13 周 Barner 的 2 次),仍是 74 场 5 次对共识 1.15 次(p = 0.0065,未校正;看过约 20 种切法,校正后约 0.13)。专家确实低估了这个角色,但我们的模型是否比专家更准,证据不足(去掉那一场后 p = 0.30)。把差额加进公布的分数后,这 75 行的 MAE 4.258 → 4.277、偏差 +0.01 → −0.15:单场至少 1 次达阵只有 8%,2 次约 1%,加成在大多数周都是白给。所以角色只上“独立判断”页的榜单,不改数字。旧规则不要求本赛季推挤过,把 Andrews 2026 年的 8 场也算了进去,而那几场 BAL 的推挤一次都不是他。"
+   },
+   "en": {
+    "t": "Rushing-TD lift for designated push sneakers",
+    "d": "Non-QB designated sneakers (who have sneaked this season and recently took at least 40% of their team's sneaks, Barner and the like) scored 7 rushing TDs in 75 games (6 games with at least one); the consensus priced 1.21 (p = 0.00026), the model 2.28, our situational model 3.76. Without the game that prompted the question (Barner's two in week 13) it is still 5 in 74 against 1.15 (p = 0.0065 uncorrected; about 20 cuts were examined, so about 0.13 corrected). The experts do under-price the role, but whether our model beats them is not established (p = 0.30 without that game). Adding the difference to the published number moved those 75 rows from MAE 4.258 to 4.277 and bias from +0.01 to −0.15: one touchdown happens in only 8% of games and two in about 1%, so the lift is wasted most weeks. The role goes on the Our-calls list and does not move the number. The old rule did not require a sneak this season and counted 8 Andrews games in 2026 in which Baltimore's sneaks all went to someone else."
+   }
+  },
+  {
+   "k": "bqb",
+   "v": "watch",
+   "m": null,
+   "a": null,
+   "b": null,
+   "n": 22,
+   "zh": {
+    "t": "替补 QB 推挤手(Winston)",
+    "d": "Winston 2026 年在纽约巨人当替补 QB,6 场里推挤 14 次、冲球达阵 4 次;因为他不首发,模型和共识都给他 0 分,原来他不在任何榜单上。现在“独立判断”页单列这一类:本赛季以替补身份推挤 ≥ 2 次、占球队同期推挤 ≥ 40%。2024 年以来符合的 22 场里达阵 4 次,全部是 Winston;共识合计只预计 0.33 次。规则是看过他之后写的,所以只作提醒,不算验证过的规律。"
+   },
+   "en": {
+    "t": "Backup-QB sneaker (Winston)",
+    "d": "Winston, the Giants' backup QB in 2026, ran 14 sneaks with 4 rushing TDs in 6 games; because he does not start, the model and the consensus give him 0 and he was on no list. The Our-calls page now lists this type separately: at least 2 sneaks as a backup this season and at least 40% of the team's sneaks in those games. Since 2024, 22 qualifying games produced 4 TDs, all Winston's; the consensus expected 0.33 in total. The rule was written after seeing him, so it is a flag, not a validated pattern."
+   }
+  },
+  {
+   "k": "conv_blend",
+   "v": "watch",
+   "m": "MAE",
+   "a": 5.3178,
+   "b": 5.3107,
+   "n": 7677,
+   "t": 2.65,
+   "zh": {
+    "t": "按情境给模型与共识的分歧加权(第 8 层的候选)",
+    "d": "把模型与共识的差拆成“用量”和“效率”两部分,并对 QB、出场少于 8 场的新面孔和出战成疑标记分别给权重。全窗口 MAE 5.3178 → 5.3107,38 周里 25 周更好,t = 2.65。分季改善 2024 +0.0015、2025 +0.0080、2026 +0.0102(独立复核的 t 分别为 0.22 / 1.99 / 2.02),2024 基本没有;它是 17 种写法里最好的一个,情境也是看过全窗口后挑的,按 17 次比较校正后 p ≈ 0.18;单独的 QB 加权项校正后 p ≈ 0.08。效果只占 MAE 的 0.14%。规格已冻结,只有冻结版本连续至少 8 个前向周赢过现行融合才采纳。"
+   },
+   "en": {
+    "t": "Context-weighted gap between model and consensus (layer-8 candidate)",
+    "d": "Splits the model–consensus gap into volume and efficiency and gives separate weights to quarterbacks, players with fewer than 8 games and questionable tags. Over the full window MAE goes from 5.3178 to 5.3107, better in 25 of 38 weeks, t = 2.65. By season the gain is 2024 +0.0015, 2025 +0.0080, 2026 +0.0102 (the independent check's t: 0.22 / 1.99 / 2.02), so 2024 shows almost nothing; it is the best of 17 variants with contexts picked after seeing the whole window, which puts p near 0.18 after correction; the QB weight alone is near 0.08. The effect is 0.14% of MAE. The spec is frozen and is adopted only if the frozen version beats the current blend over at least 8 forward weeks."
+   }
+  },
+  {
+   "k": "q_shift",
+   "v": "watch",
+   "m": "MAE",
+   "a": 5.153,
+   "b": 5.049,
+   "n": 356,
+   "zh": {
+    "t": "出战成疑的球员整体被高估",
+    "d": "官方周五报告列为出战成疑(Questionable)、最后上场了的球员,实际比公布的数字平均低 0.93 分(n = 356,按周聚类 t −2.35),每个赛季都为负(−2.06 / −0.52 / −0.65)。向前滚动、带收缩的平移(当前 −0.73)把这些行的 MAE 5.153 → 5.049(t −1.99),全体只值 0.0045。它是在 24 个情境的筛选里冒出来的,不算证实;只能在周五官方报告之后用(周中的 ESPN 标签不是同一信息),也不能和下调出场概率叠加(同一个标签算两次)。影子观察,冻结版本连续 8 个前向周更好才采纳。"
+   },
+   "en": {
+    "t": "Questionable players who play are over-projected",
+    "d": "Players listed Questionable on the official Friday report who then played finished 0.93 below the published number on average (n = 356, week-clustered t −2.35), negative in every season (−2.06 / −0.52 / −0.65). A walk-forward shrunk shift (currently −0.73) moves MAE on those rows from 5.153 to 5.049 (t −1.99), worth 0.0045 on the whole benchmark. It surfaced inside a 24-context screen, so it is not proven; it can only be used after the Friday report (midweek ESPN tags are different information) and must not be stacked on a lower play probability (the same tag counted twice). Shadow only; adopted if a frozen version wins over 8 forward weeks."
+   }
+  },
+  {
+   "k": "qb_lookahead",
+   "v": "known",
+   "m": "ΔMAE",
+   "a": 0.048,
+   "b": 0.043,
+   "n": null,
+   "zh": {
+    "t": "回测里的首发 QB 是事后才知道的",
+    "d": "nflverse 在比赛后把实际首发 QB 写进赛程表,所以历史行“知道”谁首发,而本周用的是预计首发(原首发缺阵时才换人)。10.9% 的球队周换了首发,其中 7.6% 是意外(原首发没有被列为缺阵或大概率缺阵)。这 7.6% 的行贡献了公布数字领先共识的 18%:去掉它们,领先从 0.048 降到 0.043。所以这个泄漏让回测略微好看,但领先本身是真的;对信心榜战绩没有抬高(这些球队周上的判断只命中 52%)。修复办法(历史上用上一场的首发,只在伤病报告列为缺阵时换人)已记下,尚未实施。"
+   },
+   "en": {
+    "t": "The back-test knows the starting QB after the fact",
+    "d": "nflverse writes the actual starting QB into the schedule after the game, so historical rows 'know' who started, while the live week uses the expected starter (swapped only when he is ruled out). 10.9% of team-weeks had a starter change, and 7.6% were surprises (the previous starter was not listed Out or Doubtful). Those 7.6% of rows supply 18% of the published number's edge over the consensus: without them it falls from 0.048 to 0.043. The leak flatters the back-test a little but does not create the edge, and it does not inflate the conviction record (calls on those team-weeks hit only 52%). The fix (use the previous game's starter, swap only when the report rules him out) is noted and not yet done."
+   }
+  },
+  {
+   "k": "conv_clip",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3264,
+   "b": 5.3369,
+   "n": null,
+   "t": null,
+   "zh": {
+    "t": "分歧大时让模型说话更大声(放宽或不对称的截断)",
+    "d": "按周向前滚动的网格每一周都选截断 ±3。不对称截断(下/上各取 2、3、4、6)MAE 5.3264 → 5.3369(周 bootstrap 区间 [−0.0152, −0.0058],确定更差);按方向分别给权重 5.3586。上方的平均反应确实更强(0.63 对 0.38),但向上的移动正好撞上得分分布的偏态,所以点预测变差。"
+   },
+   "en": {
+    "t": "Letting the model speak louder at large gaps (wider or asymmetric clip)",
+    "d": "The week-by-week grid picks a ±3 clip in every week. An asymmetric clip (down × up in 2, 3, 4, 6) moves MAE from 5.3264 to 5.3369 (weekly bootstrap [−0.0152, −0.0058], reliably worse); sign-specific weights give 5.3586. The mean response is stronger above than below (0.63 vs 0.38), but upward moves fight the skew of the score distribution, so the point projection gets worse."
+   }
+  },
+  {
+   "k": "median_shift",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.32,
+   "b": 5.25,
+   "n": null,
+   "zh": {
+    "t": "把公布的数字往中位数方向平移",
+    "d": "整体往历史中位残差方向平移,MAE 5.320 → 5.250,看起来是大改进;但平均偏差变成 +0.80。“所有明星乘 0.97”和“深区型乘 0.9”是同一回事:得分分布右偏,MAE 奖励中位数,而不是本事。公布的数字保持“平均值”(模拟和总分需要它),中位数已经在“最可能得分”里单独显示。另一面:模型比共识高 3 分以上时,实际平均仍比公布的数字高 0.60(n = 557,t 2.62),但中位残差是 −0.85,所以放宽截断会让 MAE 变差。"
+   },
+   "en": {
+    "t": "Shifting the published number toward the median",
+    "d": "A shift toward the historical median residual moves MAE from 5.320 to 5.250, which looks like a big gain, but the mean bias becomes +0.80. 'All stars × 0.97' and 'deep threats × 0.9' are the same thing: scores are right-skewed, and MAE rewards the median, not skill. The published number stays a mean (simulations and totals need it); the median already has its own place in the most-likely score. The other side: where the model is 3+ above the consensus, actual scores still beat the published number by 0.60 on average (n = 557, t 2.62), but the median residual is −0.85, so a wider clip makes MAE worse."
+   }
+  },
+  {
+   "k": "brk_rank",
+   "v": "rejected",
+   "m": "P@10",
+   "a": 0.103,
+   "b": 0.108,
+   "n": 8493,
+   "t": null,
+   "zh": {
+    "t": "爆发榜:用模型给低预测球员排“打出 15+ 分”的概率",
+    "d": "共识 ≤ 8 分、本周没被列为缺阵或大概率缺阵的球员每周约 222 人,其中 2.9% 打出 15 分以上(每周约 6.4 人)。8 个特征的岭回归排名,每周前 10 名命中 10.8%;按共识排序 10.3%,按公布的数字排序 11.6%(AUC 0.817 / 0.809 / 0.819)。目标份额、空中码数份额、红区和端区目标在原始数据里都很强(t 3–9),但扣掉共识水平后只剩 t 1.1–1.6:专家已经把它们算进去了。榜单保留,但标为“与共识同一水平的候选名单”,不算我们的判断。"
+   },
+   "en": {
+    "t": "Breakout ranker: probability of 15+ points for low-projected players",
+    "d": "About 222 players a week are projected at 8 or fewer and not listed Out or Doubtful; 2.9% of them score 15+ (about 6.4 a week). An 8-feature ridge ranker hits 10.8% in its weekly top 10; sorting by the consensus hits 10.3%, by the published number 11.6% (AUC 0.817 / 0.809 / 0.819). Target share, air-yards share and red-zone and end-zone looks are strong raw predictors (t 3–9) but fall to t 1.1–1.6 once the consensus level is removed: the experts already price them. The list stays, labelled as a consensus-level shortlist rather than a call of ours."
+   }
+  },
+  {
+   "k": "brk_call",
+   "v": "watch",
+   "m": "15+",
+   "a": 5.7,
+   "b": 13,
+   "n": 81,
+   "t": 1.84,
+   "zh": {
+    "t": "“点名”规则:模型比共识高 3 分以上、共识 4–8 分",
+    "d": "81 次点名里 13 次打出 15+ = 16%(Wilson 95% 区间 9.6–25.5%);共识预计 5.7 次(7.0%),公布的数字预计 7.3 次(9.0%)。按周重抽样的单侧 p:对共识 0.0095,对公布的数字 0.036。但这条规则是在约 100 种比较里挑出来的,校正后对共识约 0.13–0.19、对公布的数字约 0.46;紧挨门槛下面(差距 2.5–3)62 次只有 2 次,并不单调。分季 4/18(1.3)、4/36(2.4)、5/27(2.0)。Wallace 第 13 周就在名单上(当周 5 人之一)。之前列出的“刚换 QB”反向信号用了比赛后才知道的首发 QB,已删除。规则从 2026 第 14 周起冻结,大约再积累 80 次点名后重新检验。"
+   },
+   "en": {
+    "t": "CALL rule: model at least 3 above the consensus, consensus 4–8",
+    "d": "13 of 81 calls scored 15+ = 16% (Wilson 95% interval 9.6–25.5%); the consensus implies 5.7 (7.0%), the published number 7.3 (9.0%). One-sided week-bootstrap p: 0.0095 against the consensus, 0.036 against the published number. But the rule was picked from about 100 comparisons; corrected, that is about 0.13–0.19 against the consensus and 0.46 against the published number, and just below the cut (gap 2.5–3) only 2 of 62 hit, so it is not monotone. By season 4/18 (1.3), 4/36 (2.4), 5/27 (2.0). Wallace was on it in week 13 (one of 5 that week). The 'new starting QB' fade shown earlier used the starter known only after the game and has been removed. The rule is frozen from 2026 week 14 and will be re-tested after about 80 new calls."
+   }
+  },
+  {
+   "k": "brk_lift",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 4.477,
+   "b": 4.497,
+   "n": 760,
+   "t": null,
+   "zh": {
+    "t": "对爆发榜上的球员,把公布的分数往模型方向推",
+    "d": "每周前 20 名:公布的分数 MAE 4.477;往模型推 25% 是 4.497,50% 是 4.527,截断放宽到 ±5 是 4.505,纯模型 4.599;80 分位误差也从 6.56 升到 6.63–6.86,每一种都更差(t +1.7 到 +4.1)。爆发是罕见事件,平均值帮不上它:能做的是告诉你“这个人打出 15+ 的概率比别人以为的高”,而不是把他的平均分抬高。"
+   },
+   "en": {
+    "t": "Moving the published number toward the model for breakout candidates",
+    "d": "Weekly top 20: the published number has MAE 4.477; 25% toward the model gives 4.497, 50% gives 4.527, a ±5 clip 4.505, the pure model 4.599; the 80th-percentile error rises from 6.56 to 6.63–6.86. Every variant is worse (t +1.7 to +4.1). A breakout is a rare event that an average cannot carry: what can be said is that this player's chance of 15+ is higher than others think, not that his mean is higher."
+   }
+  },
+  {
+   "k": "star_shade",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 6.846,
+   "b": 6.841,
+   "n": 790,
+   "t": 0.31,
+   "zh": {
+    "t": "按“被锁死”风险给明星接球手降分",
+    "d": "明星接球手(目标份额 ≥ 22%、共识 ≥ 13)有 19.5% 的场次只拿到共识一半以下的分数。风险分数逐周样本外 AUC 0.574(0.527–0.624),Brier 技能 +1.8%(0.1–3.5);但特征是看过数据后选的,独立复核把挑选也放进每一折里重做,只剩 AUC 0.553(0.505–0.609)、技能 +1.3%(区间包含 0),前 10% 的哑火率约 24% 对基准 19%:赛前信息大约只能解释 2% 的哑火风险。按它降分:前 10% 乘 0.9 是 6.846 → 6.841(t 0.31),连续版本 6.891(更差)。崩盘里 55% 来自效率、34% 来自目标份额、只有 10% 来自全队传球量,大多是骰子。“锁死概率”(嵌套技能 −3.0%)和雨天版本(用的是开球时实测天气,赛前拿不到)已删除。只上榜单,不改数字。"
+   },
+   "en": {
+    "t": "Shading star receivers by a smother-risk score",
+    "d": "Star receivers (target share ≥ 22%, consensus ≥ 13) score under half their consensus in 19.5% of games. The risk score has a week-by-week out-of-sample AUC of 0.574 (0.527–0.624) and Brier skill +1.8% (0.1–3.5); but its features were chosen after looking, and an independent check that redoes the selection inside each fold leaves AUC 0.553 (0.505–0.609) and skill +1.3% (interval includes 0), with about 24% busts in the top decile against a 19% base: pre-game information explains about 2% of bust risk. Shading by it: top decile × 0.9 gives 6.846 → 6.841 (t 0.31), the continuous version 6.891 (worse). Of a bust, 55% is efficiency, 34% target share and only 10% team passing volume: mostly dice. The 'smother probability' (nested skill −3.0%) and the rain variant (observed kickoff weather, not available before the game) were removed. List only; the number does not move."
+   }
+  },
+  {
+   "k": "deep_shade",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 6.846,
+   "b": 6.774,
+   "n": 790,
+   "t": 2.98,
+   "zh": {
+    "t": "深区型明星接球手乘 0.9",
+    "d": "平均目标深度在明星里排前 20% 的接球手崩盘率较高,乘 0.9 后明星的 MAE 6.846 → 6.774(t 2.98)。但独立复核:它是从约 140 条规则里挑出来的,按最大 t 置换检验校正后 p = 0.40;比“所有明星统一乘 0.97”只好 0.025(t 1.31);在 2023 年留出样本里反而更差(−0.025)。这是 MAE 在奖励右偏分布的中位数,不是本事。否决,页面上也不再标“深区型”。"
+   },
+   "en": {
+    "t": "Deep-threat star receivers × 0.9",
+    "d": "Stars in the top 20% of average target depth bust more often, and multiplying them by 0.9 moves star MAE from 6.846 to 6.774 (t 2.98). But the independent check found it was picked from about 140 rules, with p = 0.40 after a max-t permutation correction; it beats a uniform × 0.97 on all stars by only 0.025 (t 1.31) and is worse in a 2023 holdout (−0.025). That is MAE rewarding the median of a right-skewed distribution, not skill. Rejected, and the page no longer tags 'deep threats'."
+   }
+  },
+  {
+   "k": "ret_newqb",
+   "v": "rejected",
+   "m": null,
+   "a": null,
+   "b": null,
+   "n": 1046,
+   "zh": {
+    "t": "伤愈复出的球员、刚换上的首发 QB",
+    "d": "复出球员(此前缺阵 ≥ 1 场)实际比公布的数字高 +0.14(n = 501,t 0.30),共识 ≥ 12 的复出明星 +0.26(n = 124),各季符号不一。新首发 QB(此前 ≤ 3 次首发)本人 +0.04(n = 93),他的接球手和跑卫 −0.51(n = 545,t −1.53)。公布的数字已经把这些情况算进去了,没有可加的修正。"
+   },
+   "en": {
+    "t": "Players back from injury, newly promoted starting QBs",
+    "d": "Players back from at least one missed game finish +0.14 against the published number (n = 501, t 0.30); returning stars with consensus ≥ 12 +0.26 (n = 124), with the sign flipping by season. New starting QBs (3 or fewer prior starts) +0.04 (n = 93); their receivers and backs −0.51 (n = 545, t −1.53). The published number already prices these situations; there is no correction to add."
+   }
+  },
+  {
+   "k": "ecr",
+   "v": "adopted",
+   "m": "MAE",
+   "a": 5.2375,
+   "b": 5.218,
+   "n": 2564,
+   "t": 1.76,
+   "zh": {
+    "t": "专家共识排名作为第二个外部意见",
+    "d": "FantasyPros 专家共识的周排名(周五存档页,等效约 40 位专家),按“名次移植”换成分数后,对每个位置单独学权重并配置信度旋钮。WR、TE 有效(WR 2,357 个样本 5.310 → 5.290),QB、RB 无效,权重自动为 0。分赛季看方向一致但都不强:2024 t = 0.87,2025 t = 1.64,2026 t = 0.56。"
+   },
+   "en": {
+    "t": "Expert consensus ranking as a second outside opinion",
+    "d": "The weekly FantasyPros expert consensus ranking (Friday archive pages, worth about 40 experts), turned into points by rank transplant, with a weight and a confidence dial learned per position. It helps WR and TE (WR, 2,357 rows: 5.310 → 5.290) and does nothing for QB and RB, whose weight is 0. Season by season the sign is the same but never strong: 2024 t = 0.87, 2025 t = 1.64, 2026 t = 0.56."
+   }
+  },
+  {
+   "k": "ecr_factor",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3243,
+   "b": 5.3242,
+   "n": 7677,
+   "zh": {
+    "t": "把专家排名当成因素层里的一个因素",
+    "d": "信号被稀释:WR 的置信度被同层另一个旧因素的坏记录拖到 0.19。改为独立一步后同一批样本是 5.3178,所以采用独立一步。"
+   },
+   "en": {
+    "t": "Expert ranking as one more factor inside the factor layer",
+    "d": "The signal was diluted: the WR dial was dragged to 0.19 by the poor record of another factor in the same layer. As a separate step the same rows score 5.3178, so the separate step was kept."
+   }
+  },
+  {
+   "k": "ecr_leak",
+   "v": "guard",
+   "m": "IC",
+   "a": 0.026,
+   "b": 0.133,
+   "n": 609,
+   "zh": {
+    "t": "防泄漏:周四已开赛球员的排名",
+    "d": "存档是周五抓取的。已经打完周四比赛的球员,其排名差对误差的周相关性是 0.133,其余球员只有 0.026,疑似含赛后信息。回测里这些行一律不用(共 781 行)。"
+   },
+   "en": {
+    "t": "Leak guard: rankings of players who had already played on Thursday",
+    "d": "The archive is a Friday scrape. For players whose Thursday game was over, the rank gap correlated 0.133 with the error against 0.026 for everyone else, which looks like post-game information. Those rows (781) are never used in the back-test."
+   }
+  },
+  {
+   "k": "ecr_thin",
+   "v": "guard",
+   "m": "ΔMAE",
+   "a": 0.0195,
+   "b": 0.0187,
+   "n": 2564,
+   "t": 1.68,
+   "zh": {
+    "t": "防护:周初的专家页太薄时不计入",
+    "d": "周三的页面按极差反推只有约 10 位专家,而回测用的 43 张周五页面最低 20–27 位、中位约 40 位。先做模拟:把成熟页面的每个名次加上“标准差 ÷ √n”的噪声(相当于随机只留 n 位专家),权重仍用成熟页面学到的。生效样本的平均改善:成熟 0.0195,n = 10 时 0.0187(12 次抽样,t 1.44–1.93),n = 3 时 0.0189。所以“人少”本身几乎不损失收益。闸门仍然保留,因为周初提交者未必是随机的一批(占位榜单、还没看周中训练报告),存档里没有薄页面可以验证;在页面达到存档最低水平之前,这一步不动本周数字。左栏数字是生效样本上每行平均减少的误差。"
+   },
+   "en": {
+    "t": "Guard: the early-week expert page is not used while it is thin",
+    "d": "By its rank ranges Wednesday's page is worth about 10 experts; the 43 Friday pages of the back-test are never below 20–27 and sit near 40. A simulation came first: every rank on the mature pages got noise of sd ÷ √n (a random subset of n experts), with weights still learned on mature pages. Mean gain on moved rows: 0.0195 mature, 0.0187 at n = 10 (12 draws, t 1.44–1.93), 0.0189 at n = 3. So fewer experts as such cost almost nothing. The gate stays anyway, because early filers need not be a random subset (placeholder lists, no mid-week practice reports yet) and no thin page exists in the archive to test that; until the page reaches the archive's own minimum the step moves nothing this week. The figures on the left are the mean error removed per moved row."
+   }
+  },
+  {
+   "k": "ecr_sd",
+   "v": "rejected",
+   "m": "t",
+   "a": null,
+   "b": 0.68,
+   "n": 6328,
+   "zh": {
+    "t": "专家分歧度能否预测误差大小",
+    "d": "去掉预测水平的影响后,专家排名的标准差、最好—最差跨度与下一场 |误差| 的周相关性 t 值都小于 1。专家吵得凶不等于这名球员更难预测。"
+   },
+   "en": {
+    "t": "Does expert disagreement predict the size of the miss?",
+    "d": "With the projection level removed, neither the spread of expert ranks nor the best-to-worst span correlates with the next |error| (every t below 1). Loud disagreement does not mean a player is harder to call."
+   }
+  },
+  {
+   "k": "espn",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3199,
+   "b": 5.3189,
+   "n": 7677,
+   "t": 0.36,
+   "zh": {
+    "t": "ESPN 预测作为第三个外部意见(不计入,保留观察)",
+    "d": "ESPN Fantasy 的每周预测,2024–2026 共 46 周,99% 的样本有值;过去各周的数字在开赛时冻结(隔数小时重抓,逐行相同)。单独不如行业共识(5.420 对 5.388),两者相关 0.945。按与专家排名相同的规则接在其后,没有新调任何参数:全部样本 5.3199 → 5.3189;动过的 3,083 个样本 5.206 → 5.204(t = 0.36);38 周里 20 周变好、16 周变差;如果计入,“逐周胜过共识”会从 30 周变成 28 周(4 周在 ±0.02 的平手线上翻转,3 输 1 赢)。唯一像样的是 TE:611 个样本 4.945 → 4.930(t = 2.35);ESPN 的 TE 预测单独也在 3 个赛季里都比共识准,而且增量不集中在“有人出战存疑”的球队周(每样本 +0.016 对 +0.014),不像是开赛时冻结的数字占了临场消息的便宜。RB 则 3 个赛季都更差(平均偏高 0.56 分,配对 t = −3.47)。不计入的理由有三条:整体不显著;TE 这一格是从 2 个来源 × 4 个位置 × 3 种接法里挑出来的,出现一个 t ≈ 2 并不稀奇;“开球前名单”在 t = 1.0 时被否决,这里只有 0.36,标准要一致。它留在模型页做影子账,每天重算,整体 t 达到 1.645 再重新评估;球员页里只把 ESPN 的数字列出来作对照。"
+   },
+   "en": {
+    "t": "ESPN projections as a third outside opinion (not used, kept on watch)",
+    "d": "ESPN Fantasy's weekly projections, 46 weeks of 2024–2026, present for 99% of rows; past weeks are frozen at kickoff (a re-fetch hours later is identical row by row). Alone they are worse than the consensus (5.420 against 5.388) and correlate with it at 0.945. Wired in after the expert ranking by exactly the same rule, no new parameter: all rows 5.3199 → 5.3189; the 3,083 rows it moved 5.206 → 5.204 (t = 0.36); of 38 weeks 20 got better and 16 worse; and with it in, weeks closer than the consensus would fall from 30 to 28 (4 weeks flip on a ±0.02 knife edge, 3 lost and 1 won). The one decent cell is TE: 611 rows, 4.945 → 4.930 (t = 2.35); ESPN's TE numbers also beat the consensus on their own in 3 seasons of 3, and the gain does not sit in team-weeks with a game-status doubt (+0.016 per row against +0.014), so it does not look like kickoff-time news. At RB ESPN loses in 3 seasons of 3 (0.56 points too high on average, paired t = −3.47). Three reasons to leave it out: not significant as a whole; the TE cell was picked out of 2 sources × 4 positions × 3 wirings, where one t ≈ 2 is nothing rare; and the kickoff-actives idea was turned down at t = 1.0, so 0.36 cannot pass by the same standard. It stays on the model page as a shadow record, recomputed daily, to be reviewed once its whole record reaches t = 1.645; player pages list ESPN's number for comparison only."
+   }
+  },
+  {
+   "k": "espn_wiring",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3189,
+   "b": 5.3161,
+   "n": 7677,
+   "t": 0.76,
+   "zh": {
+    "t": "ESPN 的另外两种读法:去偏、名次移植",
+    "d": "ESPN 的弱项是水平:RB 平均偏高 0.56 分。两种去掉水平的读法。① 逐周减去该位置此前的平均偏差:全部样本 5.3173(t = 0.62);此时“有效”的变成 WR,TE 反而被关掉。原因是得分分布右偏,让 MAE 最小的是中位数而不是均值,把 TE 的“偏低”纠正掉反而更差。② 像专家排名那样做名次移植:5.3161(右栏,t = 0.76),WR、TE 同时生效。移植后的 ESPN 单独看比原样准得多(5.383 对 5.419,t = 4.1),与共识打平(5.388)。但移植接法的增量全部来自“有人出战存疑”的球队周(每样本 +0.018,2,839 个;干净的球队周是 −0.019,1,128 个),这正是开赛时冻结的数字占便宜、周中读不到的地方;2026 赛季单独看还是负的(−0.006)。结论:三种接法都不显著,各自“有效”的位置还不一样。左栏是原样接法。"
+   },
+   "en": {
+    "t": "Two other readings of ESPN: de-biased, rank transplant",
+    "d": "ESPN's weak side is its level: 0.56 points too high at RB. Two readings that strip the level. (1) Subtract the position's mean error of earlier weeks: all rows 5.3173 (t = 0.62); the “working” position becomes WR and TE closes. Scores are right-skewed, so the MAE-optimal number is the median, not the mean, and correcting TE's apparent undershoot makes it worse. (2) Rank transplant, as for the expert ranking: 5.3161 (right, t = 0.76), with WR and TE both active. Transplanted, ESPN alone is far better than as published (5.383 against 5.419, t = 4.1) and level with the consensus (5.388). But the whole gain of the transplant wiring sits in team-weeks with a game-status doubt (+0.018 per row, 2,839 rows; −0.019 in the 1,128 clean ones), exactly where numbers frozen at kickoff have an advantage a mid-week reading lacks; and 2026 alone is negative (−0.006). Verdict: no wiring is significant, and each one “works” at a different position. Left: the plain wiring."
+   }
+  },
+  {
+   "k": "espn_anchor",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3248,
+   "b": 5.3271,
+   "n": 7666,
+   "zh": {
+    "t": "把 ESPN 并进第 8 层的锚点",
+    "d": "另一种接法:不单独加一步,而是把第 8 层的锚从“行业共识”换成“共识与 ESPN 的加权平均”。两者各半 5.327,权重逐周学 5.336,按位置学 5.338;第 8 层原样是 5.331,把 ESPN 作为单独一步是 5.325(左栏)。权重学出来反而更差,是因为 ESPN 在 RB 上的系统性偏高被一起带了进来。(这一条和下面两条的口径是 ESPN 有值的 7,666 个样本,基线因此与上一条的 7,677 个样本略有不同。)"
+   },
+   "en": {
+    "t": "ESPN inside the anchor of layer 8",
+    "d": "The other way to wire it: no separate step, but the anchor of layer 8 becomes a weighted average of the consensus and ESPN. Half and half gives 5.327, a weight learned week by week 5.336, learned per position 5.338; layer 8 as it stands is 5.331 and ESPN as a separate step 5.325 (left). Learned weights do worse because ESPN's systematic overshoot at RB comes along. (This entry and the next two are scored on the 7,666 rows that have an ESPN value, hence a slightly different baseline from the 7,677 rows of the entry above.)"
+   }
+  },
+  {
+   "k": "stack3",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3305,
+   "b": 5.3407,
+   "n": 7666,
+   "zh": {
+    "t": "模型、共识、ESPN 三路凸组合",
+    "d": "每个位置直接学三个和为 1 的非负权重,取代“锚点 + 截断的分歧”。样本外 5.341,比现有第 8 层(5.331)差,RB 上最明显(t = −2.97)。截断这一步不能省:模型和 ESPN 的大幅偏离多数是错的,只有小幅偏离值得信。"
+   },
+   "en": {
+    "t": "A three-way convex blend of model, consensus and ESPN",
+    "d": "Three non-negative weights summing to 1, learned per position, in place of the anchor plus a clipped disagreement. Out of sample 5.341, worse than layer 8 as it stands (5.331), most clearly at RB (t = −2.97). The clip is not optional: large departures of the model or of ESPN are mostly wrong, only small ones deserve trust."
+   }
+  },
+  {
+   "k": "dial_shape",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.322,
+   "b": 5.3252,
+   "n": 7666,
+   "zh": {
+    "t": "换一种置信度旋钮的形状",
+    "d": "现在的旋钮是 max(0, 2Φ(t) − 1):战绩越好开得越大。在“专家排名 + ESPN”这条链上比较其他形状:完全不设旋钮 5.336(比不加这两步的 5.331 还差,所以旋钮是必需的);t > 0 就全开 5.329;t > 1.645 才全开 5.326;按 4 个位置做 Bonferroni 校正 5.326;1 − 1/t² 收缩 5.325(右栏,最好的替代方案)。现用形状 5.322(左栏)最好,保留。注意这是在同一批数据上挑形状,差距本身不应被当成显著。"
+   },
+   "en": {
+    "t": "Other shapes for the confidence dial",
+    "d": "The dial is max(0, 2Φ(t) − 1): the better the record, the wider it opens. Other shapes on the chain of expert ranking plus ESPN: no dial at all 5.336 (worse than leaving both steps out, 5.331, so a dial is needed); fully open once t > 0, 5.329; fully open only above t > 1.645, 5.326; Bonferroni over the 4 positions, 5.326; a 1 − 1/t² shrink, 5.325 (right, the best alternative). The present shape gives 5.322 (left) and stays. The shapes were compared on the same data they are scored on, so the gaps themselves should not be read as significant."
+   }
+  },
+  {
+   "k": "dial_src",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3189,
+   "b": 5.3208,
+   "n": 7677,
+   "zh": {
+    "t": "再加一个“来源级”置信度旋钮",
+    "d": "为了防“从很多格子里挑出一个走运的”,试过两级旋钮:实际改动 = 权重 × 位置置信度 × 来源置信度,后者是这一步全部位置合计的样本外战绩。结果更差:专家排名 5.3199 → 5.3215;ESPN 接上去 5.3208(右栏),比完全不接(5.3199)还差,因为来源级旋钮放行了早期走运的 WR,却压低了后来的 TE。所以不用自动的两级旋钮,而是由整体战绩决定一个来源是否进入(见上:专家排名 t = 1.76 进,ESPN t = 0.36 不进)。"
+   },
+   "en": {
+    "t": "A second, source-level confidence dial",
+    "d": "As a guard against picking one lucky cell out of many, a two-level dial was tried: move = weight × position dial × source dial, the last from the out-of-sample record of the step over all positions together. It is worse: expert ranking 5.3199 → 5.3215; ESPN on top 5.3208 (right), worse than leaving ESPN out (5.3199), because the source dial let the early, lucky WR stretch through and damped the later TE stretch. So no automatic two-level dial; whether a source enters at all is decided on its whole record (above: the expert ranking at t = 1.76 is in, ESPN at t = 0.36 is not)."
+   }
+  },
+  {
+   "k": "kickoff",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.3264,
+   "b": 5.322,
+   "n": 7677,
+   "t": 1.0,
+   "zh": {
+    "t": "开球前 90 分钟的正式出场名单",
+    "d": "把队友的出场概率换成比赛日的真实 active / inactive。独立模型自己从 5.464 降到 5.440,但与共识混合后只有 5.326 → 5.322:共识在开球前已经包含这条信息,增量落在噪声范围内。"
+   },
+   "en": {
+    "t": "Official inactive lists 90 minutes before kickoff",
+    "d": "Teammates' availability replaced by the real game-day active / inactive status. The independent model alone improves from 5.464 to 5.440, but after blending the gain is 5.326 → 5.322: the consensus already carries this information by kickoff."
+   }
+  },
+  {
+   "k": "resid",
+   "v": "rejected",
+   "m": "t",
+   "a": null,
+   "b": -0.61,
+   "n": 7677,
+   "zh": {
+    "t": "球员自己的历史残差",
+    "d": "“模型总是低估他”这种直觉:用球员此前的预测误差(上一场、衰减均值、收缩后的赛季均值)预测下一场误差,四个位置的周相关性 |t| 都不到 1.6。模型不会系统性地反复错同一名球员。"
+   },
+   "en": {
+    "t": "A player's own past residuals",
+    "d": "The intuition that the model keeps underrating someone: last game's miss, a decayed mean and a shrunk season mean of a player's past errors were tested against his next error; |t| stays below 1.6 in every position. The model does not keep missing the same player the same way."
+   }
+  },
+  {
+   "k": "vol_player",
+   "v": "rejected",
+   "m": "t",
+   "a": null,
+   "b": -1.47,
+   "n": 7600,
+   "zh": {
+    "t": "“波动型球员”标签",
+    "d": "去掉预测水平后,球员过去的 |误差| 不能预测他下一场的 |误差|(t = −1.47,方向还是反的)。除了预测值本身的高低,没有可持续的“这人特别不稳”。"
+   },
+   "en": {
+    "t": "A “volatile player” label",
+    "d": "With the projection level removed, a player's past |error| does not predict his next |error| (t = −1.47, and in the wrong direction). Beyond the level of the projection itself there is no persistent “this player is erratic”."
+   }
+  },
+  {
+   "k": "slope",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.2984,
+   "b": 5.3391,
+   "n": 5951,
+   "t": -7.04,
+   "zh": {
+    "t": "线性再校准(整体缩放)",
+    "d": "实际得分对预测的回归斜率是 0.987 ± 0.017,与 1 没有显著差别;逐周前推做线性再校准反而更差。各预测档的偏差都在 2 个标准误以内,水平已经校准。"
+   },
+   "en": {
+    "t": "Linear recalibration of the level",
+    "d": "The slope of actual on projected points is 0.987 ± 0.017, not different from 1; a walk-forward linear recalibration makes things worse. Bias is within two standard errors at every projection level."
+   }
+  },
+  {
+   "k": "centre",
+   "v": "rejected",
+   "m": "±3",
+   "a": 0.398,
+   "b": 0.389,
+   "n": 2206,
+   "zh": {
+    "t": "换一种“最可能得分”的取法",
+    "d": "最密 6 分窗口的命中率是 39.8%。逐周学一个平移量 38.9%,向中位数靠一半 37.9%,核密度众数 38.4%,三种窗口宽度取平均 39.8%。没有一种更好,保留最密窗口。"
+   },
+   "en": {
+    "t": "Other ways to pick the most likely score",
+    "d": "The densest 6-point window hits 39.8%. A shift learned week by week: 38.9%; half-way to the median: 37.9%; kernel-density mode: 38.4%; average of three window widths: 39.8%. Nothing beats the densest window."
+   }
+  },
+  {
+   "k": "spread",
+   "v": "rejected",
+   "m": "±3",
+   "a": 0.405,
+   "b": 0.379,
+   "n": 1621,
+   "zh": {
+    "t": "按位置缩放模拟分布的宽度",
+    "d": "QB 的模拟分布偏窄(实际平均误差 6.02,模拟 5.57),WR、TE 偏宽。按位置逐周缩放宽度后,±3 命中率从 40.5% 掉到 37.9%,Brier 分也变差。不采用;QB 把握度偏高的事实直接公布在表里。"
+   },
+   "en": {
+    "t": "Rescaling the simulated spread by position",
+    "d": "The QB distribution is slightly too tight (actual mean miss 6.02, simulated 5.57) and WR / TE slightly too wide. Rescaling week by week drops the ±3 hit rate from 40.5% to 37.9% and worsens the Brier score. Not adopted; the QB over-confidence is published in the table instead."
+   }
+  },
+  {
+   "k": "conf_cal",
+   "v": "rejected",
+   "m": "Brier",
+   "a": 0.22588,
+   "b": 0.2258,
+   "n": 1621,
+   "zh": {
+    "t": "把握度再校准",
+    "d": "按位置的比例校准:Brier 0.22588 → 0.22580,等于没变;整体保序回归:0.22666,更差。把握度整体已经校准(基准 0.2410),所以原样公布。"
+   },
+   "en": {
+    "t": "Recalibrating the stated confidence",
+    "d": "A per-position ratio: Brier 0.22588 → 0.22580, no change; a pooled isotonic map: 0.22666, worse. The stated confidence is already calibrated overall (base rate 0.2410), so it is published as is."
+   }
+  },
+  {
+   "k": "stack",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.311,
+   "b": 5.354,
+   "n": 7300,
+   "zh": {
+    "t": "把全部因素一次性堆进一个回归",
+    "d": "66 个因素同时进岭回归,样本外比简单融合更差。公开信息大多已在预测里,多加变量主要是加噪声。"
+   },
+   "en": {
+    "t": "Every factor at once in a single regression",
+    "d": "All 66 factors in one ridge regression do worse out of sample than the simple blend. Most public information is already in the number; more variables mostly add noise."
+   }
+  },
+  {
+   "k": "gapw",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.327,
+   "b": 5.33,
+   "n": 7677,
+   "zh": {
+    "t": "按分歧来源给三个权重",
+    "d": "把与共识的分歧拆成用量、效率、达阵三块分别加权(0.23 / 0.56 / 0.85):RMSE 略好(6.895 对 6.908),MAE 略差,不采用。"
+   },
+   "en": {
+    "t": "Three weights by source of the disagreement",
+    "d": "Splitting the gap to the consensus into volume, efficiency and touchdowns with separate weights (0.23 / 0.56 / 0.85): slightly better RMSE (6.895 vs 6.908), slightly worse MAE. Not adopted."
+   }
+  },
+  {
+   "k": "feeds",
+   "v": "blocked",
+   "m": null,
+   "a": null,
+   "b": null,
+   "n": null,
+   "zh": {
+    "t": "NFL.com 的官方预测接口",
+    "d": "原计划的第四个独立预测源。域名已加入白名单,但 api.fantasy.nfl.com 的 v1、v2 接口全部 301 跳转到一个新闻栏目页:接口已经下线,没有数据可测。(ESPN 的接口可用,结果见上。)"
+   },
+   "en": {
+    "t": "NFL.com projection feed",
+    "d": "Meant to be a fourth independent source. The host is on the allowlist now, but every v1 and v2 endpoint of api.fantasy.nfl.com answers 301 to a news section page: the feed has been retired and there is nothing to test. (ESPN's feed works; see above.)"
+   }
+  },
+  {
+   "k": "bd_room_boom",
+   "v": "watch",
+   "m": "hits",
+   "a": 17.17,
+   "b": 29,
+   "n": 137,
+   "zh": {
+    "t": "大胆预测 · 爆发(第四版规则,试验中)",
+    "d": "每周在共识可首发线以外(WR/RB 第 24 名以后、TE 第 12 名以后)、共识至少 3 分、没有被列为缺阵或大概率缺阵的人里,读收缩前的结构模型:模型给的前 12 名(TE 前 6)概率至少 12% 且高于共识隐含概率,按两者之差取前 3 人。2024 到 2026 第 13 周:137 次命中 29 次,共识预计 17.2(多出的区间 +3.8 到 +20.7,p 0.002);模型自己预计 29.4,总体上概率是准的,但 2024–25 偏低(22.2 对 26)、2026 偏高。2026 年单独 3 对 3.9,模型预计 7.2:今年没有优势。按各自的共识预计算,比简单的“模型分歧最大”规则多 3.4 次,不显著(p 0.24)。排序方式和 12% 的门槛是在约 30 个变体里看过结果后选的;全部候选人里模型的概率并不比共识好(AUC 0.694 对 0.705)。从 2026 第 14 周起冻结,只认前瞻记录。",
+    "w": "2024 – 2026 第 13 周 · 事后"
+   },
+   "en": {
+    "t": "Bold calls, breakout side (rule v4, on trial)",
+    "d": "Each week, among players outside the consensus start tier (WR/RB below 24th, TE below 12th) with a consensus of at least 3 points and not listed Out or Doubtful, reading the structural model before shrinkage: the model's chance of a top-12 (TE top-6) week is at least 12% and above the consensus-implied one; the top 3 by the difference. 2024 to 2026 wk 13: 29 hits in 137 vs 17.2 consensus-expected (p 0.002); the model itself expected 29.4, calibrated overall but low in 2024-25 (22.2 vs 26) and high in 2026. 2026 alone: 3 vs 3.9, model-expected 7.2: no edge this year. Against the simple biggest-model-gap rule, 3.4 more hits above each list's consensus expectation, not significant (p 0.24). The ranking and the 12% floor were picked after looking, among about 30 variants; across every candidate the model's chances rank no better than the consensus (AUC 0.694 vs 0.705). Frozen from 2026 wk 14; only the forward record counts.",
+    "w": "2024 – 2026 wk 13 · post hoc"
+   }
+  },
+  {
+   "k": "bd_room_bust",
+   "v": "watch",
+   "m": "hits",
+   "a": 23.78,
+   "b": 35,
+   "n": 132,
+   "zh": {
+    "t": "大胆预测 · 哑火(第三版规则,第四版沿用,试验中)",
+    "d": "共识可首发的人里,挑我们自己的数字比共识低至少 1 分、且哑火概率高于共识隐含概率的前 3 人;哑火 = WR/RB 第 36 名以后、TE 第 18 名以后,没出场算哑火。132 次命中 35 次,共识预计 23.8(区间 +1.4 到 +21.2);2024–25 单独 20 对 15.1,不显著;WR 没有优势(46 次中 12,预计 12.0);按我们自己的概率应中 30.1;按各自的共识预计算,比简单规则多 5.6 次,不显著(p 0.053)。Smith-Njigba 被列入 12 次,中 2 次,共识预计 1.7 次。事后选定,前瞻检验中。 第四版试过改用收缩前的模型挑哑火:挑出的人实际得分和同等共识的人一样(实际减共识 0.00,对照 +0.12),没有信号,所以沿用。",
+    "w": "2024 – 2026 第 13 周 · 事后"
+   },
+   "en": {
+    "t": "Bold calls, flop side (rule v3, kept in v4, on trial)",
+    "d": "Among the consensus start tier: the 3 whose own number is at least 1 point below the consensus and whose bust chance beats the consensus-implied one; bust = outside the top 36 WR/RB or top 18 TE, a no-show counts. 35 hits in 132 vs 23.8 expected (range +1.4 to +21.2); 2024-25 alone 20 vs 15.1, not significant; no WR edge (12 in 46 vs 12.0); our own chances expected 30.1; against the simple rule, 5.6 more hits above each list's consensus expectation, not significant (p 0.053). Smith-Njigba was a take 12 times: 2 hits vs 1.7 expected. Chosen after the fact; on forward trial. v4 tried picking flops by the unshrunk model instead: its picks scored like other players with the same consensus (actual minus consensus 0.00 vs +0.12 for matched players), no signal, so the v3 rule stays.",
+    "w": "2024 – 2026 wk 13 · post hoc"
+   }
+  },
+  {
+   "k": "bd_room_v1",
+   "v": "rejected",
+   "m": "hits",
+   "a": 11.42,
+   "b": 14,
+   "n": 91,
+   "zh": {
+    "t": "大胆预测第一版(预先登记):按“我们的概率 − 共识概率”排序",
+    "d": "唯一一版先写好规则再看结果的。爆发 91 次中 14,共识预计 11.4(p 0.17),2026 年 2 对 3.8;哑火 126 次中 30,预计 30.6(p 0.57)。两条分别拟合的概率曲线斜率不同,排序挑中的是曲线形状造成的假象(哑火一边多是分歧为零的头部 WR)。失败。",
+    "w": "2024 – 2026 第 13 周 · 爆发"
+   },
+   "en": {
+    "t": "Bold takes v1 (pre-registered): rank by our chance minus the consensus chance",
+    "d": "The only version written down before looking. Boom 14 hits in 91 vs 11.4 expected (p 0.17), 2026 2 vs 3.8; bust 30 in 126 vs 30.6 (p 0.57). The two separately fitted curves have different slopes, so the ranking picked curve-shape artifacts (for bust, top WRs at zero gap). Failed.",
+    "w": "2024 – 2026 wk 13 · boom"
+   }
+  },
+  {
+   "k": "bd_room_v2",
+   "v": "rejected",
+   "m": "hits",
+   "a": 7.88,
+   "b": 14,
+   "n": 138,
+   "zh": {
+    "t": "大胆预测第二版:按公布数字(含专家排名层)的分歧排序",
+    "d": "爆发 138 次中 14,预计 7.9,区间 −0.1 到 +13.0,含 0;哑火 132 次中 34,预计 25.4,区间 −0.6 到 +17.8,含 0。由专家排名层推动的判断不如共识(爆发 2 对 2.1,哑火 2 对 5.8),所以第三版为了前后一致完全不用这一层。",
+    "w": "2024 – 2026 第 13 周 · 爆发 · 事后"
+   },
+   "en": {
+    "t": "Bold takes v2: rank by the gap in the published number (with the expert-ranking layer)",
+    "d": "Boom 14 hits in 138 vs 7.9 expected, range -0.1 to +13.0, includes 0; bust 34 in 132 vs 25.4, range -0.6 to +17.8, includes 0. Takes driven by the expert-ranking layer scored at or below the consensus (boom 2 vs 2.1, bust 2 vs 5.8), so v3 never uses that layer, for consistency.",
+    "w": "2024 – 2026 wk 13 · boom · post hoc"
+   }
+  },
+  {
+   "k": "bd_room_v3b",
+   "v": "rejected",
+   "m": "hits",
+   "a": 8.82,
+   "b": 21,
+   "n": 138,
+   "zh": {
+    "t": "大胆预测第三版的爆发一边:读收缩后的公布数字(已退役)",
+    "d": "回测 138 次中 21,共识预计 8.8(多出的区间 +4.3 到 +21.2;2026 年 5 对 2.2)。退役不是因为回测失败,而是因为太胆小:公布数字只保留模型分歧的一部分(本周是 0.55 × 截断在 ±3 分的分歧,系数每周重估),模型部分最多只能把数字推离共识约 1.65 分,所以爆发卡几乎都只能写“+1.5 到 +1.65 分”,挑出来的都是深度冷门(共识中位排名第 52,我们给的概率中位数 7%,中间一半 5% 到 11%)。它在第 14 周写下的名单照样计分,单独存档。",
+    "w": "2024 – 2026 第 13 周 · 事后"
+   },
+   "en": {
+    "t": "Bold takes v3, boom side: reads the shrunk published number (retired)",
+    "d": "Backtest 21 hits in 138 vs 8.8 consensus-expected (excess range +4.3 to +21.2; 2026 5 vs 2.2). Retired not for failing but for being timid: the published number keeps only part of the model's disagreement (this week 0.55 × a gap clipped at ±3 points, refit each week), so the model part can move it only about 1.65 points from the consensus; the boom cards nearly all said “+1.5 to +1.65”, and the picks were deep long shots (median consensus rank 52; our chance a median 7%, middle half 5% to 11%). Its week-14 list is still scored, as an archive.",
+    "w": "2024 – 2026 wk 13 · post hoc"
+   }
+  },
+  {
+   "k": "bd_role",
+   "v": "rejected",
+   "m": "hits",
+   "a": 4.96,
+   "b": 5,
+   "n": 36,
+   "zh": {
+    "t": "角色变化型爆发(Wallace 那一类)",
+    "d": "新首发、队友缺阵空出的目标、上场比例跳升等角色变化,能否让冷门球员更常打进前 12(TE 前 6)。2024–25 设计:78 次中 8,共识预计 11.2,还不如简单分歧规则(11);2026 第 2–13 周只跑一次:36 次中 5,预计 5.0。角色模型给 Wallace 第 13 周的概率是 2.8%,共识 2.9%:这一类爆发赛前看不出来。",
+    "w": "2026 第 2–13 周 · 只跑一次"
+   },
+   "en": {
+    "t": "Role-change booms (the Wallace kind)",
+    "d": "Do role changes (a new starter, targets vacated by injured teammates, a jump in snap share) make long shots finish top 12 (TE top 6) more often? Designed on 2024-25: 8 hits in 78 vs 11.2 consensus-expected, worse than the simple gap rule (11). Run once on 2026 wk 2-13: 5 in 36 vs 5.0. The role model gave Wallace 2.8% in week 13, the consensus 2.9%: this kind of boom was not visible before kickoff.",
+    "w": "2026 wk 2–13 · run once"
+   }
+  },
+  {
+   "k": "bd_tail",
+   "v": "rejected",
+   "m": "hits",
+   "a": 5.36,
+   "b": 5,
+   "n": 39,
+   "zh": {
+    "t": "大起大落型爆发(Barner 那一类)",
+    "d": "得分历来波动大、靠达阵、门线或深传角色的球员,是否比均值所暗示的更常打出顶级周(QB 前 6、RB 前 12、WR 前 18、TE 前 6)。2024–25 最好的版本 81 次中 19,预计 13.2(p 0.0495);2026 第 1–13 周只跑一次:39 次中 5,预计 5.4,方向反了。没有迹象表明靠达阵、门线和深传的角色比均值所暗示的更常爆发。",
+    "w": "2026 第 1–13 周 · 只跑一次"
+   },
+   "en": {
+    "t": "Fat-tailed booms (the Barner kind)",
+    "d": "Do players with volatile histories or touchdown-dependent, goal-line or deep roles have elite weeks (QB top 6, RB top 12, WR top 18, TE top 6) more often than their mean implies? Best 2024-25 version 19 in 81 vs 13.2 (p 0.0495); run once on 2026 wk 1-13: 5 in 39 vs 5.4, the wrong direction. No sign that touchdown, goal-line and deep roles boom more often than their mean implies.",
+    "w": "2026 wk 1–13 · run once"
+   }
+  },
+  {
+   "k": "bd_volume",
+   "v": "rejected",
+   "m": "hits",
+   "a": 8.0,
+   "b": 12,
+   "n": 39,
+   "zh": {
+    "t": "脆弱用量型哑火(Smith-Njigba 那一类)",
+    "d": "目标高度集中、球队传球量可能下滑的头部球员,是否更常拿不到共识一半的分数。2024–25:96 次中 24,预计 19.2(p 0.14);2026 第 1–13 周只跑一次:39 次中 12,预计 8.0(p 0.10)。多出来的命中全部落在信心榜和哑火风险榜已经标出的人身上;唯一前后一致的线索是“上一场的首发 QB 本周缺阵”。",
+    "w": "2026 第 1–13 周 · 只跑一次"
+   },
+   "en": {
+    "t": "Fragile-volume busts (the Smith-Njigba kind)",
+    "d": "Do stars with concentrated targets on a team that may pass less score under half their consensus more often? 2024-25: 24 in 96 vs 19.2 (p 0.14); run once on 2026 wk 1-13: 12 in 39 vs 8.0 (p 0.10). The excess sits entirely in players already on the conviction or dud-risk lists; the only consistent clue is that last game's starting QB is out.",
+    "w": "2026 wk 1–13 · run once"
+   }
+  },
+  {
+   "k": "bd_market",
+   "v": "watch",
+   "m": "hits",
+   "a": 9.75,
+   "b": 12,
+   "n": 36,
+   "zh": {
+    "t": "定价偏差型哑火:直接挑公布数字比共识低得最多的 3 个首发",
+    "d": "最简单的规则。2024–25:78 次中 24,预计 15.7(p 0.014,平局平分后 0.052);2026 第 2–13 周只跑一次:36 次中 12,预计 9.8(p 0.16);合计 36 对 25.5(p 0.009;平局平分后 p 0.028,去掉球队换了 QB 的周后 p 0.057,都比这个数弱)。但按我们自己公布的数字本来就预计 11.9 次:它没有超出已经公布的数字。观察中;它的想法已并入大胆预测的排序。",
+    "w": "2026 第 2–13 周 · 只跑一次"
+   },
+   "en": {
+    "t": "Pricing-error busts: the 3 starters most below the consensus in our published number",
+    "d": "The simplest rule. 2024-25: 24 in 78 vs 15.7 (p 0.014; 0.052 with ties shared); run once on 2026 wk 2-13: 12 in 36 vs 9.8 (p 0.16); combined 36 vs 25.5 (p 0.009; 0.028 with ties shared and 0.057 without team-weeks where the QB changed, both weaker). But our own published number already expected 11.9 in 2026: nothing beyond what we publish. On watch; its idea is part of the bold-take ranking.",
+    "w": "2026 wk 2–13 · run once"
+   }
+  },
+  {
+   "k": "bd_shootout",
+   "v": "rejected",
+   "m": "hits",
+   "a": 26.72,
+   "b": 28,
+   "n": 316,
+   "zh": {
+    "t": "预期对攻战:比赛总分盘口最高的五分之一",
+    "d": "2024–25 的一个诊断里,总分盘口最高五分之一比赛中的球员,打出顶级周的次数比共识隐含多 32%(90 对 68.3,p 0.0003;按之后冻结的阈值重算为 83 对 63.7)。先写下阈值(RB/WR 总分 > 48,QB/TE > 47.5)再在 2026 第 1–13 周只跑一次:316 人次中 28,预计 26.7(p 0.45)。失败。",
+    "w": "2026 第 1–13 周 · 只跑一次"
+   },
+   "en": {
+    "t": "Expected shootouts: the top fifth of market game totals",
+    "d": "In a 2024-25 diagnostic, players in the top fifth of market game totals had elite weeks 32% more often than the consensus implied (90 vs 68.3, p 0.0003; 83 vs 63.7 with the thresholds as later frozen). With the thresholds written down first (total above 48 for RB/WR, 47.5 for QB/TE), run once on 2026 weeks 1-13: 28 in 316 vs 26.7 (p 0.45). Failed.",
+    "w": "2026 wk 1–13 · run once"
+   }
+  }
+ ]
+}

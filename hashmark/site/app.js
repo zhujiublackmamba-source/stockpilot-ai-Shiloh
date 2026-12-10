@@ -1161,7 +1161,7 @@
     const lg = S.lang === 'zh' ? 'zh' : 'en', cnt = (v) => N.items.filter((x) => x.v === v).length;
     const fm = (m, v) => (v == null ? '–' : m === 'hits' ? (Number.isInteger(v) ? String(v) : (+v).toFixed(1)) : m === '±3' || m === 'P@10' ? pct(v, 1) : m === '15+' ? (+v).toFixed(1) : m === 'Brier' ? v.toFixed(4) : m === 'IC' ? v.toFixed(3) : m === 't' ? sg(v, 2) : m === 'ΔMAE' ? v.toFixed(4) : v.toFixed(3));
     const rows = N.items.map((x) => { const y = x[lg] || x.en; return `<tr class="static"><td><span class="tag nb ${x.v}">${t('nb_' + x.v)}</span></td><td class="nbt"><b>${esc(y.t)}</b><p>${esc(y.d)}</p></td>
-      <td class="n">${x.m ? `<span class="dim">${x.m === 'hits' ? t('nbHits') : x.m}</span><br>${x.a == null ? '' : fm(x.m, x.a) + ' → '}<b>${fm(x.m, x.b)}</b>` : '<span class="dim">–</span>'}</td><td class="n dim">${x.n == null ? '–' : x.n.toLocaleString()}</td></tr>`; }).join('');
+      <td class="n">${x.m ? `<span class="dim">${x.m === 'hits' ? t('nbHits') : x.m}</span>${y.w ? `<br><span class="dim nbw">${esc(y.w)}</span>` : ''}<br>${x.a == null ? '' : (x.m === 'hits' ? (+x.a).toFixed(1) : fm(x.m, x.a)) + ' → '}<b>${fm(x.m, x.b)}</b>` : '<span class="dim">–</span>'}</td><td class="n dim">${x.n == null ? '–' : x.n.toLocaleString()}</td></tr>`; }).join('');
     return `<section class="card lab"><h3>${pre ? t('bdTryT') : t('nbT')}<small>${pre ? t('bdTryS') : t('nbS', N.date, N.window, N.items.length, cnt('adopted'), cnt('rejected'))}</small></h3>
       <div class="tablebox"><table class="grid nbk"><thead><tr><th>${t('nbH1')}</th><th>${t('nbH2')}</th><th class="n">${pre ? t('bdTryH') : t('nbH3')}</th><th class="n">${t('rpPn')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="pad note">${pre ? t('bdTryN') : t('nbNote')}</div></section>`;
@@ -2040,7 +2040,7 @@
     if (c.bk && (c.bk.r <= 20 || c.bk.call)) o.push(`<span class="rs">${t('cardBk', pct(c.bk.p, 1), pct(c.bk.c, 1))}</span>${c.bk.call ? `<span class="tag live">${t('bkCall')}</span>` : ''}`);
     if (c.rk) o.push(`<span class="rs">${t('cardRk', pct(c.rk.p, 1), c.rk.r, c.rk.n)}</span>`);
     if (c.ro) o.push(`<span class="rs">${t('rl_' + c.ro.t)} · ${t('cardRo', f2(c.ro.x), pct(c.ro.p1, 1))}</span>`);
-    if (c.bd) o.push(`<a class="rs ${c.bd.s === 'boom' ? 'upc' : 'dnc'}" href="#bold">${t('cardBd_' + c.bd.s, pct(c.bd.p, 1), pct(c.bd.c, 1))} →</a>`);
+    if (c.bd) o.push(`<a class="rs ${c.bd.s === 'boom' ? 'upc' : 'dnc'}" href="#bold">${t('cardBd_' + c.bd.s, pct(c.bd.p, 1), pct(c.bd.c, 1), f1(c.bd.cons), f1(c.bd.ours))} →</a>`);
     return o.length ? `<section class="card"><h3>${t('cardT')}<small><a href="#calls">${t('calls')} →</a></small></h3><div class="pad rsc">${o.join('')}</div></section>` : '';
   }
   function renderCalls() {
@@ -2069,98 +2069,120 @@
   Object.assign(L.zh, {
     bold: '大胆预测',
     bdT: '第 {0} 周 <mark>大胆预测</mark>',
-    bdP: '我们自己的数字和专家共识分歧最大的几个人:三个可能意外爆发,三个可能意外哑火。<b>仍在试验中,还没有被证明的优势。</b>每个人给两个概率:同一套方法分别读共识和读我们的数字算出来,并排放着,不做取整美化。这些判断都不改动公布的预测。共识数据下载于 {1};{2}',
-    bdLogged: '这份名单于 {0} 写入记录,之后不再改动。', bdNotLogged: '这份名单本次构建没有写入记录。',
-    bdK0: '前瞻记录 · 从{0}开始 · 唯一干净的检验',
-    bdK1: '爆发回测命中 · 共识预计 {0} · 事后选定', bdK2: '哑火回测命中 · 共识预计 {0} · 事后选定', bdK3: '全池排序 AUC · 共识 {0} · 没有差别',
+    bdP: '我们自己的数字和专家共识分歧最大的几个人:三个可能意外爆发,三个可能意外哑火。<b>仍在试验中,还没有被证明的优势。</b>每个人给两个概率:同一套方法分别读共识和读我们的数字算出来,并排放着,不做取整美化。这些判断都不改动公布的预测。{0} {1}',
+    bdCons: '名单所用的共识数据下载于 {0}。', bdConsNow: '名单所用的共识数据下载于 {0};本次构建的共识下载于 {1},只用于“按最新数据”的提示。',
+    bdLog_git: '这份名单于 {0} 写入记录,{1} 提交到代码库,之后不再改动。', bdLog_git0: '这份名单于 {0} 写入记录,已提交到代码库(这份副本看不到最早的提交时间),之后不再改动。',
+    bdLog_file: '这份名单于 {0} 写入记录文件,但还没有提交到代码库:每日自动更新从干净副本重建时会重新写入,时间和人选都可能变,所以还不算冻结。',
+    bdLog_new: '这份名单由本次构建于 {0} 写入记录文件,还没有提交到代码库:下一次每日自动更新会重新写入,时间和人选都可能变,所以还不算冻结。',
+    bdLog_unreadable: '记录文件无法读取,本次没有写入,也没有覆盖它;这份名单不算记录。', bdLog_off: '这是对指定周的重建,不写入记录;这份名单不算记录。',
+    bdLog_thin: '本次共识数据不完整({0}),不写入记录;这份名单不算记录。', bdLog_late: '比赛已经开始,来不及在开球前写入记录;这份名单不算记录。',
+    bdK0: '前瞻记录(命中 / 判断)· 从{0}开始 · 唯一干净的检验{1}', bdPend: ' · {0} 次待计分',
+    bdK1: '爆发回测命中 · 共识预计 {0} · 事后选定', bdK2: '哑火回测命中 · 共识预计 {0} · 事后选定', bdK3: '全池排序 AUC · 爆发 / 哑火 · 共识 {0} / {1} · 没有差别',
     bdBoomH: '冷门爆发 · 未经证实', bdBustH: '可能哑火 · 未经证实',
-    bdEvB: '爆发 = 本周 WR / RB 前 12 名或 TE 前 6 名(PPR)· 只从共识排在可首发线以外的人里挑',
+    bdEvB: '爆发 = 本周 WR / RB 前 12 名或 TE 前 6 名(PPR);没出场算落空 · 只从共识排在可首发线以外的人里挑',
     bdEvU: '哑火 = 本周 WR / RB 第 36 名以后或 TE 第 18 名以后;没出场算哑火 · 只从共识可首发的人里挑',
     bdPo: '我们的概率', bdPc: '共识隐含',
     bdLine: '共识 {0} 分({1} 第 {2})→ 我们 <b>{3}</b> 分({4})', bdPub: ' · 公布数字 {0}',
     bdNone: '这一周没有符合规则的人(要求分歧至少 1 分,且我们的概率高于共识隐含概率)。',
-    bdNext: '下一位:{0}', bdTie: '第三个名额与 {0} 并列 {1} 分,按规则用原始模型分歧、共识分数、球员编号依次决出。',
+    bdNext: '下一位:{0}', bdGap: '分歧', bdNoRec: '比赛已开始,未写入记录', bdTie: '第三个名额与 {0} 并列 {1} 分,按规则用原始模型分歧、共识分数、球员编号依次决出。',
     bdDiffers: '按最新数据,规则现在会选 {0};记录不改。', bdSkipped: '比赛已开始、未写入记录:{0}。',
     bdGone: '按最新数据已不在名单(记录不改)', bdSame: '同场:{0}', bdStreak: '连续第 {0} 周入选', bdSeas: '本季此前入选 {0} 次 · 中 {1} · 共识预计 {2}',
     bdF_cv_up: '也在信心榜(看高)', bdF_cv_dn: '也在信心榜(看低)', bdF_call: '也是爆发“点名”', bdF_rk3: '也在哑火风险前 3', bdF_ro: '特殊冲球角色',
     bdSideB: '回测里 {3} 的爆发判断落空:这是冷门,不是预言。回测 {0} 次中 {1},共识预计 {2}。',
-    bdSideU: '哑火判断大多数也会落空。回测 {0} 次中 {1},共识预计 {2};WR 没有优势({3})。',
+    bdSideU: '哑火判断大多数也会落空。回测 {0} 次中 {1},共识预计 {2};WR 没有优势({3})。', bdWr: '{0} 次中 {1},共识预计 {2}',
     bw_tg: '目标:我们 {0},共识 {1}', bw_car: '冲球:我们 {0},共识 {1}', bw_td: '达阵:我们 {0},共识 {1}', bw_eff: '每次触球码数:我们 {0},共识 {1}',
     bw_model: '模型 {0} 分,共识 {1}', bw_num: '我们 {0} 分,共识 {1}', bw_fl: '因子层 · {0} {1} 分', bw_tac: '战术层 {0} 分',
     bw_gl: '预计每场门线冲球 {0} 次', bw_vac: '队友缺阵,{1}份额预计 {0}', bw_ret: '队友回归,{1}份额预计 −{0}', bw_snap: '近期上场 {0}(长期 {1})', bw_snapdn: '近期上场 {0}(长期 {1})',
     bw_imp: '球队预期得分 {0}', bw_implo: '球队预期得分只有 {0}', bw_qbout: '上一场的首发 QB {0}:{1}', bw_q: '本周出战成疑', bw_tgS: '目标', bw_carS: '冲球',
-    bdRecT: '回测战绩', bdRecS: '事后选定 · 每周只用当时已知的数据 · 区间为按周重抽样 95%',
+    bdRecT: '回测战绩', bdRecS: '事后选定 · 每周的概率只用更早几周的数据拟合 · 区间为按周重抽样 95% · 已知的前视偏差见“方法与限制”',
     bdPost: '这条规则是在看过这些结果之后定下的(这是第三版;预先登记的第一版失败了),所以回测会高估今后的表现。约 150 次以上的比较没有做多重检验校正。',
-    bdH0: '窗口', bdH1: '判断', bdH2: '命中', bdH3: '共识预计', bdH4: '我们预计', bdH5: '多出(95% 区间)', bdH6: 'p', bdH7: '简单规则命中',
+    bdH0: '窗口', bdH1: '判断', bdH2: '命中', bdH3: '共识预计', bdH4: '我们预计', bdH5: '多出', bdH5r: '(95% 区间)', bdH6: 'p', bdH7: '简单规则命中',
     bdW_dev: '2024–2025', bdW_pre: '2026 第 1–{0} 周', bdW_all: '合计',
-    bdRec1: '“简单规则”= 同一批人里直接挑公布数字分歧最大的人,每周挑同样多;平局平分名额。“我们预计”= 按我们自己的概率应该命中的次数:爆发一边我们的概率偏保守,哑火一边偏乐观。',
-    bdRec2: '爆发:去掉最好的 3 周仍多出 {0};{1} 次判断同时出现在信心榜或“点名”上(中 {2},预计 {3}),其余 {4} 次中 {5}(预计 {6})。去掉换 QB 的周:{7} 次中 {8},预计 {9}(p {10})。',
-    bdRec3: '哑火:去掉最好的 3 周仍多出 {0};{1} 次同时在信心榜或哑火风险前 3(中 {2},预计 {3}),其余 {4} 次中 {5}(预计 {6})。去掉换 QB 的周:{7} 次中 {8},预计 {9}(p {10})。',
+    bdRec1: '“简单规则”= 同一批人里直接挑公布数字分歧最大的人,每周挑同样多;平局平分名额。“我们预计”= 按我们自己的概率应该命中的次数:两边都比实际命中少(爆发 {0} 对 {1},哑火 {2} 对 {3}),也就是说在这些人身上我们的概率也偏保守;哑火一边的校准还不均匀。',
+    bdClean: '去掉没出场的判断(没出场按 0 分:爆发算落空,哑火算命中):爆发 {0} 次中 {1},共识预计 {2}(去掉 {3} 次);哑火 {4} 次中 {5},共识预计 {6}(去掉 {7} 次)。',
+    bdRec2: '爆发:去掉最好的 3 周仍多出 {0};{1} 次判断同时出现在信心榜或“点名”上(中 {2},预计 {3}),其余 {4} 次中 {5}(预计 {6})。去掉球队换了 QB 的判断:{7} 次中 {8},预计 {9}(p {10})。',
+    bdRec3: '哑火:去掉最好的 3 周仍多出 {0};{1} 次同时在信心榜或哑火风险前 3(中 {2},预计 {3}),其余 {4} 次中 {5}(预计 {6})。去掉球队换了 QB 的判断:{7} 次中 {8},预计 {9}(p {10})。',
     bdRec4: '在全部候选人里(爆发 {0} 人次、哑火 {1} 人次),我们的概率与共识的排序能力一样(AUC {2} 对 {3};{4} 对 {5}):如果有优势,也只在分歧最大的这几个人身上。',
+    bdRec4x: '例外:{0}{1}一边的全池对数似然比共识高 {2}(区间 {3} 到 {4})。',
     bdFwT: '前瞻记录', bdFwS: '从{0}开始 · 赛前写入,赛后按数据统计计分',
-    bdFw0: '第一份名单已于 {0} 写入记录({1})。比赛结束后在这里计分:命中数对共识预计、对我们自己的概率、对简单规则。要去掉“未经证实”,至少要 30 个前瞻周,多出的命中 p < 0.05,且不比简单规则差;30 周后仍为负,这一边就撤掉或改叫“最大分歧”,不再声称有优势。',
-    bdFwFile: '记录文件 pipeline/bold_log.json',
-    bdFwRow: '{0} 周:{1} 次中 {2},共识预计 {3},我们预计 {4}{5}', bdFwP: ',多出 {0}(区间 {1} 到 {2},p {3})', bdFwSrc: '赛前记录 {0} 周 · 事后重算 {1} 周(不算干净检验)',
-    bdLastT: '第 {0} 周 · 结果', bdLast_back: '回测:规则当时还不存在,用当时的数据重算', bdLast_log: '赛前写入记录的名单', bdLast_rerun: '这一周没有赛前记录,按规则事后重算(不算干净检验)',
+    bdFw0: '计分对比三样:共识预计的命中数、我们自己的概率预计的命中数、简单规则(同一批人里公布数字分歧最大的同样多个人)的命中数。只有开球前写入记录的周才算数;没有记录的周按规则事后重算,单独列出,不算干净检验。要去掉“未经证实”,至少要 30 个记录周,多出的命中 p < 0.05,且不比简单规则差;30 周后仍为负,这一边就撤掉或改叫“最大分歧”,不再声称有优势。记录文件:pipeline/bold_log.json。',
+    bdFwRow: '记录 {0} 周:{1} 次中 {2},共识预计 {3},我们预计 {4}{5}。', bdFwP: ',多出 {0}(区间 {1} 到 {2},p {3})',
+    bdFwGap: '简单规则同期命中 {0}(共识预计 {1}),比它多出的 p {2}。', bdFwClean: '去掉 {3} 次没出场:{0} 次中 {1},共识预计 {2}。',
+    bdFwNone: '还没有计过分的记录周。', bdFwPend: '{0} 等待数据统计。', bdFwRe: '另有 {0} 周没有赛前记录,按规则事后重算:{1} 次中 {2},共识预计 {3}(不算干净检验)。',
+    bdLastT: '第 {0} 周 · 结果', bdLast_back: '回测:规则当时还不存在,按规则事后重算(概率只用更早几周拟合)', bdLast_log: '赛前写入记录的名单', bdLast_rerun: '这一周没有赛前记录,按规则事后重算(不算干净检验)',
     bdLH1: '名次', bdLH2: '概率 · 我们 / 共识', bdBoomS: '爆发', bdBustS: '哑火', bdNs: '没出场',
     nbHits: '命中', bdTryH: '共识预计 → 实际命中', bdTryN: '指标列:按共识隐含概率应该命中的次数 → 实际命中次数(样本是判断或标记的人次)。各条研究线的事件定义略有不同,见每条说明。这些是手工记录,不随每日更新重算;上面的战绩会重算。',
-    bdTryT: '试过的方法', bdTryS: '四条研究线 + 一个预先写下的单次检验 · 每条都由独立复核者在 2026 第 1–13 周只跑一次',
+    bdTryT: '试过的方法', bdTryS: '前四行是大胆预测规则本身(第一到第三版,在 2024 到 2026 第 13 周上事后回测;只有第一版是先写好规则再看结果的)· 后五行是研究线和一个预先写下的检验,各由独立复核者在 2026 年的留出周上只跑一次 · 每行的窗口写在指标列',
     bdMT: '方法与限制',
-    bdM1: '<b>名单规则(第三版,{0}起冻结)。</b>可首发线:共识在本位置排第 {1} 名以内(TE 第 {2})。爆发只从线外、共识至少 {3} 分、没有被列为缺阵或大概率缺阵的人里挑;哑火只从线内挑。“我们的数字”= 公布的预测减去专家排名那一层,也就是我们自己的模型加上我们自己的修正层(本周专家排名数据为空,所以两者相同)。条件:分歧至少 {4} 分,且我们的概率高于共识隐含概率;每边按分歧取前 {5} 名。',
+    bdM1: '<b>名单规则(第三版,{0}起冻结)。</b>可首发线:共识在本位置排第 {1} 名以内(TE 第 {2})。爆发只从线外、共识至少 {3} 分、没有被列为缺阵或大概率缺阵的人里挑;哑火只从线内挑。“我们的数字”= 公布的预测减去专家排名那一层,也就是我们自己的模型加上我们自己的修正层({6})。条件:分歧至少 {4} 分,且我们的概率高于共识隐含概率;每边按分歧取前 {5} 名。',
     bdM2: '<b>概率怎么来的。</b>每个位置一条逻辑回归(L2,λ = {0}),输入是标准化的预测分数和它的平方,只用更早几周已有结果的数据拟合;同一套方法分别读共识和读我们的数字,所以两个概率的差别只来自读的是哪个预测。',
     bdM3: '<b>理由不是原因。</b>每个人下面的一两条“理由”说明我们的数字为什么和共识不同(模型部分按目标、冲球、达阵、效率中最大的一项命名,再加因子层或战术层),或者补充一个赛前事实。它们不是被证明的原因。',
-    bdM4: '<b>重复和同场。</b>同一个人可能连续多周入选(Smith-Njigba 在回测里作为哑火判断出现了 12 次,只中 2 次,共识预计 1.7 次);两个判断可能在同一场比赛,一场比赛就能左右一周的结果。和信心榜、“点名”等名单重叠的判断不算额外证据:它们大多来自同一个信号。',
-    bdM5: '<b>时间。</b>本周名单用的是周中下载的共识和当时的伤病标签;历史回测用的是开球前最后的共识,周中与开球前的差别还没有办法测。名单在本周第一次构建时写入记录;开球后的比赛里的人不会再被补进记录。周四的比赛必须在开球前写入。',
-    bdM6: '<b>已知的偏差。</b>历史数据里的四分卫是实际首发(赛前并不总能知道),这会让回测略微偏乐观;去掉换 QB 的周后结果见上。2024–25 也被用来调过模型参数,所以那两年对参数来说是样本内。',
-    cardBd_boom: '大胆预测 · 爆发 {0}(共识隐含 {1})', cardBd_bust: '大胆预测 · 哑火 {0}(共识隐含 {1})',
+    bdM1e0: '本周专家排名页面还太薄,不足以使用,这一层为 0,所以两者相同', bdM1e1: '本周这一层不为 0,卡片上另外标出公布数字',
+    bdM4: '<b>重复和同场。</b>同一个人可能连续多周入选(回测里入选最多的是 {0}:作为{1}判断出现 {2} 次,中 {3} 次,共识预计 {4} 次);两个判断可能在同一场比赛,一场比赛就能左右一周的结果。和信心榜、“点名”等名单重叠的判断不算额外证据:它们大多来自同一个信号。',
+    bdM5: '<b>时间。</b>本周名单用的是周中下载的共识和当时的伤病标签;开球前的最新消息可能把共识推向我们,也可能推离我们。历史回测用的是开球前最后的共识,周中与开球前的差别还没有办法测。名单在本周第一次构建时写入记录;已经开球的比赛里的人不会再被补进记录。{0}',
+    bdThu0: '周四的 {0} 里没有入选的人{1}。', bdThuAt: ';名单在它开球前写入记录', bdThu1: '周四的 {0} 里有 {1};名单{2}于它开球前写入记录。', bdThuNo: '没有',
+    bdM6: '<b>已知的前视偏差。</b>历史数据里的四分卫是实际首发,赛前并不总能知道:去掉球队换了 QB 的判断后,爆发多出的命中从 {0} 降到 {1},哑火从 {2} 降到 {3}。2026 第 1–13 周的共识是事后(2026-12-09)才下载的,无法核实它们就是赛前最后的版本。2024–25 也被用来调过模型参数,所以那两年对参数来说是样本内。',
+    bdMissing: '这一次数据更新没有生成大胆预测(流水线的这一步失败了,不影响预测本身)。',
+    cardBd_boom: '大胆预测 · 爆发 · 共识 {2} → 我们 {3} · 概率 {0}(共识隐含 {1})', cardBd_bust: '大胆预测 · 哑火 · 共识 {2} → 我们 {3} · 概率 {0}(共识隐含 {1})',
   });
   Object.assign(L.en, {
     bold: 'Bold takes',
     bdT: 'Week {0} <mark>bold takes</mark>',
-    bdP: 'The players where our own number disagrees most with the expert consensus: three who could boom against expectations, three who could bust. <b>On trial, no proven edge yet.</b> Each player gets two chances, from one method reading either the consensus or our number, side by side and not rounded up. None of this moves the published projection. Consensus downloaded {1}; this list {2}',
-    bdLogged: 'was put on record {0} and is not changed afterwards.', bdNotLogged: 'was not put on record by this build.',
-    bdK0: 'Forward record · since {0} · the only clean test',
-    bdK1: 'Boom backtest hits · consensus expected {0} · chosen after the fact', bdK2: 'Bust backtest hits · consensus expected {0} · chosen after the fact', bdK3: 'Whole-pool AUC · consensus {0} · no difference',
+    bdP: 'The players where our own number disagrees most with the expert consensus: three who could boom against expectations, three who could bust. <b>On trial, no proven edge yet.</b> Each player gets two chances, from one method reading either the consensus or our number, side by side and not rounded up. None of this moves the published projection. {0} {1}',
+    bdCons: 'The consensus this list used was downloaded {0}.', bdConsNow: 'The consensus this list used was downloaded {0}; this build\'s consensus was downloaded {1} and is used only for the “on the latest numbers” notes.',
+    bdLog_git: 'This list was put on record {0} and committed to the repository {1}; it is not changed afterwards.', bdLog_git0: 'This list was put on record {0} and is committed to the repository (this copy cannot see when it was first committed); it is not changed afterwards.',
+    bdLog_file: 'This list was written to the record file {0} but is not committed to the repository yet: the daily refresh rebuilds from a clean copy and writes it again, so its time and picks can still change; it is not frozen yet.',
+    bdLog_new: 'This build wrote this list to the record file {0}; it is not committed to the repository yet, so the next daily refresh writes it again and its time and picks can still change; it is not frozen yet.',
+    bdLog_unreadable: 'The record file could not be read, so this build neither wrote nor overwrote it; this list is not on record.', bdLog_off: 'This is a rebuild of a chosen week, which never writes the record; this list is not on record.',
+    bdLog_thin: 'This build\'s consensus pull is incomplete ({0}), so nothing was written; this list is not on record.', bdLog_late: 'The games have already started, too late to go on record before kickoff; this list is not on record.',
+    bdK0: 'Forward record (hits / takes) · since {0} · the only clean test{1}', bdPend: ' · {0} pending',
+    bdK1: 'Boom backtest hits · consensus expected {0} · chosen after the fact', bdK2: 'Bust backtest hits · consensus expected {0} · chosen after the fact', bdK3: 'Whole-pool AUC · boom / bust · consensus {0} / {1} · no difference',
     bdBoomH: 'Long shots, unproven', bdBustH: 'Fade watch, unproven',
-    bdEvB: 'Boom = finishes top 12 WR / RB or top 6 TE this week (PPR) · picked only from players the consensus has outside the start tier',
+    bdEvB: 'Boom = finishes top 12 WR / RB or top 6 TE this week (PPR); a no-show counts as a miss · picked only from players the consensus has outside the start tier',
     bdEvU: 'Bust = finishes outside the top 36 WR / RB or top 18 TE; a no-show counts · picked only from players the consensus has inside the start tier',
     bdPo: 'our chance', bdPc: 'consensus-implied',
     bdLine: 'Consensus {0} pts ({1} #{2}) → ours <b>{3}</b> ({4})', bdPub: ' · published {0}',
     bdNone: 'No player meets the rule this week (a gap of at least 1 point and our chance above the consensus-implied one).',
-    bdNext: 'Next in line: {0}', bdTie: 'The third slot was tied with {0} at {1} points and broken by the rule: raw model gap, then consensus points, then player id.',
+    bdNext: 'Next in line: {0}', bdGap: 'gap', bdNoRec: 'game started, not on record', bdTie: 'The third slot was tied with {0} at {1} points and broken by the rule: raw model gap, then consensus points, then player id.',
     bdDiffers: 'On the latest numbers the rule would now pick {0}; the record does not change.', bdSkipped: 'Game already started, not put on record: {0}.',
     bdGone: 'no longer on the list on the latest numbers (record unchanged)', bdSame: 'same game: {0}', bdStreak: 'a take {0} weeks running', bdSeas: 'earlier takes this season {0} · hits {1} · consensus expected {2}',
     bdF_cv_up: 'also on the conviction list (above)', bdF_cv_dn: 'also on the conviction list (below)', bdF_call: 'also a breakout CALL', bdF_rk3: 'also top 3 dud risk', bdF_ro: 'special rushing role',
     bdSideB: '{3} of boom takes missed in the backtest: these are long shots, not predictions. Backtest {1} hits in {0}, consensus expected {2}.',
-    bdSideU: 'Most bust takes miss too. Backtest {1} hits in {0}, consensus expected {2}; no edge for WRs ({3}).',
+    bdSideU: 'Most bust takes miss too. Backtest {1} hits in {0}, consensus expected {2}; no edge for WRs ({3}).', bdWr: '{1} hits in {0} vs {2} expected',
     bw_tg: 'targets: ours {0}, consensus {1}', bw_car: 'carries: ours {0}, consensus {1}', bw_td: 'touchdowns: ours {0}, consensus {1}', bw_eff: 'yards per touch: ours {0}, consensus {1}',
     bw_model: 'model {0} pts, consensus {1}', bw_num: 'ours {0}, consensus {1}', bw_fl: 'factor layer · {0} {1} pts', bw_tac: 'tactics layer {0} pts',
     bw_gl: '{0} expected goal-line carries', bw_vac: 'teammates out: {1} share {0}', bw_ret: 'teammates back: {1} share −{0}', bw_snap: 'recent snaps {0} (longer run {1})', bw_snapdn: 'recent snaps {0} (longer run {1})',
     bw_imp: 'team implied total {0}', bw_implo: 'team implied total only {0}', bw_qbout: 'last game\'s starting QB {0}: {1}', bw_q: 'questionable this week', bw_tgS: 'target', bw_carS: 'carry',
-    bdRecT: 'Backtest record', bdRecS: 'chosen after the fact · each week uses only what was known then · ranges are 95% week bootstrap',
+    bdRecT: 'Backtest record', bdRecS: 'chosen after the fact · each week\'s chances are fitted only on earlier weeks · ranges are 95% week bootstrap · known look-aheads under Method and limits',
     bdPost: 'We built this rule after looking at these same results (it is our third version; the first, pre-registered version failed), so the backtest overstates what to expect. Roughly 150 or more comparisons were made, with no correction for multiple testing.',
-    bdH0: 'Window', bdH1: 'Takes', bdH2: 'Hits', bdH3: 'Cons. exp.', bdH4: 'Ours exp.', bdH5: 'Excess (95% range)', bdH6: 'p', bdH7: 'Simple rule',
+    bdH0: 'Window', bdH1: 'Takes', bdH2: 'Hits', bdH3: 'Cons. exp.', bdH4: 'Ours exp.', bdH5: 'Excess', bdH5r: ' (95% range)', bdH6: 'p', bdH7: 'Simple rule',
     bdW_dev: '2024–2025', bdW_pre: '2026 wk 1–{0}', bdW_all: 'Combined',
-    bdRec1: '“Simple rule” = the same pool, the same number of picks each week, ranked by the gap in our published number; ties share the slot. “Ours exp.” = the hits our own chances expected: conservative on the boom side, optimistic on the bust side.',
-    bdRec2: 'Boom: without the best 3 weeks the excess is still {0}; {1} takes were also on the conviction or CALL lists ({2} hits vs {3}), the other {4} scored {5} vs {6}. Without weeks where the team changed QB: {8} hits in {7} vs {9} (p {10}).',
-    bdRec3: 'Bust: without the best 3 weeks the excess is still {0}; {1} takes were also on the conviction or top-3 dud-risk lists ({2} hits vs {3}), the other {4} scored {5} vs {6}. Without weeks where the team changed QB: {8} hits in {7} vs {9} (p {10}).',
+    bdRec1: '“Simple rule” = the same pool, the same number of picks each week, ranked by the gap in our published number; ties share the slot. “Ours exp.” = the hits our own chances expected: on both sides fewer than happened (boom {0} vs {1}, bust {2} vs {3}), so on these players our chances were conservative too; the bust calibration is also uneven.',
+    bdClean: 'Without no-shows (a no-show scores 0: a boom miss, a bust hit): boom {1} hits in {0} vs {2} expected ({3} removed); bust {5} in {4} vs {6} ({7} removed).',
+    bdRec2: 'Boom: without the best 3 weeks the excess is still {0}; {1} takes were also on the conviction or CALL lists ({2} hits vs {3}), the other {4} scored {5} vs {6}. Without takes on teams that changed QB: {8} hits in {7} vs {9} (p {10}).',
+    bdRec3: 'Bust: without the best 3 weeks the excess is still {0}; {1} takes were also on the conviction or top-3 dud-risk lists ({2} hits vs {3}), the other {4} scored {5} vs {6}. Without takes on teams that changed QB: {8} hits in {7} vs {9} (p {10}).',
     bdRec4: 'Across every candidate ({0} boom rows, {1} bust rows) our chances rank no better than the consensus (AUC {2} vs {3}; {4} vs {5}): any edge sits only in these biggest disagreements.',
+    bdRec4x: 'Exception: in {0} the {1} pool\'s log-likelihood beats the consensus by {2} (range {3} to {4}).',
     bdFwT: 'Forward record', bdFwS: 'since {0} · put on record before kickoff, scored from the box score',
-    bdFw0: 'The first list went on record {0} ({1}). It is scored here after the games: hits against the consensus-expected count, against our own chances and against the simple rule. The “unproven” label comes off a side only after at least 30 forward weeks with excess hits at p < 0.05 and not below the simple rule; if the excess is still negative after 30 weeks, that side is retired or renamed “biggest disagreements” with no claim of an edge.',
-    bdFwFile: 'log file pipeline/bold_log.json',
-    bdFwRow: '{0} wk: {2} hits in {1}, consensus expected {3}, ours {4}{5}', bdFwP: '; excess {0} (range {1} to {2}, p {3})', bdFwSrc: 'logged before kickoff {0} wk · re-run after the fact {1} wk (not a clean test)',
-    bdLastT: 'Week {0} · results', bdLast_back: 'backtest: the rule did not exist yet, re-run on the data of the time', bdLast_log: 'the list put on record before kickoff', bdLast_rerun: 'no list was on record this week; re-run after the fact (not a clean test)',
+    bdFw0: 'Scored three ways: against the hits the consensus expected, the hits our own chances expected, and the hits of the simple rule (the same number of players with the biggest gap in our published number, from the same pool). Only weeks put on record before kickoff count; a week with no record is re-run by the rule after the fact and listed apart, not as a clean test. The “unproven” label comes off a side only after at least 30 recorded weeks with excess hits at p < 0.05 and not below the simple rule; if the excess is still negative after 30 weeks, that side is retired or renamed “biggest disagreements” with no claim of an edge. Record file: pipeline/bold_log.json.',
+    bdFwRow: 'on record {0} wk: {2} hits in {1}, consensus expected {3}, ours {4}{5}.', bdFwP: '; excess {0} (range {1} to {2}, p {3})',
+    bdFwGap: 'The simple rule hit {0} over the same weeks ({1} expected); p of beating it {2}.', bdFwClean: 'Without the {3} no-shows: {1} hits in {0} vs {2}.',
+    bdFwNone: 'no recorded week scored yet.', bdFwPend: '{0} awaiting the box scores.', bdFwRe: 'Plus {0} wk with no list on record, re-run after the fact: {2} hits in {1} vs {3} expected (not a clean test).',
+    bdLastT: 'Week {0} · results', bdLast_back: 'backtest: the rule did not exist yet; re-run after the fact (chances fitted only on earlier weeks)', bdLast_log: 'the list put on record before kickoff', bdLast_rerun: 'no list was on record this week; re-run after the fact (not a clean test)',
     bdLH1: 'Finish', bdLH2: 'Chance · ours / cons.', bdBoomS: 'Boom', bdBustS: 'Bust', bdNs: 'did not play',
     nbHits: 'hits', bdTryH: 'Consensus expected → hits', bdTryN: 'Metric column: hits the consensus-implied chances expected → actual hits (sample = flagged player-weeks). The tracks define their events slightly differently; see each entry. These entries are kept by hand and not recomputed by the daily refresh; the records above are.',
-    bdTryT: 'What we tried', bdTryS: 'four research tracks + one test written down in advance · each run once on 2026 wk 1–13 by an independent verifier',
+    bdTryT: 'What we tried', bdTryS: 'the first four rows are the bold-take rule itself (v1 to v3, backtested after the fact on 2024 to 2026 wk 13; only v1 was written down before looking) · the last five are research tracks and one test written down in advance, each run once on held-out 2026 weeks by an independent verifier · each row\'s window is in the metric column',
     bdMT: 'Method and limits',
-    bdM1: '<b>The rule (v3, frozen from {0}).</b> Start tier: consensus rank at the position within {1} (TE {2}). Boom takes come only from outside the tier, with a consensus of at least {3} points and not listed Out or Doubtful; bust takes only from inside. “Our number” = the published projection minus the expert-ranking layer, i.e. our own model plus our own adjustment layers (this week the expert-ranking feed is empty, so the two are equal). A take needs a gap of at least {4} point and our chance above the consensus-implied one; the top {5} per side by gap.',
+    bdM1: '<b>The rule (v3, frozen from {0}).</b> Start tier: consensus rank at the position within {1} (TE {2}). Boom takes come only from outside the tier, with a consensus of at least {3} points and not listed Out or Doubtful; bust takes only from inside. “Our number” = the published projection minus the expert-ranking layer, i.e. our own model plus our own adjustment layers ({6}). A take needs a gap of at least {4} point and our chance above the consensus-implied one; the top {5} per side by gap.',
     bdM2: '<b>Where the chances come from.</b> One logistic regression per position (L2, λ = {0}) on the standardised projection and its square, fitted only on earlier weeks with known results; the same recipe reads either the consensus or our number, so the two chances differ only in which projection they read.',
     bdM3: '<b>Drivers are not causes.</b> The one or two drivers under each player say why our number differs from the consensus (the model part is named by its biggest piece: targets, carries, touchdowns or efficiency; then the factor or tactics layer) or add one pre-game fact. They are not proven causes.',
-    bdM4: '<b>Repeats and shared games.</b> A player can be picked week after week (Smith-Njigba was a bust take 12 times in the backtest: 2 hits vs 1.7 expected), and two takes can share a game, so one game can swing a week. Takes that are also on the conviction or breakout lists are not extra evidence: those lists mostly come from the same signal.',
-    bdM5: '<b>Timing.</b> This week\'s list uses the midweek consensus and the injury tags of the time; the backtest uses the last consensus before kickoff, and the midweek-to-kickoff difference cannot be measured yet. The list goes on record at the first build of the week; players in games that have started are never added. Thursday takes must be on record before kickoff.',
-    bdM6: '<b>Known biases.</b> History knows the actual starting QB (not always known before the game), which flatters the backtest a little; the record without QB-change weeks is above. 2024-25 was also used to tune model settings, so those two years are in-sample for the settings.',
-    cardBd_boom: 'Bold take · boom {0} (consensus-implied {1})', cardBd_bust: 'Bold take · bust {0} (consensus-implied {1})',
+    bdM1e0: 'this week the expert-ranking page is still too thin to use, so that layer is 0 and the two are equal', bdM1e1: 'this week that layer is not 0, and the cards show the published number too',
+    bdM4: '<b>Repeats and shared games.</b> A player can be picked week after week (the most-picked player in the backtest is {0}: a {1} take {2} times, {3} hits vs {4} expected), and two takes can share a game, so one game can swing a week. Takes that are also on the conviction or breakout lists are not extra evidence: those lists mostly come from the same signal.',
+    bdM5: '<b>Timing.</b> This week\'s list uses the midweek consensus and the injury tags of the time; late news can move the consensus toward us or away from us. The backtest uses the last consensus before kickoff, and the midweek-to-kickoff difference cannot be measured yet. The list goes on record at the first build of the week; players in games that have started are never added. {0}',
+    bdThu0: 'No take is in Thursday\'s {0} game{1}.', bdThuAt: '; the list went on record before its kickoff', bdThu1: 'Thursday\'s {0} game has {1}; the list was {2}put on record before its kickoff.', bdThuNo: 'not ',
+    bdM6: '<b>Known look-aheads.</b> History knows the actual starting QB, which is not always known before the game: without takes on teams that changed QB, the boom excess drops from {0} to {1} and the bust excess from {2} to {3}. The 2026 wk 1–13 consensus was downloaded after the fact (2026-12-09), so we cannot verify it is the last pre-game version. 2024-25 was also used to tune model settings, so those two years are in-sample for the settings.',
+    bdMissing: 'This refresh produced no bold takes (that pipeline step failed; the projections are unaffected).',
+    cardBd_boom: 'Bold take · boom · consensus {2} → ours {3} · chance {0} (consensus-implied {1})', cardBd_bust: 'Bold take · bust · consensus {2} → ours {3} · chance {0} (consensus-implied {1})',
   });
   const BD = H.bold || null;
   const bdP = (p) => (p == null || !isFinite(p) ? '–' : p < 0.001 ? '<0.001' : p < 0.1 ? (+p).toFixed(3) : (+p).toFixed(2));
@@ -2188,24 +2210,25 @@
     const sub = (P ? `${P.team} ${P.home ? 'vs' : '@'} ${P.opp}` : `${r.team} · ${r.opp}`) + (G ? ` · ${kick(G)}` : '');
     const tags = [];
     if (st) tags.push(`<span class="rs warn">${stT(st)}</span>`);
+    if (r.rec === 0 && BD.log && BD.log.state !== 'none') tags.push(`<span class="rs warn">${t('bdNoRec')}</span>`);
     if (r.still === 0) tags.push(`<span class="rs warn">${t('bdGone')}</span>`);
     const same = (games[r.game] || []).filter((x) => x.id !== r.id);
     if (same.length) tags.push(`<span class="rs warn">${t('bdSame', same.map((x) => esc(x.name)).join(', '))}</span>`);
     if (r.streak >= 1) tags.push(`<span class="rs">${t('bdStreak', r.streak + 1)}</span>`);
-    if (r.seas && r.seas[0]) tags.push(`<span class="rs">${t('bdSeas', r.seas[0], r.seas[1], f1(r.seas[2]))}</span>`);
+    if (r.seas && r.seas[0]) tags.push(`<span class="rs">${t('bdSeas', r.seas[0], r.seas[1], f2(r.seas[2]))}</span>`);
     (r.flags || []).forEach((f) => tags.push(`<span class="rs">${t('bdF_' + f)}</span>`));
     const pub = r.pub != null && Math.abs(r.pub - r.ours) >= 0.05 ? t('bdPub', f1(r.pub)) : '';
     return `<div class="bt ${side}">
       <div class="bth">${P ? `<button type="button" class="btw" data-pid="${r.id}">` : '<div class="btw">'}${avatar(pseudo(r), 52)}<span class="btn2"><b>${esc(r.name)}</b><span class="sub">${posChip(r.pos)}<span>${sub}</span></span></span>${P ? '</button>' : '</div>'}
         <div class="btp"><b>${pct(r.p, 1)}</b><span>${t('bdPo')}</span></div><div class="btp c"><b>${pct(r.pc, 1)}</b><span>${t('bdPc')}</span></div></div>
-      <div class="btl">${t('bdLine', f1(r.cons), r.pos, r.crank, f1(r.ours), sg(r.gap))}${pub}</div>
+      <div class="btl">${t('bdLine', f1(r.cons), r.pos, r.crank, f1(r.ours), sg(r.gap, 2))}${pub}</div>
       <div class="rsc">${(r.why || []).map((w) => bdWhy(w, r.pos)).join('')}</div>
       ${tags.length ? `<div class="rsc">${tags.join('')}</div>` : ''}</div>`;
   }
   function bdSide(side, games) {
     const X = BD[side], live = X.live || [], A = X.rec.all || {}, nx = X.next || [];
     const notes = [];
-    if (nx.length) notes.push(t('bdNext', nx.map((x) => `${esc(x.name)} <span class="dim">${x.pos} ${sg(x.gap, 2)} · ${pct(x.p, 1)} / ${pct(x.pc, 1)}</span>`).join(' · ')));
+    if (nx.length) notes.push(t('bdNext', nx.map((x) => `${esc(x.name)} <span class="dim">${x.pos} · ${t('bdGap')} ${sg(x.gap, 2)} · ${t('bdPo')} ${pct(x.p, 1)} / ${t('bdPc')} ${pct(x.pc, 1)}</span>`).join('; ')));
     const lt = live[live.length - 1];
     if (lt && nx.length && live.length === BD.rule.k && Math.abs(Math.abs(lt.gap) - Math.abs(nx[0].gap)) < 0.005) {
       const tied = nx.filter((x) => Math.abs(Math.abs(x.gap) - Math.abs(lt.gap)) < 0.005).map((x) => esc(x.name));
@@ -2213,7 +2236,7 @@
     }
     if ((X.now_differs || []).length) notes.push(t('bdDiffers', X.now_differs.map(esc).join(', ')));
     if ((X.skipped || []).length) notes.push(t('bdSkipped', X.skipped.map(esc).join(', ')));
-    const wr = (A.by_pos || {}).WR, base = side === 'boom' ? t('bdSideB', A.n, A.hits, f1(A.exp), A.n ? pct(1 - A.hits / A.n) : '–') : t('bdSideU', A.n, A.hits, f1(A.exp), wr ? `${wr[1]} / ${wr[0]} · ${f1(wr[2])}` : '–');
+    const wr = (A.by_pos || {}).WR, base = side === 'boom' ? t('bdSideB', A.n, A.hits, f1(A.exp), A.n ? pct(1 - A.hits / A.n, 1) : '–') : t('bdSideU', A.n, A.hits, f1(A.exp), wr ? t('bdWr', wr[0], wr[1], f1(wr[2])) : '–');
     return `<section class="card bds ${side}"><h3>${side === 'boom' ? '▲ ' + t('bdBoomH') : '▼ ' + t('bdBustH')}<small>${t(side === 'boom' ? 'bdEvB' : 'bdEvU')}</small></h3>
       <div class="bts">${live.map((r) => bdTake(r, side, games)).join('') || `<div class="pad note">${t('bdNone')}</div>`}</div>
       <div class="pad note bdn">${notes.map((x) => `<p>${x}</p>`).join('')}<p>${base}</p></div></section>`;
@@ -2224,30 +2247,37 @@
       const r = BD[side].rec[wn]; if (!r) return '';
       const v = r.vs || {};
       return `<tr class="static"><td>${t('bdW_' + wn, wk)}</td><td class="n">${r.n}</td><td class="n"><b>${r.hits}</b></td><td class="n">${f1(r.exp)}</td>
-        <td class="n"><b class="${v.lo > 0 ? 'up' : ''}">${sg(v.ex)}</b> <span class="dim">${v.lo == null ? '' : `${sg(v.lo)} … ${sg(v.hi)}`}</span></td><td class="n">${bdP(v.p)}</td><td class="n dim">${f1(r.exp_ours)}</td><td class="n dim">${r.gap ? f1(r.gap.hits) : '–'}</td></tr>`;
+        <td class="n"><b class="${v.lo > 0 ? 'up' : ''}">${sg(v.ex)}</b> <span class="dim hide-s">${v.lo == null ? '' : `${sg(v.lo)} … ${sg(v.hi)}`}</span></td><td class="n">${bdP(v.p)}</td><td class="n dim hide-s">${f1(r.exp_ours)}</td><td class="n dim hide-s">${r.gap ? f1(r.gap.hits) : '–'}</td></tr>`;
     };
     const grp = (side) => `<tr class="static sub"><td colspan="8"><b class="${side === 'boom' ? 'up' : 'dn'}">${side === 'boom' ? '▲ ' + t('bdBoomS') : '▼ ' + t('bdBustS')}</b></td></tr>${['dev', 'pre', 'all'].map((w) => row(side, w)).join('')}`;
     const ln = (side) => {
       const X = BD[side], A = X.rec.all, O = X.overlap, Q = X.qbchg;
       return t(side === 'boom' ? 'bdRec2' : 'bdRec3', sg(A.wo_best3), O.on[0], O.on[1], f1(O.on[2]), O.off[0], O.off[1], f1(O.off[2]), Q.rest[0], Q.rest[1], f1(Q.rest[2]), bdP(Q.rest_vs.p));
     };
-    const pb = BD.boom.pool.all, pu = BD.bust.pool.all;
+    const pb = BD.boom.pool.all, pu = BD.bust.pool.all, Ab = BD.boom.rec.all, Au = BD.bust.rec.all, cb = Ab.clean || {}, cu = Au.clean || {};
+    const xs = [];
+    ['boom', 'bust'].forEach((side) => ['dev', 'pre'].forEach((wn) => { const P = BD[side].pool[wn]; if (P && P.ll_lo > 0) xs.push(t('bdRec4x', t('bdW_' + wn, (BD.frozen % 100) - 1), t(side === 'boom' ? 'bdBoomS' : 'bdBustS').toLowerCase(), sg(P.ll, 2), sg(P.ll_lo, 2), sg(P.ll_hi, 2))); }));
     return `<section class="card"><h3>${t('bdRecT')}<small>${t('bdRecS')}</small></h3>
       <div class="pad cwn">${t('bdPost')}</div>
-      <div class="tablebox"><table class="grid bdr"><thead><tr><th>${t('bdH0')}</th><th class="n">${t('bdH1')}</th><th class="n">${t('bdH2')}</th><th class="n">${t('bdH3')}</th><th class="n">${t('bdH5')}</th><th class="n">${t('bdH6')}</th><th class="n">${t('bdH4')}</th><th class="n">${t('bdH7')}</th></tr></thead>
+      <div class="tablebox"><table class="grid bdr"><thead><tr><th>${t('bdH0')}</th><th class="n">${t('bdH1')}</th><th class="n">${t('bdH2')}</th><th class="n">${t('bdH3')}</th><th class="n">${t('bdH5')}<span class="hide-s">${t('bdH5r')}</span></th><th class="n">${t('bdH6')}</th><th class="n hide-s">${t('bdH4')}</th><th class="n hide-s">${t('bdH7')}</th></tr></thead>
       <tbody>${grp('boom')}${grp('bust')}</tbody></table></div>
-      <div class="pad note prose bdn"><p>${t('bdRec1')}</p><p>${ln('boom')}</p><p>${ln('bust')}</p><p>${t('bdRec4', pb.rows.toLocaleString(), pu.rows.toLocaleString(), f3(pb.auc_ours), f3(pb.auc_cons), f3(pu.auc_ours), f3(pu.auc_cons))}</p></div></section>`;
+      <div class="pad note prose bdn"><p>${t('bdRec1', f1(Ab.exp_ours), Ab.hits, f1(Au.exp_ours), Au.hits)}</p><p>${t('bdClean', cb.n, cb.hits, f1(cb.exp), Ab.n - cb.n, cu.n, cu.hits, f1(cu.exp), Au.n - cu.n)}</p><p>${ln('boom')}</p><p>${ln('bust')}</p><p>${t('bdRec4', pb.rows.toLocaleString(), pu.rows.toLocaleString(), f3(pb.auc_ours), f3(pb.auc_cons), f3(pu.auc_ours), f3(pu.auc_cons))}${xs.length ? ' ' + xs.join(' ') : ''}</p></div></section>`;
   }
   function bdForward() {
     const head = `<h3>${t('bdFwT')}<small>${t('bdFwS', wkStr(BD.frozen))}</small></h3>`;
-    const fb = BD.boom.fwd, fu = BD.bust.fwd;
-    if (!fb && !fu) return `<section class="card">${head}<div class="pad prose bdn"><p>${t('bdFw0', BD.boom.logged_at ? bdTime(BD.boom.logged_at) : '–', t('bdFwFile'))}</p></div></section>`;
-    const one = (side, F) => {
-      if (!F) return '';
-      const v = F.vs || {};
-      return `<p><b class="${side === 'boom' ? 'up' : 'dn'}">${side === 'boom' ? '▲ ' + t('bdBoomS') : '▼ ' + t('bdBustS')}</b> ${t('bdFwRow', F.weeks, F.n, F.hits, f1(F.exp), f1(F.exp_ours), v.p == null ? '' : t('bdFwP', sg(v.ex), sg(v.lo), sg(v.hi), bdP(v.p)))}<br><span class="dim">${t('bdFwSrc', F.src.logged, F.src.rerun)}</span></p>`;
+    const one = (side) => {
+      const X = BD[side], F = X.fwd, Rr = X.fwd_rerun, Pn = X.fwd_pending || [], o = [];
+      if (F) {
+        const v = F.vs || {};
+        o.push(t('bdFwRow', F.weeks, F.n, F.hits, f2(F.exp), f2(F.exp_ours), v.p == null ? '' : t('bdFwP', sg(v.ex, 2), sg(v.lo, 2), sg(v.hi, 2), bdP(v.p))));
+        if (F.gap) o.push(t('bdFwGap', f2(F.gap.hits), f2(F.gap.exp), F.vs_gap && F.vs_gap.p != null ? bdP(F.vs_gap.p) : '–'));
+        if (F.noshow) o.push(t('bdFwClean', F.clean.n, F.clean.hits, f2(F.clean.exp), F.noshow));
+      } else o.push(t('bdFwNone'));
+      if (Pn.length) o.push(t('bdFwPend', Pn.map((w) => wkStr(w)).join(', ')));
+      if (Rr) o.push(`<span class="dim">${t('bdFwRe', Rr.weeks, Rr.n, Rr.hits, f2(Rr.exp))}</span>`);
+      return `<p><b class="${side === 'boom' ? 'up' : 'dn'}">${side === 'boom' ? '▲ ' + t('bdBoomS') : '▼ ' + t('bdBustS')}</b> ${o.join(' ')}</p>`;
     };
-    return `<section class="card">${head}<div class="pad prose bdn">${one('boom', fb)}${one('bust', fu)}<p class="dim">${t('bdFw0', BD.boom.logged_at ? bdTime(BD.boom.logged_at) : '–', t('bdFwFile'))}</p></div></section>`;
+    return `<section class="card">${head}<div class="pad prose bdn">${one('boom')}${one('bust')}<p class="dim">${t('bdFw0')}</p></div></section>`;
   }
   function bdLast() {
     const rows = [];
@@ -2255,28 +2285,53 @@
     if (!rows.length) return '';
     const L0 = BD.boom.last || BD.bust.last;
     const whoL = (r) => `<div class="whoin">${avatar(pseudo(r), 44)}<div><b>${esc(r.name)}</b><div class="sub">${posChip(r.pos)}<span>${r.team} · ${r.opp}</span></div></div></div>`;
-    const row = (r) => `${trOf(r)}<td><b class="${r.side === 'boom' ? 'up' : 'dn'}">${r.side === 'boom' ? '▲' : '▼'}</b></td><td class="who">${whoL(r)}</td><td class="n">${f1(r.cons)}</td><td class="n">${f1(r.ours)}</td><td class="n">${pct(r.p, 1)} <span class="dim">/ ${pct(r.pc, 1)}</span></td>
-      <td class="n"><b>${f1(r.act)}</b>${r.noshow ? ` <span class="dim">${t('bdNs')}</span>` : ''}</td><td class="n">${r.pos}${r.finish}</td><td class="n">${mark(!!r.hit)}</td></tr>`;
+    const row = (r) => `${trOf(r)}<td><b class="${r.side === 'boom' ? 'up' : 'dn'}">${r.side === 'boom' ? '▲' : '▼'}</b></td><td class="who">${whoL(r)}</td><td class="n hide-s">${f1(r.cons)}</td><td class="n hide-s">${f1(r.ours)}</td><td class="n hide-s">${pct(r.p, 1)} <span class="dim">/ ${pct(r.pc, 1)}</span></td>
+      <td class="n"><b>${f1(r.act)}</b>${r.noshow ? ` <span class="dim">${t('bdNs')}</span>` : ''}</td><td class="n nw">${r.pos}${r.finish} ${mark(!!r.hit)}</td></tr>`;
     const hits = (s) => rows.filter((r) => r.side === s && r.hit).length, n = (s) => rows.filter((r) => r.side === s).length;
     return `<section class="card"><h3>${t('bdLastT', wkOf(L0.tw))}<small>${t('bdLast_' + L0.src)} · ▲ ${hits('boom')}/${n('boom')} · ▼ ${hits('bust')}/${n('bust')}</small></h3>
-      <div class="tablebox"><table class="grid"><thead><tr><th></th><th>${t('player')}</th><th class="n">${t('clCons')}</th><th class="n">${t('clOurs')}</th><th class="n">${t('bdLH2')}</th><th class="n">${t('actual')}</th><th class="n">${t('bdLH1')}</th><th class="n"></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div></section>`;
+      <div class="tablebox"><table class="grid bdl"><thead><tr><th></th><th>${t('player')}</th><th class="n hide-s">${t('clCons')}</th><th class="n hide-s">${t('clOurs')}</th><th class="n hide-s">${t('bdLH2')}</th><th class="n">${t('actual')}</th><th class="n">${t('bdLH1')}</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div></section>`;
+  }
+  function bdMost() {
+    const c = ['boom', 'bust'].map((side) => [side, ((BD[side].rec.all || {}).most || [])[0]]).filter((x) => x[1]).sort((a, b) => b[1][1] - a[1][1])[0];
+    if (!c) return t('bdM4', '–', '', 0, 0, '–');
+    const [side, m] = c;
+    return t('bdM4', esc(m[0]), t(side === 'boom' ? 'bdBoomS' : 'bdBustS').toLowerCase(), m[1], m[2], f1(m[3]));
+  }
+  function bdThu() {
+    const at = BD.log && BD.log.at, takes = ['boom', 'bust'].flatMap((s) => BD[s].live || []);
+    return H.games.filter((g) => g.day === 'Thursday').map((g) => {
+      const nm = `${g.away} @ ${g.home}`, ins = takes.filter((r) => r.game === g.id);
+      const before = at && Date.parse(at.replace('Z', ':00Z')) < Date.parse(g.kickoff) && ins.every((r) => r.rec === 1);
+      if (!ins.length) return t('bdThu0', nm, before && BD.log.state !== 'none' ? t('bdThuAt') : '');
+      return t('bdThu1', nm, ins.map((r) => esc(r.name)).join(', '), before ? '' : t('bdThuNo'));
+    }).join(' ');
   }
   function bdMethod() {
     const R = BD.rule;
     return `<section class="card"><h3>${t('bdMT')}</h3><div class="pad prose bdm">
-      <p>${t('bdM1', wkStr(BD.frozen), R.tier.WR, R.tier.TE, f1(R.c_floor), R.gap, R.k)}</p><p>${t('bdM2', R.lam)}</p><p>${t('bdM3')}</p><p>${t('bdM4')}</p><p>${t('bdM5')}</p><p>${t('bdM6')}</p></div></section>`;
+      <p>${t('bdM1', wkStr(BD.frozen), R.tier.WR, R.tier.TE, f1(R.c_floor), R.gap, R.k, t(H.players.some((p) => p.ecr && p.ecr.adj) ? 'bdM1e1' : 'bdM1e0'))}</p><p>${t('bdM2', R.lam)}</p><p>${t('bdM3')}</p>
+      <p>${bdMost()}</p><p>${t('bdM5', bdThu())}</p><p>${t('bdM6', sg(BD.boom.rec.all.vs.ex, 1), sg(BD.boom.qbchg.rest_vs.ex, 1), sg(BD.bust.rec.all.vs.ex, 1), sg(BD.bust.qbchg.rest_vs.ex, 1))}</p></div></section>`;
+  }
+  function bdRecLine() {
+    const lg = BD.log || {}, st = lg.state;
+    if (st === 'git') return lg.git_at ? t('bdLog_git', bdTime(lg.at), bdTime(lg.git_at)) : t('bdLog_git0', bdTime(lg.at));
+    if (st === 'file' || st === 'new') return t('bdLog_' + st, bdTime(lg.at));
+    if (st === 'none') return t('bdLog_' + (lg.reason || 'late'), (lg.thin || []).join(' / '));
+    return '';
   }
   function renderBold() {
     const m = H.meta;
-    if (!BD || !BD.boom || !BD.bust) { app.innerHTML = pageHero(t('bdT', m.week), t('cpNone')); return; }
+    if (!BD || !BD.boom || !BD.bust) { app.innerHTML = pageHero(t('bdT', m.week), t('bdMissing')); return; }
     const games = {};
     ['boom', 'bust'].forEach((s) => (BD[s].live || []).forEach((r) => { (games[r.game] = games[r.game] || []).push(r); }));
     const B = BD.boom.rec.all, U = BD.bust.rec.all, fb = BD.boom.fwd, fu = BD.bust.fwd;
-    const fwd = fb || fu ? `${(fb ? fb.hits : 0) + (fu ? fu.hits : 0)}/${(fb ? fb.n : 0) + (fu ? fu.n : 0)}` : '0';
-    const stats = `<div class="pstats"><span><b>${fwd}</b>${t('bdK0', wkStr(BD.frozen))}</span><span><b>${B.hits}/${B.n}</b>${t('bdK1', f1(B.exp))}</span><span><b>${U.hits}/${U.n}</b>${t('bdK2', f1(U.exp))}</span><span><b>${f3(BD.boom.pool.all.auc_ours)}</b>${t('bdK3', f3(BD.boom.pool.all.auc_cons))}</span></div>`;
-    const logged = BD.boom.logged_at ? t('bdLogged', bdTime(BD.boom.logged_at)) : t('bdNotLogged');
-    app.innerHTML = `${pageHero(t('bdT', BD.week), t('bdP', '', bdTime(BD.cons_at), logged) + stats)}
-      <div class="stack"><div class="g2 bdg">${bdSide('boom', games)}${bdSide('bust', games)}</div>
+    const sum = (k) => (fb ? fb[k] : 0) + (fu ? fu[k] : 0);
+    const pend = ['boom', 'bust'].reduce((a, s) => a + (BD[s].live || []).filter((r) => r.rec === 1).length
+      + (BD[s].fwd_weeks || []).filter((w) => w.src === 'pending' && w.of === 'log').reduce((b, w) => b + w.takes.length, 0), 0);
+    const stats = `<div class="pstats"><span><b>${sum('hits')}/${sum('n')}</b>${t('bdK0', wkStr(BD.frozen), pend ? t('bdPend', pend) : '')}</span><span><b>${B.hits}/${B.n}</b>${t('bdK1', f1(B.exp))}</span><span><b>${U.hits}/${U.n}</b>${t('bdK2', f1(U.exp))}</span><span><b>${f3(BD.boom.pool.all.auc_ours)} / ${f3(BD.bust.pool.all.auc_ours)}</b>${t('bdK3', f3(BD.boom.pool.all.auc_cons), f3(BD.bust.pool.all.auc_cons))}</span></div>`;
+    const cons = BD.cons_now && BD.cons_now !== BD.cons_at ? t('bdConsNow', bdTime(BD.cons_at), bdTime(BD.cons_now)) : t('bdCons', bdTime(BD.cons_at));
+    app.innerHTML = `${pageHero(t('bdT', BD.week), t('bdP', cons, bdRecLine()) + stats)}
+      <div class="stack"><div class="g2 bdpair">${bdSide('boom', games)}${bdSide('bust', games)}</div>
         ${bdLast()}${bdForward()}
         ${bdRecord()}${notebookBlock('bd_')}${bdMethod()}</div>`;
   }
@@ -2286,10 +2341,18 @@
     document.documentElement.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
     $('#brandWeek').textContent = `${H.meta.season} · ${t('week', H.meta.week)}`;
     $('#tabs').innerHTML = PAGES.map((p) => `<a href="#${p}" ${S.page === p ? 'aria-current="page"' : ''}>${t(p)}</a>`).join('');
+    fitTabs();
     $('#fmtSeg').innerHTML = Object.entries(FMT).map(([k, l]) => `<button type="button" data-fmt="${k}" aria-pressed="${S.fmt === k}">${l}</button>`).join('');
     $('#langBtn').textContent = S.lang === 'zh' ? 'EN' : '中文';
     $('#foot').textContent = t('foot');
   }
+  function fitTabs() {                                                   /* tabs that do not fit beside the brand get their own row */
+    const top = $('.top'), tb = $('#tabs');
+    top.classList.remove('tabrow');
+    if (tb.scrollWidth > tb.clientWidth + 1) top.classList.add('tabrow');
+  }
+  window.addEventListener('resize', () => { clearTimeout(fitTabs.t); fitTabs.t = setTimeout(fitTabs, 80); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if ($('#tabs').children.length) fitTabs(); });   /* widths change once the web fonts load */
   function render(keepFocus) {
     const id = keepFocus && document.activeElement ? document.activeElement.id : null, pos = id && document.activeElement.selectionStart;
     const kept = $$('[data-keep]').map((e) => [e.dataset.keep, e.scrollLeft]), sy = window.scrollY;
@@ -2301,14 +2364,19 @@
     if (id) { const el = document.getElementById(id); if (el) { el.focus({ preventScroll: true }); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) { /* not a text field */ } } }
   }
   function route() {
-    const h = location.hash.replace('#', '');
-    S.page = PAGES.includes(h) ? h : 'board';
+    const h = location.hash.replace('#', ''), np = PAGES.includes(h) ? h : 'board';
+    if (S.sel && np !== S.page) { S.sel = null; S.opener = null; renderSheet(); }
+    S.page = np;
     window.scrollTo(0, 0);
     render();
     app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
     clearTimeout(route.t); route.t = setTimeout(() => app.classList.remove('enter'), 900);
   }
-  const closeSheet = () => { S.sel = null; renderSheet(); };
+  const closeSheet = () => {
+    const pid = S.opener; S.sel = null; S.opener = null; renderSheet();
+    const o = pid && $$(`#app [data-pid="${pid}"]`)[0];                 /* re-query: render() replaces the page */
+    if (o) o.focus({ preventScroll: true });
+  };
   function toggleRoster(id) {
     const cur = rosterIds();
     S.roster = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
@@ -2361,7 +2429,7 @@
     if (el.id === 'clearBtn') { S.roster = []; store.set('roster', S.roster); return render(); }
     if (el.id === 'wxReset') { delete S.wx[S.mu]; return render(); }
     if (el.id === 'wxLive') return liveWx(GBY.get(S.mu));
-    if (d.pid) { S.sel = d.pid; renderSheet(); $('#sheet').scrollTop = 0; $('#sheet').focus({ preventScroll: true }); }
+    if (d.pid) { if (!el.closest('#sheet')) S.opener = d.pid; S.sel = d.pid; renderSheet(); $('#sheet').scrollTop = 0; $('#sheet').focus({ preventScroll: true }); }
   });
   document.addEventListener('input', (ev) => {
     const el = ev.target;

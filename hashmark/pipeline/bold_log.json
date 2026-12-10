@@ -181,6 +181,85 @@
    }
   ],
   "cons_at": "2026-12-09T05:46Z",
+  "gap": {
+   "boom": [
+    {
+     "id": "00-0034960",
+     "name": "Jakobi Meyers",
+     "p": 0.094,
+     "pc": 0.061,
+     "pos": "WR",
+     "team": "JAX",
+     "w": 1.0
+    },
+    {
+     "id": "00-0036407",
+     "name": "Jerry Jeudy",
+     "p": 0.033,
+     "pc": 0.021,
+     "pos": "WR",
+     "team": "CLE",
+     "w": 1.0
+    },
+    {
+     "id": "00-0035039",
+     "name": "Stephen Carlson",
+     "p": 0.051,
+     "pc": 0.04,
+     "pos": "TE",
+     "team": "CHI",
+     "w": 1.0
+    }
+   ],
+   "bust": [
+    {
+     "id": "00-0037838",
+     "name": "Isaiah Likely",
+     "p": 0.457,
+     "pc": 0.35,
+     "pos": "TE",
+     "team": "NYG",
+     "w": 1.0
+    },
+    {
+     "id": "00-0038996",
+     "name": "Tucker Kraft",
+     "p": 0.55,
+     "pc": 0.439,
+     "pos": "TE",
+     "team": "GB",
+     "w": 1.0
+    },
+    {
+     "id": "00-0031408",
+     "name": "Mike Evans",
+     "p": 0.393,
+     "pc": 0.353,
+     "pos": "WR",
+     "team": "SF",
+     "w": 0.3333
+    },
+    {
+     "id": "00-0038543",
+     "name": "Jaxon Smith-Njigba",
+     "p": 0.185,
+     "pc": 0.118,
+     "pos": "WR",
+     "team": "SEA",
+     "w": 0.3333
+    },
+    {
+     "id": "00-0039915",
+     "name": "Ladd McConkey",
+     "p": 0.437,
+     "pc": 0.411,
+     "pos": "WR",
+     "team": "LAC",
+     "w": 0.3333
+    }
+   ]
+  },
+  "gap_at": "2026-12-10T16:54Z",
   "next": {
    "boom": [
     {

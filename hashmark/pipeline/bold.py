@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -60,9 +62,11 @@ def _num(v, d=0.0):
 
 # ------------------------------------------------------------------ outcomes
 def _finish_arrays(truth):
-    t = truth[["season", "week", "position", "fp_ppr"]].copy()
+    """Sorted PPR points per (season, week, position), and the team-weeks whose box score is loaded."""
+    t = truth[["season", "week", "team", "position", "fp_ppr"]].copy()
     t["position"] = t.position.replace({"FB": "RB", "HB": "RB"})
-    return {k: np.sort(g.fp_ppr.to_numpy(float)) for k, g in t.groupby(["season", "week", "position"])}, set(zip(t.season, t.week))
+    arrs = {k: np.sort(g.fp_ppr.to_numpy(float)) for k, g in t.groupby(["season", "week", "position"])}
+    return arrs, set(zip(t.season.astype(int), t.week.astype(int), t.team.astype(str)))
 
 
 def _finish(season, week, pos, pts, arrs):
@@ -72,8 +76,16 @@ def _finish(season, week, pos, pts, arrs):
 
 
 # ------------------------------------------------------------------ pools
+LAYERS = {"e_adj": 0.0, "fl_adj": 0.0, "tac_adj": 0.0}
+
+
 def _build(frame, truth, role_per, live_tw):
     f = frame[frame.c_ppr.notna() & frame.pos.isin(POS)].copy()
+    for c, v in LAYERS.items():                   # a layer the build skipped is simply absent: treat it as moving nothing
+        if c not in f:
+            f[c] = v
+    if "fl_note" not in f:
+        f["fl_note"] = None
     f["tw"] = (f.season * 100 + f.week).astype("int64")
     for c in ("player_id", "team", "pos"):
         f[c] = f[c].astype(object)
@@ -86,11 +98,11 @@ def _build(frame, truth, role_per, live_tw):
     f = f.sort_values(["tw", "pos", "c_ppr", "player_id"], ascending=[True, True, False, True])
     f["crank"] = f.groupby(["tw", "pos"]).cumcount() + 1
     f = f.sort_index()
-    arrs, done = _finish_arrays(truth)
+    arrs, tws = _finish_arrays(truth)
     a0 = f.act.fillna(0.0).to_numpy(float)
     fin = np.full(len(f), np.nan)
-    for i, (s, w, p, tw) in enumerate(zip(f.season.to_numpy(), f.week.to_numpy(), f.pos.to_numpy(), f.tw.to_numpy())):
-        if (s, w) in done and tw < live_tw:
+    for i, (s, w, p, tm, tw) in enumerate(zip(f.season.to_numpy(), f.week.to_numpy(), f.pos.to_numpy(), f.team.astype(str).to_numpy(), f.tw.to_numpy())):
+        if tw < live_tw and (int(s), int(w), tm) in tws:          # no box score for the team yet: outcome unknown, not a zero
             fin[i] = _finish(s, w, p, a0[i], arrs)
     f["finish"] = fin
     f["done"] = f.finish.notna()
@@ -105,7 +117,7 @@ def _build(frame, truth, role_per, live_tw):
     b["y"] = np.where(b.done, (b.finish <= b.pos.map(BOOM_TOP)).astype(float), np.nan)
     u = f[ok & (f.crank <= tier)].copy()
     u["y"] = np.where(u.done, (u.finish > u.pos.map(BUST_OUT)).astype(float), np.nan)
-    return {"boom": b, "bust": u}, arrs
+    return {"boom": b, "bust": u}, arrs, tws
 
 
 # ------------------------------------------------------------------ walk-forward chances
@@ -386,22 +398,60 @@ def _row(r, side, flags=None):
             "pplay": R(r.p_play, 2), "flags": [c for c in (flags or []) if bool(getattr(r, c, False))], "why": _why(r, side)}
 
 
+
+
 # ------------------------------------------------------------------ the forward log
+class LogError(Exception):
+    pass
+
+
 def _log_load():
-    try:
-        return json.loads(LOG.read_text())
-    except (OSError, ValueError):
+    """The record so far.  A missing file is an empty record; an unreadable one is an error, and is then never overwritten."""
+    if not LOG.exists():
         return {}
+    try:
+        d = json.loads(LOG.read_text())
+    except (OSError, ValueError) as ex:
+        raise LogError(repr(ex)) from ex
+    if not isinstance(d, dict):
+        raise LogError("not a JSON object")
+    return d
 
 
 def _log_save(d):
-    LOG.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
+    tmp = LOG.with_name(LOG.name + ".tmp")                      # write then rename: an interrupted build cannot truncate the record
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
+    os.replace(tmp, LOG)
 
 
-def _score_logged(rows, side, season, week, truth_pts, arrs):
-    """A logged take is scored from the box score even if it later dropped out of the pool (an inactive player scores 0)."""
+def _git_state(key):
+    """(is the week's entry in the committed log, when it first reached the repository in UTC or None if unknown)."""
+    try:
+        cwd = str(LOG.parent)
+        head = subprocess.run(["git", "show", "HEAD:./" + LOG.name], cwd=cwd, capture_output=True, text=True, timeout=30)
+        if head.returncode != 0 or f'"{key}": {{' not in head.stdout:
+            return False, None
+        lg = subprocess.run(["git", "log", "--reverse", "--format=%H %ct", "-S", f'"{key}": {{', "--", LOG.name],
+                            cwd=cwd, capture_output=True, text=True, timeout=60)
+        first = lg.stdout.split("\n")[0].split() if lg.returncode == 0 else []
+        if len(first) != 2 or not first[1].isdigit():
+            return True, None
+        sp = subprocess.run(["git", "rev-parse", "--git-path", "shallow"], cwd=cwd, capture_output=True, text=True, timeout=30)
+        shallow = (Path(cwd) / sp.stdout.strip()) if sp.returncode == 0 and sp.stdout.strip() else None
+        if shallow is not None and shallow.exists() and first[0] in shallow.read_text().split():
+            return True, None                                   # a shallow clone's cut-off commit: the real first commit is older and unknown
+        return True, datetime.fromtimestamp(int(first[1]), timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False, None
+
+
+def _score(rows, side, season, week, truth_pts, arrs, tws):
+    """Score takes from the box score.  A player with no stat line in a game whose box score is loaded scored 0 (a no-show:
+    a boom miss, a bust hit).  If his team's box score is not loaded yet the whole week is pending (None), never a zero."""
     out = []
     for t in rows:
+        if (season, week, str(t.get("team"))) not in tws:
+            return None
         pts = truth_pts.get((season, week, t["id"]))
         act = 0.0 if pts is None else float(pts)
         fin = _finish(season, week, t["pos"], act, arrs)
@@ -410,25 +460,72 @@ def _score_logged(rows, side, season, week, truth_pts, arrs):
     return out
 
 
+def _gap_picks(L, side, k):
+    """The simple rule on the same pool for the forward test: k picks by the published gap; ties at the cut share the slots."""
+    g = L[L.gap > 0] if side == "boom" else L[L.gap < 0]
+    if k <= 0 or not len(g):
+        return []
+    key = (-g.gap if side == "boom" else g.gap).round(6)
+    m = min(int(k), len(g))
+    cut = np.sort(key.to_numpy())[m - 1]
+    strict, tie = g[key < cut], g[key == cut]
+    one = lambda r, w: {"id": r.player_id, "name": r.full_name, "pos": r.pos, "team": r.team, "pc": R(r.p_cons), "p": R(r.p_ours), "w": w}   # noqa: E731
+    return [one(r, 1.0) for r in strict.itertuples()] + [one(r, R((m - len(strict)) / len(tie), 4)) for r in tie.itertuples()]
+
+
+def _summary(W, with_gap):
+    """Record over a list of scored forward weeks (zero-take weeks count as weeks)."""
+    if not W:
+        return None
+    ft = [t | {"tw": w["tw"]} for w in W for t in w["takes"]]
+    D_ = pd.DataFrame(ft, columns=["tw", "hit", "pc", "p", "noshow"]) if not ft else pd.DataFrame(ft)
+    for c in ("hit", "pc", "p", "noshow"):
+        D_[c] = pd.to_numeric(D_[c], errors="coerce").fillna(0.0)
+    idx = [w["tw"] for w in W]
+    Wf = pd.DataFrame({"h": D_.groupby("tw").hit.sum(), "e": D_.groupby("tw").pc.sum(), "o": D_.groupby("tw").p.sum()}).reindex(idx).fillna(0.0)
+    n, k = int(len(D_)), int(D_.hit.sum())
+    lo, hi = CA._wilson(k, n) if n else (None, None)
+    C = D_[D_.noshow == 0]
+    out = {"weeks": len(W), "n": n, "hits": k, "exp": R(D_.pc.sum(), 2), "exp_ours": R(D_.p.sum(), 2), "lo": R(lo), "hi": R(hi),
+           "noshow": int(D_.noshow.sum()), "vs": _boot(Wf, "h", "e"), "vs_ours": _boot(Wf, "h", "o"),
+           "clean": {"n": int(len(C)), "hits": int(C.hit.sum()), "exp": R(C.pc.sum(), 2)}}
+    if with_gap and all(w.get("gap") is not None for w in W):
+        Wf["gh"] = pd.Series({w["tw"]: w["gap"]["hits"] for w in W}).reindex(idx).fillna(0.0)
+        out["gap"] = {"hits": R(Wf.gh.sum(), 2), "exp": R(sum(w["gap"]["exp"] for w in W), 2)}
+        out["vs_gap"] = _boot(Wf, "h", "gh")
+    return out
+
+
 # ------------------------------------------------------------------ main
 def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, cons_at=None, write_log=True):
     """Returns (info for the site, per-player marks for the live week).
 
     kick: {game_id: kickoff "%Y-%m-%dT%H:%MZ"} for the live week.  When given, a game missing from it counts as already
-    started, and takes in started games are left out of a new log entry (a take must be on record before kickoff)."""
+    started, and takes in started games are never put on record (a take must be on record before its kickoff).
+    write_log: False for a build of a week other than the natural live week (build.py --week)."""
     now = now or datetime.now(timezone.utc)
     nows = now.strftime("%Y-%m-%dT%H:%MZ")
     live_tw = cs * 100 + week
     pg, tgm = tables
     tgm = tgm[(tgm.season * 100 + tgm.week) < live_tw]
-    E0, arrs = _build(frame, truth, role_per, live_tw)
+    E0, arrs, tws = _build(frame, truth, role_per, live_tw)
     tp = truth[["season", "week", "player_id", "fp_ppr"]].drop_duplicates(["season", "week", "player_id"])
     truth_pts = {(int(s), int(w), p): float(v) for s, w, p, v in zip(tp.season, tp.week, tp.player_id, tp.fp_ppr)}
-    log = _log_load()
     key = str(live_tw)
+    try:
+        log, log_err = _log_load(), None
+    except LogError as ex:
+        log, log_err = {}, str(ex)
+    at_start = key in log
+    lv = frame[(frame.season == cs) & (frame.week == week) & frame.c_ppr.notna() & frame.pos.isin(POS)]
+    cnt = lv.groupby("pos").size().to_dict()
+    thin = [p for p in POS if cnt.get(p, 0) < 2 * TIER[p]]           # a failed or partial consensus pull: never freeze a list from it
+    started = (lambda g: (kick.get(g) or "0") <= nows) if kick is not None else (lambda g: False)   # noqa: E731
+    cur_rows = frame[(frame.season == cs) & (frame.week == week)].drop_duplicates("player_id").set_index("player_id")
     info = {"rule": {"tier": TIER, "boom_top": BOOM_TOP, "bust_out": BUST_OUT, "c_floor": C_FLOOR, "k": K, "gap": G_MIN, "lam": LAM},
-            "frozen": FROZEN, "week": int(week), "season": int(cs), "now": nows, "cons_at": cons_at}
-    marks, new_entry, new_next = {}, {}, {}
+            "frozen": FROZEN, "week": int(week), "season": int(cs), "now": nows, "cons_at": cons_at, "cons_now": cons_at,
+            "layers_missing": [c for c in (*LAYERS, "fl_note") if c not in frame], "pool_n": {p: int(cnt.get(p, 0)) for p in POS}}
+    marks, new_entry, new_next, new_gap, new_skip = {}, {}, {}, {}, {}
     for side in ("boom", "bust"):
         E = _walk(E0[side], live_tw)
         E = E.merge(_prev_qb(E, frame, tgm), on=["tw", "team"], how="left").set_axis(E.index)
@@ -451,7 +548,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
                     "qbchg": {"n": int(qf.sum()), "hits": int(Ta.y.to_numpy()[qf].sum()) if qf.any() else 0,
                               "rest": [int(len(Tq)), int(Tq.y.sum()), R(Tq.p_cons.sum(), 2)], "rest_vs": _boot(Wq, "h", "e")},
                     "first": int(done.tw.min()) if len(done) else None}
-        # live week: the rule on this build's numbers, and the frozen log
+        # ---- live week: the rule on this build's numbers, and the frozen record
         L = E[E.tw == live_tw].assign(scored=True)
         TL = _takes(L, side)
         TL = pd.concat([TL, _flags(TL, per, role_per)], axis=1) if len(TL) else TL
@@ -462,69 +559,74 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
         nxt = nxt.sort_values(["sg", "sraw", "c_ppr", "player_id"], ascending=[False, False, False, True]).head(3)
         nxt = [{"id": r.player_id, "name": r.full_name, "pos": r.pos, "team": r.team, "gap": R(r.gap_own, 2), "p": R(r.p_ours), "pc": R(r.p_cons)}
                for r in nxt.itertuples()]
-        if key in log:
-            logged = [dict(t) for t in log[key].get(side, [])]
-            cur = {r["id"]: r for r in now_rows}
-            st = L.set_index("player_id")
-            for t in logged:                                       # frozen take; refresh only the injury line for display
-                if t["id"] in st.index:
-                    s_ = st.loc[t["id"]]
-                    s_ = s_.iloc[0] if isinstance(s_, pd.DataFrame) else s_
-                    t["status_now"] = None if pd.isna(s_.report_status) else s_.report_status
-                t["still"] = int(t["id"] in cur)
-            side_out["live"], side_out["logged_at"], side_out["skipped"] = logged, log[key].get("at"), log[key].get("skipped", {}).get(side, [])
+        if at_start:
+            ent = log[key]
+            logged = [dict(t) for t in ent.get(side, [])]
+            cur = {r["id"] for r in now_rows}
+            for t in logged:                                   # frozen take; refresh only the injury line for display
+                if t["id"] in cur_rows.index:
+                    sv = cur_rows.at[t["id"], "report_status"]
+                    t["status_now"] = None if pd.isna(sv) else sv
+                t["still"], t["rec"] = int(t["id"] in cur), 1
+            side_out["live"], side_out["logged_at"] = logged, ent.get("at")
+            side_out["skipped"] = ent.get("skipped", {}).get(side, [])
             side_out["now_differs"] = [r["name"] for r in now_rows if r["id"] not in {t["id"] for t in logged}]
-            side_out["next"] = log[key].get("next", {}).get(side, nxt)
+            side_out["next"] = ent.get("next", {}).get(side, nxt)
+            if "gap" not in ent and not (kick is not None and any(started(g) for g in L.game_id.unique())):
+                new_gap[side] = _gap_picks(L, side, len(logged))   # one-time fill for entries written before it was stored
         else:
-            started = (lambda g: (kick.get(g) or "0") <= nows) if kick is not None else (lambda g: False)   # noqa: E731
             keep = [r for r in now_rows if not started(r["game"])]
             new_entry[side], new_next[side] = keep, nxt
-            side_out["live"], side_out["logged_at"], side_out["now_differs"] = keep, None, []
-            side_out["skipped"] = [r["name"] for r in now_rows if started(r["game"])]
-            side_out["next"] = nxt
+            new_skip[side] = [r["name"] for r in now_rows if started(r["game"])]
+            Lk = L[~L.game_id.map(started).astype(bool)] if kick is not None else L
+            new_gap[side] = _gap_picks(Lk, side, len(keep))
+            side_out["live"] = [r | {"rec": int(not started(r["game"]))} for r in now_rows]
+            side_out["logged_at"], side_out["skipped"], side_out["now_differs"], side_out["next"] = None, new_skip[side], [], nxt
         for t in side_out["live"]:
-            marks[t["id"]] = {"s": side, "p": t["p"], "c": t["pc"]}
-        # forward record: logged takes where they exist, otherwise the rule re-run on the final data (marked)
-        fw, src = [], {"logged": 0, "rerun": 0}
+            marks[t["id"]] = {"s": side, "p": t["p"], "c": t["pc"], "cons": t["cons"], "ours": t["ours"]}
+        # ---- forward record: logged weeks only; weeks without a log entry are re-run on final data and kept apart
+        fw = []
         for tw in sorted(int(w) for w in E.tw.unique() if FROZEN <= w < live_tw):
             s_, w_ = divmod(tw, 100)
-            if not E[E.tw == tw].done.any():
-                continue
-            if str(tw) in log:
-                rows = [dict(t) for t in log[str(tw)].get(side, [])]
-                src["logged"] += 1
+            ent = log.get(str(tw))
+            if ent is not None:
+                rows, src, gp = [dict(t) for t in ent.get(side, [])], "log", (ent.get("gap") or {}).get(side)
             else:
-                Tr = _takes(E[(E.tw == tw)], side)
-                rows = [_row(r, side) for r in Tr.itertuples()]
-                src["rerun"] += 1
-            fw.append({"tw": tw, "src": "log" if str(tw) in log else "rerun", "takes": _score_logged(rows, side, s_, w_, truth_pts, arrs)})
+                rows, src, gp = [_row(r, side) for r in _takes(E[E.tw == tw], side).itertuples()], "rerun", None
+            sc = _score(rows, side, s_, w_, truth_pts, arrs, tws)
+            gs = _score(gp, side, s_, w_, truth_pts, arrs, tws) if gp is not None else None
+            if sc is None or (gp is not None and gs is None) or not E[E.tw == tw].done.any():
+                fw.append({"tw": tw, "src": "pending", "of": src, "takes": rows})
+                continue
+            gsum = None if gs is None else {"n": len(gs), "hits": R(sum(g["w"] * g["hit"] for g in gs), 2), "exp": R(sum(g["w"] * (g["pc"] or 0.0) for g in gs), 2)}
+            fw.append({"tw": tw, "src": src, "takes": sc, "gap": gsum})
         side_out["fwd_weeks"] = fw
-        seen = {}
+        side_out["fwd"] = _summary([w for w in fw if w["src"] == "log"], True)
+        side_out["fwd_rerun"] = _summary([w for w in fw if w["src"] == "rerun"], False)
+        side_out["fwd_pending"] = [w["tw"] for w in fw if w["src"] == "pending"]
+        # ---- season history of each live take (display only; never written to the record)
+        seen, picked = {}, {}
         for r in T[T.tw < FROZEN].itertuples():
             seen.setdefault(int(r.tw), {})[r.player_id] = (int(r.y), float(r.p_cons))
         for w in fw:
             for t in w["takes"]:
-                seen.setdefault(w["tw"], {})[t["id"]] = (int(t["hit"]), float(t["pc"]))
+                picked.setdefault(w["tw"], set()).add(t["id"])
+                if w["src"] != "pending":
+                    seen.setdefault(w["tw"], {})[t["id"]] = (int(t["hit"]), float(t["pc"] or 0.0))
         order = sorted((int(w) for w in done.tw.unique() if w // 100 == cs), reverse=True)
+        order = sorted(set(order) | {w for w in picked if w // 100 == cs}, reverse=True)
+
         def hist(pid):
             h = [seen[w][pid] for w in order if pid in seen.get(w, {})]
             k = 0
-            while k < len(order) and pid in seen.get(order[k], {}):
+            while k < len(order) and (pid in seen.get(order[k], {}) or pid in picked.get(order[k], set())):
                 k += 1
             return {"seas": [len(h), sum(a for a, _ in h), R(sum(b for _, b in h), 2)], "streak": k}
-        side_out["live"] = [t | hist(t["id"]) for t in side_out["live"]]          # a new list: the log keeps the bare take
-        ft = [t | {"tw": w["tw"]} for w in fw for t in w["takes"]]
-        if ft:
-            D_ = pd.DataFrame(ft)
-            Wf = pd.DataFrame({"h": D_.groupby("tw").hit.sum(), "e": D_.groupby("tw").pc.sum(), "o": D_.groupby("tw").p.sum()}).reindex([w["tw"] for w in fw]).fillna(0)
-            lo, hi = CA._wilson(int(D_.hit.sum()), len(D_))
-            side_out["fwd"] = {"n": int(len(D_)), "hits": int(D_.hit.sum()), "exp": R(D_.pc.sum(), 2), "exp_ours": R(D_.p.sum(), 2), "lo": R(lo), "hi": R(hi),
-                               "weeks": len(fw), "noshow": int(D_.noshow.sum()), "vs": _boot(Wf, "h", "e"), "src": src}
-        else:
-            side_out["fwd"] = None
-        # the latest finished week, to show how the rule's takes turned out (forward if any, else the last back-test week)
-        if fw:
-            side_out["last"] = {"tw": fw[-1]["tw"], "src": fw[-1]["src"], "takes": fw[-1]["takes"]}
+        side_out["live"] = [t | hist(t["id"]) for t in side_out["live"]]          # a new list: the record keeps the bare take
+        # ---- the latest finished week, to show how the rule's takes turned out (forward if any, else the last back-test week)
+        lastw = next((w for w in reversed(fw) if w["src"] != "pending"), None)
+        if lastw:
+            side_out["last"] = {"tw": lastw["tw"], "src": lastw["src"], "takes": lastw["takes"]}
         elif len(T):
             lt = int(T.tw.max())
             Tl = T[T.tw == lt]
@@ -537,10 +639,28 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
         if a and b:
             both[wn] = {"n": a["n"] + b["n"], "hits": a["hits"] + b["hits"], "exp": R(a["exp"] + b["exp"], 2)}
     info["both"] = both
-    if new_entry and write_log:
-        log[key] = {"at": nows, "cons_at": cons_at, **new_entry, "next": new_next,
-                    "skipped": {sd: info[sd]["skipped"] for sd in new_entry}}
-        _log_save(log)
-        for side in ("boom", "bust"):
-            info[side]["logged_at"] = log[key]["at"]
+    # ---- write the record, or say why not
+    if at_start:
+        ent = log[key]
+        in_git, git_at = _git_state(key)
+        info["log"] = {"state": "git" if in_git else "file", "at": ent.get("at"), "git_at": git_at, "cons_at": ent.get("cons_at"), "error": log_err}
+        info["cons_at"] = ent.get("cons_at") or cons_at
+        if new_gap and write_log and not log_err:
+            ent["gap"], ent["gap_at"] = new_gap, nows
+            _log_save(log)
+    else:
+        lg = frame.loc[(frame.season == cs) & (frame.week == week), "game_id"].dropna().unique()
+        all_started = kick is not None and len(lg) > 0 and all(started(g) for g in lg)
+        reason = ("unreadable" if log_err else "off" if not write_log else "thin" if thin
+                  else "late" if all_started or (not any(new_entry.values()) and any(new_skip.values())) else None)
+        if reason is None:
+            log[key] = {"at": nows, "cons_at": cons_at, **new_entry, "next": new_next, "skipped": new_skip, "gap": new_gap}
+            _log_save(log)
+            for side in ("boom", "bust"):
+                info[side]["logged_at"] = nows
+        else:
+            for side in ("boom", "bust"):
+                info[side]["live"] = [t | {"rec": 0} for t in info[side]["live"]]
+        info["log"] = {"state": "new" if reason is None else "none", "reason": reason, "at": nows if reason is None else None,
+                       "git_at": None, "cons_at": cons_at, "error": log_err, "thin": thin}
     return info, marks

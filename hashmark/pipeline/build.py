@@ -338,11 +338,11 @@ def main():
                 gw = e.games[(e.games.season == cs) & (e.games.week == week)]
                 kick = {r.game_id: pd.Timestamp(f"{r.gameday} {r.gametime}", tz=ZoneInfo("America/New_York")).tz_convert("UTC").strftime("%Y-%m-%dT%H:%MZ")
                         for r in gw.itertuples()}
-                bold_out, bmarks = BD.study(jj, e.truth, cs, week, rper, cper, tables, kick=kick, cons_at=CN.pulled_at(cs, week))
+                bold_out, bmarks = BD.study(jj, e.truth, cs, week, rper, cper, tables, kick=kick, cons_at=CN.pulled_at(cs, week), write_log=a.week is None)
                 for pid_, v_ in bmarks.items():
                     calls_map.setdefault(pid_, {})["bd"] = v_
                 print("      bold:", {sd: ([x["name"] for x in bold_out[sd]["live"]], bold_out[sd]["rec"]["all"]["hits"], bold_out[sd]["rec"]["all"]["exp"])
-                                      for sd in ("boom", "bust")}, "logged", bold_out["boom"]["logged_at"], flush=True)
+                                      for sd in ("boom", "bust")}, "record", bold_out["log"], flush=True)
             except Exception as ex:
                 bold_out = None
                 print("      bold skipped:", repr(ex), flush=True)

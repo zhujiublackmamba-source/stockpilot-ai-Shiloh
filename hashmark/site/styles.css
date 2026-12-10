@@ -718,3 +718,17 @@ a.rs:hover { text-decoration: underline; }
   .bds > h3 small { max-width: none; text-align: left; }
 }
 .bt .rs, .bdn .rs { white-space: normal; }
+/* bold page, round 2: notebook window label; tabs on their own row when they do not fit (set by fitTabs) */
+.nbk .nbw { font-size: 11px; white-space: normal; display: inline-block; max-width: 170px; line-height: 1.3; }
+@media (min-width: 761px) {
+  .top.tabrow .top-in { row-gap: 0; }
+  .top.tabrow .tabs { order: 3; flex: 1 0 100%; margin: 0 -20px; padding: 0 14px; border-top: 1px solid rgba(255, 255, 255, .16); }
+  .top.tabrow .tabs a { min-height: 42px; }
+  .top.tabrow .ctl { margin-left: auto; }
+}
+td.nw { white-space: nowrap; }
+@media (max-width: 640px) { .nbk .nbw { max-width: 120px; } }
+@media (max-width: 640px) {
+  .bdl td.who { min-width: 0; } .bdl td.who b { white-space: normal; }
+  table.bdr th { white-space: normal; } table.bdr th, table.bdr td { padding-left: 6px; padding-right: 6px; }
+}

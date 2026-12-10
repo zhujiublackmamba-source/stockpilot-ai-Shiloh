@@ -569,11 +569,13 @@
    "n": 138,
    "zh": {
     "t": "大胆预测 · 爆发(第三版规则,试验中)",
-    "d": "每周在共识可首发线以外(WR/RB 第 24 名以后、TE 第 12 名以后)、共识至少 3 分的人里,挑我们自己的数字比共识高至少 1 分、且我们算出的前 12 名(TE 前 6)概率高于共识隐含概率的前 3 人。2024 到 2026 第 13 周:138 次命中 21 次,共识预计 8.8 次(多出的 95% 区间 +4.3 到 +21.2);2026 年单独 5 对 2.2,区间含 0。比简单的“分歧最大”规则多 6.2 次(p 0.03)。这是在看过同一批结果后定下的第三版(预先登记的第一版失败),所以回测高估了今后的表现;全部候选人里我们的概率并不比共识好(AUC 0.706 对 0.705)。从 2026 第 14 周起冻结,只认前瞻记录。"
+    "d": "每周在共识可首发线以外(WR/RB 第 24 名以后、TE 第 12 名以后)、共识至少 3 分的人里,挑我们自己的数字比共识高至少 1 分、且我们算出的前 12 名(TE 前 6)概率高于共识隐含概率的前 3 人。2024 到 2026 第 13 周:138 次命中 21 次,共识预计 8.8 次(多出的 95% 区间 +4.3 到 +21.2);2026 年单独 5 对 2.2,区间含 0。比简单的“分歧最大”规则多 6.2 次(p 0.03)。这是在看过同一批结果后定下的第三版(预先登记的第一版失败),所以回测高估了今后的表现;全部候选人里我们的概率并不比共识好(AUC 0.706 对 0.705)。从 2026 第 14 周起冻结,只认前瞻记录。",
+    "w": "2024 – 2026 第 13 周 · 事后"
    },
    "en": {
     "t": "Bold takes, boom side (rule v3, on trial)",
-    "d": "Each week, among players outside the consensus start tier (WR/RB below 24th, TE below 12th) with a consensus of at least 3 points: the 3 whose own number is at least 1 point above the consensus and whose chance of a top-12 (TE top-6) week beats the consensus-implied one. 2024 to 2026 wk 13: 21 hits in 138 takes vs 8.8 consensus-expected (95% range of the excess +4.3 to +21.2); 2026 alone 5 vs 2.2, range includes 0. 6.2 more hits than the simple biggest-gap rule (p 0.03). Chosen after seeing these results (third version; the pre-registered first one failed), so the backtest overstates what to expect; across all candidates our chances are no better than the consensus (AUC 0.706 vs 0.705). Frozen from 2026 week 14; only the forward record counts."
+    "d": "Each week, among players outside the consensus start tier (WR/RB below 24th, TE below 12th) with a consensus of at least 3 points: the 3 whose own number is at least 1 point above the consensus and whose chance of a top-12 (TE top-6) week beats the consensus-implied one. 2024 to 2026 wk 13: 21 hits in 138 takes vs 8.8 consensus-expected (95% range of the excess +4.3 to +21.2); 2026 alone 5 vs 2.2, range includes 0. 6.2 more hits than the simple biggest-gap rule (p 0.03). Chosen after seeing these results (third version; the pre-registered first one failed), so the backtest overstates what to expect; across all candidates our chances are no better than the consensus (AUC 0.706 vs 0.705). Frozen from 2026 week 14; only the forward record counts.",
+    "w": "2024 – 2026 wk 13 · post hoc"
    }
   },
   {
@@ -585,11 +587,13 @@
    "n": 132,
    "zh": {
     "t": "大胆预测 · 哑火(第三版规则,试验中)",
-    "d": "共识可首发的人里,挑我们自己的数字比共识低至少 1 分、且哑火概率高于共识隐含概率的前 3 人;哑火 = WR/RB 第 36 名以后、TE 第 18 名以后,没出场算哑火。132 次命中 35 次,共识预计 23.8(区间 +1.4 到 +21.2);2024–25 单独 20 对 15.1,不显著;WR 没有优势(46 次中 12,预计 12.0);按我们自己的概率应中 30.1;比简单规则多 3.2 次,不显著(p 0.17)。Smith-Njigba 被列入 12 次,只中 2 次。事后选定,前瞻检验中。"
+    "d": "共识可首发的人里,挑我们自己的数字比共识低至少 1 分、且哑火概率高于共识隐含概率的前 3 人;哑火 = WR/RB 第 36 名以后、TE 第 18 名以后,没出场算哑火。132 次命中 35 次,共识预计 23.8(区间 +1.4 到 +21.2);2024–25 单独 20 对 15.1,不显著;WR 没有优势(46 次中 12,预计 12.0);按我们自己的概率应中 30.1;比简单规则多 3.2 次,不显著(p 0.17)。Smith-Njigba 被列入 12 次,中 2 次,共识预计 1.7 次。事后选定,前瞻检验中。",
+    "w": "2024 – 2026 第 13 周 · 事后"
    },
    "en": {
     "t": "Bold takes, bust side (rule v3, on trial)",
-    "d": "Among the consensus start tier: the 3 whose own number is at least 1 point below the consensus and whose bust chance beats the consensus-implied one; bust = outside the top 36 WR/RB or top 18 TE, a no-show counts. 35 hits in 132 vs 23.8 expected (range +1.4 to +21.2); 2024-25 alone 20 vs 15.1, not significant; no WR edge (12 in 46 vs 12.0); our own chances expected 30.1; 3.2 more than the simple rule, not significant (p 0.17). Smith-Njigba was a take 12 times with 2 hits. Chosen after the fact; on forward trial."
+    "d": "Among the consensus start tier: the 3 whose own number is at least 1 point below the consensus and whose bust chance beats the consensus-implied one; bust = outside the top 36 WR/RB or top 18 TE, a no-show counts. 35 hits in 132 vs 23.8 expected (range +1.4 to +21.2); 2024-25 alone 20 vs 15.1, not significant; no WR edge (12 in 46 vs 12.0); our own chances expected 30.1; 3.2 more than the simple rule, not significant (p 0.17). Smith-Njigba was a take 12 times: 2 hits vs 1.7 expected. Chosen after the fact; on forward trial.",
+    "w": "2024 – 2026 wk 13 · post hoc"
    }
   },
   {
@@ -601,11 +605,13 @@
    "n": 91,
    "zh": {
     "t": "大胆预测第一版(预先登记):按“我们的概率 − 共识概率”排序",
-    "d": "唯一一版先写好规则再看结果的。爆发 91 次中 14,共识预计 11.4(p 0.17),2026 年 2 对 3.8;哑火 126 次中 30,预计 30.6(p 0.57)。两条分别拟合的概率曲线斜率不同,排序挑中的是曲线形状造成的假象(哑火一边多是分歧为零的头部 WR)。失败。"
+    "d": "唯一一版先写好规则再看结果的。爆发 91 次中 14,共识预计 11.4(p 0.17),2026 年 2 对 3.8;哑火 126 次中 30,预计 30.6(p 0.57)。两条分别拟合的概率曲线斜率不同,排序挑中的是曲线形状造成的假象(哑火一边多是分歧为零的头部 WR)。失败。",
+    "w": "2024 – 2026 第 13 周 · 爆发"
    },
    "en": {
     "t": "Bold takes v1 (pre-registered): rank by our chance minus the consensus chance",
-    "d": "The only version written down before looking. Boom 14 hits in 91 vs 11.4 expected (p 0.17), 2026 2 vs 3.8; bust 30 in 126 vs 30.6 (p 0.57). The two separately fitted curves have different slopes, so the ranking picked curve-shape artifacts (for bust, top WRs at zero gap). Failed."
+    "d": "The only version written down before looking. Boom 14 hits in 91 vs 11.4 expected (p 0.17), 2026 2 vs 3.8; bust 30 in 126 vs 30.6 (p 0.57). The two separately fitted curves have different slopes, so the ranking picked curve-shape artifacts (for bust, top WRs at zero gap). Failed.",
+    "w": "2024 – 2026 wk 13 · boom"
    }
   },
   {
@@ -617,11 +623,13 @@
    "n": 138,
    "zh": {
     "t": "大胆预测第二版:按公布数字(含专家排名层)的分歧排序",
-    "d": "爆发 138 次中 14,预计 7.9,区间 −0.1 到 +13.0,含 0;哑火 132 次中 34,预计 25.4,区间 −0.6 到 +17.8,含 0。由专家排名层推动的判断不如共识(爆发 2 对 2.1,哑火 2 对 5.8),而本周起专家排名数据为空,所以第三版去掉了这一层。"
+    "d": "爆发 138 次中 14,预计 7.9,区间 −0.1 到 +13.0,含 0;哑火 132 次中 34,预计 25.4,区间 −0.6 到 +17.8,含 0。由专家排名层推动的判断不如共识(爆发 2 对 2.1,哑火 2 对 5.8),所以第三版为了前后一致去掉了这一层(本周专家排名页面还太薄,不足以使用,这一层本来就是 0)。",
+    "w": "2024 – 2026 第 13 周 · 爆发 · 事后"
    },
    "en": {
     "t": "Bold takes v2: rank by the gap in the published number (with the expert-ranking layer)",
-    "d": "Boom 14 hits in 138 vs 7.9 expected, range -0.1 to +13.0, includes 0; bust 34 in 132 vs 25.4, range -0.6 to +17.8, includes 0. Takes driven by the expert-ranking layer scored at or below the consensus (boom 2 vs 2.1, bust 2 vs 5.8), and the live expert-ranking feed is empty, so v3 drops that layer."
+    "d": "Boom 14 hits in 138 vs 7.9 expected, range -0.1 to +13.0, includes 0; bust 34 in 132 vs 25.4, range -0.6 to +17.8, includes 0. Takes driven by the expert-ranking layer scored at or below the consensus (boom 2 vs 2.1, bust 2 vs 5.8), so v3 drops that layer for consistency (this week the expert-ranking page is still too thin to use, so the layer is 0 anyway).",
+    "w": "2024 – 2026 wk 13 · boom · post hoc"
    }
   },
   {
@@ -633,11 +641,13 @@
    "n": 36,
    "zh": {
     "t": "角色变化型爆发(Wallace 那一类)",
-    "d": "新首发、队友缺阵空出的目标、上场比例跳升等角色变化,能否让冷门球员更常打进前 12(TE 前 6)。2024–25 设计:78 次中 8,共识预计 11.2,还不如简单分歧规则(11);2026 第 1–13 周只跑一次:36 次中 5,预计 5.0。角色模型给 Wallace 第 13 周的概率是 2.8%,共识 2.9%:这一类爆发赛前看不出来。"
+    "d": "新首发、队友缺阵空出的目标、上场比例跳升等角色变化,能否让冷门球员更常打进前 12(TE 前 6)。2024–25 设计:78 次中 8,共识预计 11.2,还不如简单分歧规则(11);2026 第 2–13 周只跑一次:36 次中 5,预计 5.0。角色模型给 Wallace 第 13 周的概率是 2.8%,共识 2.9%:这一类爆发赛前看不出来。",
+    "w": "2026 第 2–13 周 · 只跑一次"
    },
    "en": {
     "t": "Role-change booms (the Wallace kind)",
-    "d": "Do role changes (a new starter, targets vacated by injured teammates, a jump in snap share) make long shots finish top 12 (TE top 6) more often? Designed on 2024-25: 8 hits in 78 vs 11.2 consensus-expected, worse than the simple gap rule (11). Run once on 2026 wk 1-13: 5 in 36 vs 5.0. The role model gave Wallace 2.8% in week 13, the consensus 2.9%: this kind of boom was not visible before kickoff."
+    "d": "Do role changes (a new starter, targets vacated by injured teammates, a jump in snap share) make long shots finish top 12 (TE top 6) more often? Designed on 2024-25: 8 hits in 78 vs 11.2 consensus-expected, worse than the simple gap rule (11). Run once on 2026 wk 2-13: 5 in 36 vs 5.0. The role model gave Wallace 2.8% in week 13, the consensus 2.9%: this kind of boom was not visible before kickoff.",
+    "w": "2026 wk 2–13 · run once"
    }
   },
   {
@@ -649,11 +659,13 @@
    "n": 39,
    "zh": {
     "t": "大起大落型爆发(Barner 那一类)",
-    "d": "得分历来波动大、靠达阵、门线或深传角色的球员,是否比均值所暗示的更常打出顶级周(QB 前 6、RB 前 12、WR 前 18、TE 前 6)。2024–25 最好的版本 81 次中 19,预计 13.2(p 0.0495);2026 只跑一次:39 次中 5,预计 5.4,方向反了。靠达阵、门线和深传的角色并不比均值所暗示的更常爆发。"
+    "d": "得分历来波动大、靠达阵、门线或深传角色的球员,是否比均值所暗示的更常打出顶级周(QB 前 6、RB 前 12、WR 前 18、TE 前 6)。2024–25 最好的版本 81 次中 19,预计 13.2(p 0.0495);2026 第 1–13 周只跑一次:39 次中 5,预计 5.4,方向反了。没有迹象表明靠达阵、门线和深传的角色比均值所暗示的更常爆发。",
+    "w": "2026 第 1–13 周 · 只跑一次"
    },
    "en": {
     "t": "Fat-tailed booms (the Barner kind)",
-    "d": "Do players with volatile histories or touchdown-dependent, goal-line or deep roles have elite weeks (QB top 6, RB top 12, WR top 18, TE top 6) more often than their mean implies? Best 2024-25 version 19 in 81 vs 13.2 (p 0.0495); run once on 2026: 5 in 39 vs 5.4, the wrong direction. Touchdown, goal-line and deep roles do not boom more often than their mean implies."
+    "d": "Do players with volatile histories or touchdown-dependent, goal-line or deep roles have elite weeks (QB top 6, RB top 12, WR top 18, TE top 6) more often than their mean implies? Best 2024-25 version 19 in 81 vs 13.2 (p 0.0495); run once on 2026 wk 1-13: 5 in 39 vs 5.4, the wrong direction. No sign that touchdown, goal-line and deep roles boom more often than their mean implies.",
+    "w": "2026 wk 1–13 · run once"
    }
   },
   {
@@ -665,11 +677,13 @@
    "n": 39,
    "zh": {
     "t": "脆弱用量型哑火(Smith-Njigba 那一类)",
-    "d": "目标高度集中、球队传球量可能下滑的头部球员,是否更常拿不到共识一半的分数。2024–25:96 次中 24,预计 19.2(p 0.14);2026 只跑一次:39 次中 12,预计 8.0(p 0.10)。多出来的命中全部落在信心榜和哑火风险榜已经标出的人身上;唯一前后一致的线索是“上一场的首发 QB 本周缺阵”。"
+    "d": "目标高度集中、球队传球量可能下滑的头部球员,是否更常拿不到共识一半的分数。2024–25:96 次中 24,预计 19.2(p 0.14);2026 第 1–13 周只跑一次:39 次中 12,预计 8.0(p 0.10)。多出来的命中全部落在信心榜和哑火风险榜已经标出的人身上;唯一前后一致的线索是“上一场的首发 QB 本周缺阵”。",
+    "w": "2026 第 1–13 周 · 只跑一次"
    },
    "en": {
     "t": "Fragile-volume busts (the Smith-Njigba kind)",
-    "d": "Do stars with concentrated targets on a team that may pass less score under half their consensus more often? 2024-25: 24 in 96 vs 19.2 (p 0.14); run once on 2026: 12 in 39 vs 8.0 (p 0.10). The excess sits entirely in players already on the conviction or dud-risk lists; the only consistent clue is that last game's starting QB is out."
+    "d": "Do stars with concentrated targets on a team that may pass less score under half their consensus more often? 2024-25: 24 in 96 vs 19.2 (p 0.14); run once on 2026 wk 1-13: 12 in 39 vs 8.0 (p 0.10). The excess sits entirely in players already on the conviction or dud-risk lists; the only consistent clue is that last game's starting QB is out.",
+    "w": "2026 wk 1–13 · run once"
    }
   },
   {
@@ -681,11 +695,13 @@
    "n": 36,
    "zh": {
     "t": "定价偏差型哑火:直接挑公布数字比共识低得最多的 3 个首发",
-    "d": "最简单的规则。2024–25:78 次中 24,预计 15.7(p 0.014,平局平分后 0.052);2026 只跑一次:36 次中 12,预计 9.8(p 0.16);合计 36 对 25.5(p 0.009)。但按我们自己公布的数字本来就预计 11.9 次:它没有超出已经公布的数字。观察中;它的想法已并入大胆预测的排序。"
+    "d": "最简单的规则。2024–25:78 次中 24,预计 15.7(p 0.014,平局平分后 0.052);2026 第 2–13 周只跑一次:36 次中 12,预计 9.8(p 0.16);合计 36 对 25.5(p 0.009)。但按我们自己公布的数字本来就预计 11.9 次:它没有超出已经公布的数字。观察中;它的想法已并入大胆预测的排序。",
+    "w": "2026 第 2–13 周 · 只跑一次"
    },
    "en": {
     "t": "Pricing-error busts: the 3 starters most below the consensus in our published number",
-    "d": "The simplest rule. 2024-25: 24 in 78 vs 15.7 (p 0.014; 0.052 with ties shared); run once on 2026: 12 in 36 vs 9.8 (p 0.16); combined 36 vs 25.5 (p 0.009). But our own published number already expected 11.9 in 2026: nothing beyond what we publish. On watch; its idea is part of the bold-take ranking."
+    "d": "The simplest rule. 2024-25: 24 in 78 vs 15.7 (p 0.014; 0.052 with ties shared); run once on 2026 wk 2-13: 12 in 36 vs 9.8 (p 0.16); combined 36 vs 25.5 (p 0.009). But our own published number already expected 11.9 in 2026: nothing beyond what we publish. On watch; its idea is part of the bold-take ranking.",
+    "w": "2026 wk 2–13 · run once"
    }
   },
   {
@@ -697,11 +713,13 @@
    "n": 316,
    "zh": {
     "t": "预期对攻战:比赛总分盘口最高的五分之一",
-    "d": "2024–25 的一个诊断里,总分盘口最高五分之一比赛中的球员,打出顶级周的次数比共识隐含多 30%(83 对 63.7,p 0.002)。先写下阈值(RB/WR 总分 > 48,QB/TE > 47.5)再在 2026 第 1–13 周只跑一次:316 人次中 28,预计 26.7(p 0.45)。失败。"
+    "d": "2024–25 的一个诊断里,总分盘口最高五分之一比赛中的球员,打出顶级周的次数比共识隐含多 32%(90 对 68.3,p 0.0003;按之后冻结的阈值重算为 83 对 63.7)。先写下阈值(RB/WR 总分 > 48,QB/TE > 47.5)再在 2026 第 1–13 周只跑一次:316 人次中 28,预计 26.7(p 0.45)。失败。",
+    "w": "2026 第 1–13 周 · 只跑一次"
    },
    "en": {
     "t": "Expected shootouts: the top fifth of market game totals",
-    "d": "In a 2024-25 diagnostic, players in the top fifth of market game totals had elite weeks 30% more often than the consensus implied (83 vs 63.7, p 0.002). With the thresholds written down first (total above 48 for RB/WR, 47.5 for QB/TE), run once on 2026 weeks 1-13: 28 in 316 vs 26.7 (p 0.45). Failed."
+    "d": "In a 2024-25 diagnostic, players in the top fifth of market game totals had elite weeks 32% more often than the consensus implied (90 vs 68.3, p 0.0003; 83 vs 63.7 with the thresholds as later frozen). With the thresholds written down first (total above 48 for RB/WR, 47.5 for QB/TE), run once on 2026 weeks 1-13: 28 in 316 vs 26.7 (p 0.45). Failed.",
+    "w": "2026 wk 1–13 · run once"
    }
   }
  ]

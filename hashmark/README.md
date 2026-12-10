@@ -187,16 +187,23 @@ moves nothing in the published number.
   above the consensus-implied one; the top 3 a side by gap, ties broken by the raw model gap, consensus, player id.
 * **Backtest (chosen after the fact).** Boom 21 hits in 138 takes against 8.8 consensus-expected (95% week-bootstrap
   range of the excess +4.3 to +21.2; 2026 alone 5 vs 2.2, range includes 0). Bust 35 in 132 against 23.8 (+1.4 to
-  +21.2; 2024–25 alone not significant, no WR edge). Our own chances expected 12.7 and 30.1, and the simple
-  biggest-gap rule hit 14.8 and 31.9. Across every candidate our chances rank no better than the consensus (AUC 0.706
+  +21.2; 2024–25 alone not significant, no WR edge). Without no-shows boom is 21 in 131 against 8.6 (bust had none).
+  Our own chances expected 12.7 and 30.1, fewer than happened on both sides, and the simple biggest-gap rule hit 14.8
+  and 31.9. Across every candidate our chances rank no better than the consensus (AUC 0.706
   vs 0.705 boom, 0.703 vs 0.702 bust). The pre-registered v1 failed; v2 and v3 were picked after looking, so the page
   labels both sides "unproven" and badges the backtest.
-* **Forward record.** At the first build of each week the takes (with consensus, our number, both chances and the
-  consensus download time) are written to `pipeline/bold_log.json` and never rewritten; players in games that have
-  already kicked off are left out. After the games each logged take is scored from the box score. A week without a
-  log entry is re-run on the final data and marked "re-run", not counted as clean. The "unproven" label comes off a
-  side only after at least 30 forward weeks with p < .05 and not below the simple rule.
-* **What failed** (each designed on 2024–25 and run once on 2026 weeks 1–13 by an independent verifier): role-change
+* **Forward record.** At the first build of each week the takes (with consensus, our number, both chances, the
+  consensus download time, the next in line and the simple rule's picks) are written to `pipeline/bold_log.json`;
+  players in games that have already kicked off are left out, and an entry, once there, is never rewritten. Nothing is
+  written for a `--week` rebuild, an incomplete consensus pull (fewer than twice the start tier at a position), an
+  unreadable log (left untouched) or a week whose games have started; the page says which, and whether this week's
+  entry is committed (with the commit time), only in the file, or new. After the games each logged take is scored from
+  the box score against the consensus-expected count, our own chances and the simple rule, with and without no-shows;
+  a week whose box score is not loaded stays pending instead of scoring zeros. A week without a log entry is re-run on
+  the final data and reported apart as "re-run", never in the clean record. The "unproven" label comes off a side only
+  after at least 30 recorded weeks with p < .05 and not below the simple rule.
+* **What failed** (each designed on 2024–25 and run once by an independent verifier on held-out 2026 weeks: 1–13,
+  or 2–13 for the role and pricing tracks): role-change
   booms (5 in 36 vs 5.0), fat-tailed booms (5 in 39 vs 5.4), fragile-volume busts (12 in 39 vs 8.0, all excess on
   players already listed elsewhere), expected shootouts (28 in 316 vs 26.7). Pricing-error busts (12 in 36 vs 9.8)
   stay on watch: our published number already expected 11.9. All are in the lab notebook.

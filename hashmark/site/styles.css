@@ -757,3 +757,7 @@ td.nw { white-space: nowrap; }
   table.nbk td.nbt { min-width: 200px; }
   .bdl .whoin { gap: 6px; } .bdl .whoin .av { width: 28px !important; height: 28px !important; }
 }
+/* bold page, v4: the call itself leads each card */
+.btc { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 800 19px/1.2 var(--display); letter-spacing: .02em; }
+.bds.boom .btc { color: var(--good); } .bds.bust .btc { color: var(--bad); }
+.btc small { font: 500 12px/1.4 var(--body); letter-spacing: 0; color: var(--ink-2); }

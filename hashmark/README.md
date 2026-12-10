@@ -173,40 +173,52 @@ The research behind the page (four tracks, four adversarial re-checks, one criti
 up: the consensus prices tight-end and fullback sneak touchdowns at about zero. It is real but small (about one
 touchdown in 13 games) and does not improve MAE, which is why it is a list and not a number.
 
-## Bold takes: our biggest disagreements, on trial
+## Bold calls: breakouts and flops
 
-`pipeline/bold.py` builds the "Bold takes" page (`#bold`): each week, three players who could **boom** (finish top 12
-WR / RB or top 6 TE in PPR although the consensus has them outside the start tier) and three who could **bust** (finish
-outside the top 36 WR / RB or top 18 TE although the consensus has them inside it; a no-show counts as a bust). It
-moves nothing in the published number.
+`pipeline/bold.py` builds the "Bold takes" page (`#bold`): each week, three plain calls that a player **breaks out**
+(finishes top 12 WR / RB or top 6 TE in PPR although the consensus has them outside the start tier) and three that a
+player **flops** (finishes outside the top 36 WR / RB or top 18 TE although the consensus has them inside it; a
+no-show counts as a flop). Each card leads with the call, the points that finish usually takes, the number the call
+reads, both chances, and one or two drivers. It moves nothing in the published number.
 
-* **The rule (v3, frozen from 2026 week 14).** Start tier = consensus rank within 24 WR / 24 RB / 12 TE. "Our number"
-  is the published projection minus the expert-ranking layer (our model plus our own layers). Both chances come from
-  one recipe, a per-position L2 logistic (λ 10) on the standardised projection and its square, fitted walk-forward on
-  earlier weeks, reading either the consensus or our number. A take needs a gap of at least 1 point and our chance
-  above the consensus-implied one; the top 3 a side by gap, ties broken by the raw model gap, consensus, player id.
-* **Backtest (chosen after the fact).** Boom 21 hits in 138 takes against 8.8 consensus-expected (95% week-bootstrap
-  range of the excess +4.3 to +21.2; 2026 alone 5 vs 2.2, range includes 0). Bust 35 in 132 against 23.8 (+1.4 to
-  +21.2; 2024–25 alone not significant, no WR edge). Without no-shows boom is 21 in 131 against 8.6 (bust had none).
-  Our own chances expected 12.7 and 30.1, fewer than happened on both sides, and the simple biggest-gap rule hit 14.8
-  and 31.9. Across every candidate our chances rank no better than the consensus (AUC 0.706
-  vs 0.705 boom, 0.703 vs 0.702 bust). The pre-registered v1 failed; v2 and v3 were picked after looking, so the page
-  labels both sides "unproven" and badges the backtest.
-* **Forward record.** At the first build of each week the takes (with consensus, our number, both chances, the
-  consensus download time, the next in line and the simple rule's picks) are written to `pipeline/bold_log.json`;
-  players in games that have already kicked off are left out, and the takes in an entry are never rewritten. A week
-  counts as on record only once its entry is committed. (Week 14's entry was written at 16:14 UTC and committed at
-  16:19; its simple-rule picks were added once by a later build at 16:54 UTC, before any kickoff, because the field did
-  not exist yet; entries without them get that fill only while no game has started.) Nothing is
-  written for a `--week` rebuild, an incomplete consensus pull (fewer than twice the start tier at a position), an
-  unreadable log (left untouched) or a week whose games have started; the page says which, and whether this week's
-  entry is committed (with the commit time), only in the file, or new. After the games each logged take is scored from
-  the box score against the consensus-expected count, our own chances and the simple rule, with and without no-shows.
-  A week stays pending until every scheduled team's box score is loaded (finishing ranks need the whole field), never
-  scored as zeros or against part of the field; once a later week's box scores are in, a take whose team did not play
-  is void. A side whose takes were all in games that had started is "late" and not counted. A week without a log
-  entry is re-run on the final data and reported apart as "re-run", never in the clean record. The "unproven" label comes off a side only
-  after at least 30 recorded weeks with p < .05 and not below the simple rule.
+* **Why v4.** The published projection keeps only part of the model's disagreement with the consensus: this week
+  0.55 × the gap clipped at ±3, so the model part can move it about 1.65 points at most (both settings are refit each
+  week on earlier weeks; the factor and tactics layers add on top). v3, which read it, could only say about "+1.5 to
+  +1.65" on breakouts and picked deep long shots (median consensus rank 52; our chance a median 7 %, middle half
+  5–11 %). v4's breakout side reads the structural model before that shrinkage.
+* **The rule (v4, frozen from 2026 week 14).** Start tier = consensus rank within 24 WR / 24 RB / 12 TE. Chances come
+  from one recipe, a per-position L2 logistic (λ 10) on the standardised projection and its square, fitted
+  walk-forward on earlier weeks, reading the consensus, the unshrunk model or the published number.
+  *Breakout*: outside the tier, consensus at least 3 points, not Out / Doubtful; the model's chance at least 12 % and
+  above the consensus chance; the top 3 by the difference (ties: model chance, consensus, player id).
+  *Flop* (v3's rule, unchanged): inside the tier; "our number" (published projection minus the expert-ranking layer)
+  at least 1 point below the consensus and our chance above the consensus chance; the top 3 by the gap.
+  The sides read different numbers because in the backtest the unshrunk model's flop picks scored exactly like other
+  players with the same consensus (actual minus consensus 0.00 against +0.12 for matched players), while the published
+  number's flop picks fell short (−2.23 against −0.29).
+* **Backtest (chosen after the fact; the ranking and the 12 % floor were picked among about 30 breakout variants, and about 30 flop variants were re-tested before keeping v3's flop rule; more than 210 comparisons in all).** Breakout 29 hits in 137
+  against 17.2 consensus-expected (95 % week-bootstrap range of the excess +3.8 to +20.7); the model's own chances
+  expected 29.4, so on these players they were calibrated overall, but low in 2024–25 (22.2 vs 26) and high in 2026,
+  where the side has **no edge**: 3 in 38 against 3.9 consensus-expected and 7.2 model-expected. Against the simple
+  rule (the biggest model gaps) the excess is +3.4 hits, not significant (p 0.24). Flop 35 in 132 against 23.8
+  (+1.4 to +21.2; 2024–25 alone not significant, no WR edge: 12 in 46 vs 12.0). Across every candidate our chances
+  rank no better than the consensus (AUC 0.694 vs 0.705 breakout, 0.703 vs 0.702 flop): any edge is in the players
+  picked, not in overall accuracy. v1 (pre-registered) failed; v2–v4 were set after looking, so the backtest is
+  badged and the forward record decides.
+* **Forward record.** At the first build of each week the calls (with consensus, the number read, both chances, the
+  consensus download time, the next in line and the simple rule's picks) are written to `pipeline/bold_log_v4.json`;
+  players in games that have already kicked off are left out, and the calls in an entry are never rewritten. A week
+  counts as on record only once its entry is committed (week 14: written 20:54 UTC on 2026-12-10, committed 20:55,
+  before the first kickoff at 01:15 UTC on 12-11). Nothing is written for a `--week` rebuild, an incomplete consensus
+  pull, an unreadable log (left untouched) or a week whose games have started; the page says which. After the games
+  each logged call is scored from the box score against the consensus-expected count, the card chances and the simple
+  rule, with and without no-shows. A week stays pending until every scheduled team's box score is loaded, never scored
+  as zeros or against part of the field; once later box scores are in, a call whose team did not play is void. A side
+  whose calls were all in started games is "late" and not counted; a week without an entry is re-run on the final
+  data and reported apart. A side counts as proven only after at least 30 recorded weeks with p < .05 and not below
+  the simple rule; if its excess is still negative after 30 weeks it is retired.
+* **v3 archive.** v3's own week-14 list (written 16:14 UTC, committed 16:19) stays in `pipeline/bold_log.json`,
+  read-only, and is scored on the page apart from the v4 record. Its flop list is the same as v4's.
 * **What failed** (each designed on 2024–25 and run once by an independent verifier on held-out 2026 weeks: 1–13,
   or 2–13 for the role and pricing tracks): role-change
   booms (5 in 36 vs 5.0), fat-tailed booms (5 in 39 vs 5.4), fragile-volume busts (12 in 39 vs 8.0, all excess on
@@ -233,11 +245,11 @@ moves nothing in the published number.
   in which a late inactive's consensus has already dropped to about 0. Forward hit rates will run below the records
   unless the lists are refreshed after the Friday report.
 - No coverage-scheme (man/zone) data for the current season.
-- Bold takes: the log in `pipeline/bold_log.json` is only a clean forward test if it is committed after the first build
-  of each week; the daily refresh rebuilds in a fresh clone and does not commit, so an uncommitted week is re-logged by
-  every refresh and later scored as "re-run". The live list uses a midweek consensus while the backtest used the last
-  pre-kickoff one (the skew is unmeasured), and the QB look-ahead above also touches the backtest (without QB-change
-  weeks: boom 18 in 121 vs 7.3, bust 28 in 108 vs 20.2).
+- Bold calls: the log in `pipeline/bold_log_v4.json` is only a clean forward test if it is committed after the first
+  build of each week; the daily refresh rebuilds in a fresh clone and does not commit, so an uncommitted week is
+  re-logged by every refresh and later scored as "re-run". The live list uses a midweek consensus while the backtest
+  used the last pre-kickoff one (the skew is unmeasured), and the QB look-ahead above also touches the backtest
+  (without QB-change weeks: breakout 25 in 114 vs 13.8, flop 28 in 108 vs 20.2).
 
 ## Pictures
 

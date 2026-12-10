@@ -6,9 +6,9 @@ Two lists, three names each at most, picked by one frozen rule (ROOM v4).  Nothi
   start tier   consensus positional rank <= 24 WR / 24 RB / 12 TE (rank among the rows that have a consensus that week)
   BREAKOUT     pool: WR / RB / TE outside the start tier, consensus >= 3 points, not Out / Doubtful.
                event: finishes top 12 WR / RB or top 6 TE in PPR that week.
-               view: fp_ppr, the RAW structural model.  The published number moves only 0.55 x clip(model - consensus,
-               +-3) away from the consensus, so it never disagrees by more than ~1.7 points; v3 ranked breakouts on it
-               and its picks were deep players with 3-9% chances.
+               view: fp_ppr, the RAW structural model.  The published number keeps only w x clip(model - consensus, +-c)
+               of the model's disagreement (w 0.55, c 3 this week; refit weekly), so its model part moves at most about
+               1.65 points; v3 ranked breakouts on it and its picks were deep players (our chance median 7%).
                call: lift = p_raw - p_cons > 0 and p_raw >= FLOOR; top 3 by lift (0.0001), tie-break p_raw, consensus,
                player id.  Chance shown as ours: p_raw.
   FLOP         pool: WR / RB / TE inside the start tier, not Out / Doubtful.
@@ -21,12 +21,12 @@ Two lists, three names each at most, picked by one frozen rule (ROOM v4).  Nothi
 
 Why the two sides read different numbers (2024 - 2026 wk 13; picks against players with the same consensus +-1 point
 the same week): the raw model's breakout picks beat their consensus by about 2.6 points more than comparable players
-(2026 alone: 1.9) and p_raw was calibrated on them (28.4 expected, 27 hits), while its flop picks had no signal (0.0).
+(2026 alone: 1.9) and p_raw was calibrated on them (29.4 expected, 29 hits in 137 picks), while its flop picks had no signal (0.0).
 The published number's flop picks fell about 1.9 points further short than comparable players (2026 alone: 2.6).
 
 How it was chosen, honestly: v1 (pre-registered) failed; v2 and v3 were chosen after seeing results.  v3's breakout side
 was retired before its first week was played, because its picks had no realistic path to a breakout week.  The v4
-breakout rule and its floor were chosen from about 20 variants on the same data, so its back-test overstates what to
+breakout rule and its floor were chosen from about 30 variants on the same data (and about 30 flop variants were re-tested), so its back-test overstates what to
 expect; on 2026 weeks 1-13 alone it hit 3 of 38 against 3.9 consensus-expected.  The only clean test is the forward
 record from FROZEN: calls are logged in bold_log_v4.json at their first build of the week (never rewritten) and scored
 from the log after the games.  v3's one logged week (bold_log.json, 2026 week 14) is kept and scored as an archive.
@@ -563,6 +563,13 @@ def _v3_archive(truth_pts, arrs, tws, ws):
         d = json.loads(LOG_V3.read_text()) if LOG_V3.exists() else {}
     except (OSError, ValueError):
         return None
+    try:
+        return _v3_rows(d, truth_pts, arrs, tws, ws)
+    except Exception:                                     # a malformed archive never blocks the v4 record
+        return None
+
+
+def _v3_rows(d, truth_pts, arrs, tws, ws):
     out = []
     for key in sorted(d):
         ent, tw = d[key], int(key)

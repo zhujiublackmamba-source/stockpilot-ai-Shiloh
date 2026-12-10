@@ -564,17 +564,17 @@
    "k": "bd_room_boom",
    "v": "watch",
    "m": "hits",
-   "a": 8.82,
-   "b": 21,
-   "n": 138,
+   "a": 17.17,
+   "b": 29,
+   "n": 137,
    "zh": {
-    "t": "大胆预测 · 爆发(第三版规则,试验中)",
-    "d": "每周在共识可首发线以外(WR/RB 第 24 名以后、TE 第 12 名以后)、共识至少 3 分的人里,挑我们自己的数字比共识高至少 1 分、且我们算出的前 12 名(TE 前 6)概率高于共识隐含概率的前 3 人。2024 到 2026 第 13 周:138 次命中 21 次,共识预计 8.8 次(多出的 95% 区间 +4.3 到 +21.2);2026 年单独 5 对 2.2,区间含 0。比简单的“分歧最大”规则多 6.2 次(p 0.03)。这是在看过同一批结果后定下的第三版(预先登记的第一版失败),所以回测高估了今后的表现;全部候选人里我们的概率并不比共识好(AUC 0.706 对 0.705)。从 2026 第 14 周起冻结,只认前瞻记录。",
+    "t": "大胆预测 · 爆发(第四版规则,试验中)",
+    "d": "每周在共识可首发线以外(WR/RB 第 24 名以后、TE 第 12 名以后)、共识至少 3 分、没有被列为缺阵或大概率缺阵的人里,读收缩前的结构模型:模型给的前 12 名(TE 前 6)概率至少 12% 且高于共识隐含概率,按两者之差取前 3 人。2024 到 2026 第 13 周:137 次命中 29 次,共识预计 17.2(多出的区间 +3.8 到 +20.7,p 0.002);模型自己预计 29.4,总体上概率是准的,但 2024–25 偏低(22.2 对 26)、2026 偏高。2026 年单独 3 对 3.9,模型预计 7.2:今年没有优势。按各自的共识预计算,比简单的“模型分歧最大”规则多 3.4 次,不显著(p 0.24)。排序方式和 12% 的门槛是在约 30 个变体里看过结果后选的;全部候选人里模型的概率并不比共识好(AUC 0.694 对 0.705)。从 2026 第 14 周起冻结,只认前瞻记录。",
     "w": "2024 – 2026 第 13 周 · 事后"
    },
    "en": {
-    "t": "Bold takes, boom side (rule v3, on trial)",
-    "d": "Each week, among players outside the consensus start tier (WR/RB below 24th, TE below 12th) with a consensus of at least 3 points: the 3 whose own number is at least 1 point above the consensus and whose chance of a top-12 (TE top-6) week beats the consensus-implied one. 2024 to 2026 wk 13: 21 hits in 138 takes vs 8.8 consensus-expected (95% range of the excess +4.3 to +21.2); 2026 alone 5 vs 2.2, range includes 0. 6.2 more hits than the simple biggest-gap rule (p 0.03). Chosen after seeing these results (third version; the pre-registered first one failed), so the backtest overstates what to expect; across all candidates our chances are no better than the consensus (AUC 0.706 vs 0.705). Frozen from 2026 week 14; only the forward record counts.",
+    "t": "Bold calls, breakout side (rule v4, on trial)",
+    "d": "Each week, among players outside the consensus start tier (WR/RB below 24th, TE below 12th) with a consensus of at least 3 points and not listed Out or Doubtful, reading the structural model before shrinkage: the model's chance of a top-12 (TE top-6) week is at least 12% and above the consensus-implied one; the top 3 by the difference. 2024 to 2026 wk 13: 29 hits in 137 vs 17.2 consensus-expected (p 0.002); the model itself expected 29.4, calibrated overall but low in 2024-25 (22.2 vs 26) and high in 2026. 2026 alone: 3 vs 3.9, model-expected 7.2: no edge this year. Against the simple biggest-model-gap rule, 3.4 more hits above each list's consensus expectation, not significant (p 0.24). The ranking and the 12% floor were picked after looking, among about 30 variants; across every candidate the model's chances rank no better than the consensus (AUC 0.694 vs 0.705). Frozen from 2026 wk 14; only the forward record counts.",
     "w": "2024 – 2026 wk 13 · post hoc"
    }
   },
@@ -586,13 +586,13 @@
    "b": 35,
    "n": 132,
    "zh": {
-    "t": "大胆预测 · 哑火(第三版规则,试验中)",
-    "d": "共识可首发的人里,挑我们自己的数字比共识低至少 1 分、且哑火概率高于共识隐含概率的前 3 人;哑火 = WR/RB 第 36 名以后、TE 第 18 名以后,没出场算哑火。132 次命中 35 次,共识预计 23.8(区间 +1.4 到 +21.2);2024–25 单独 20 对 15.1,不显著;WR 没有优势(46 次中 12,预计 12.0);按我们自己的概率应中 30.1;比简单规则多 3.2 次,不显著(p 0.17)。Smith-Njigba 被列入 12 次,中 2 次,共识预计 1.7 次。事后选定,前瞻检验中。",
+    "t": "大胆预测 · 哑火(第三版规则,第四版沿用,试验中)",
+    "d": "共识可首发的人里,挑我们自己的数字比共识低至少 1 分、且哑火概率高于共识隐含概率的前 3 人;哑火 = WR/RB 第 36 名以后、TE 第 18 名以后,没出场算哑火。132 次命中 35 次,共识预计 23.8(区间 +1.4 到 +21.2);2024–25 单独 20 对 15.1,不显著;WR 没有优势(46 次中 12,预计 12.0);按我们自己的概率应中 30.1;按各自的共识预计算,比简单规则多 5.6 次,不显著(p 0.053)。Smith-Njigba 被列入 12 次,中 2 次,共识预计 1.7 次。事后选定,前瞻检验中。 第四版试过改用收缩前的模型挑哑火:挑出的人实际得分和同等共识的人一样(实际减共识 0.00,对照 +0.12),没有信号,所以沿用。",
     "w": "2024 – 2026 第 13 周 · 事后"
    },
    "en": {
-    "t": "Bold takes, bust side (rule v3, on trial)",
-    "d": "Among the consensus start tier: the 3 whose own number is at least 1 point below the consensus and whose bust chance beats the consensus-implied one; bust = outside the top 36 WR/RB or top 18 TE, a no-show counts. 35 hits in 132 vs 23.8 expected (range +1.4 to +21.2); 2024-25 alone 20 vs 15.1, not significant; no WR edge (12 in 46 vs 12.0); our own chances expected 30.1; 3.2 more than the simple rule, not significant (p 0.17). Smith-Njigba was a take 12 times: 2 hits vs 1.7 expected. Chosen after the fact; on forward trial.",
+    "t": "Bold calls, flop side (rule v3, kept in v4, on trial)",
+    "d": "Among the consensus start tier: the 3 whose own number is at least 1 point below the consensus and whose bust chance beats the consensus-implied one; bust = outside the top 36 WR/RB or top 18 TE, a no-show counts. 35 hits in 132 vs 23.8 expected (range +1.4 to +21.2); 2024-25 alone 20 vs 15.1, not significant; no WR edge (12 in 46 vs 12.0); our own chances expected 30.1; against the simple rule, 5.6 more hits above each list's consensus expectation, not significant (p 0.053). Smith-Njigba was a take 12 times: 2 hits vs 1.7 expected. Chosen after the fact; on forward trial. v4 tried picking flops by the unshrunk model instead: its picks scored like other players with the same consensus (actual minus consensus 0.00 vs +0.12 for matched players), no signal, so the v3 rule stays.",
     "w": "2024 – 2026 wk 13 · post hoc"
    }
   },
@@ -630,6 +630,24 @@
     "t": "Bold takes v2: rank by the gap in the published number (with the expert-ranking layer)",
     "d": "Boom 14 hits in 138 vs 7.9 expected, range -0.1 to +13.0, includes 0; bust 34 in 132 vs 25.4, range -0.6 to +17.8, includes 0. Takes driven by the expert-ranking layer scored at or below the consensus (boom 2 vs 2.1, bust 2 vs 5.8), so v3 never uses that layer, for consistency.",
     "w": "2024 – 2026 wk 13 · boom · post hoc"
+   }
+  },
+  {
+   "k": "bd_room_v3b",
+   "v": "rejected",
+   "m": "hits",
+   "a": 8.82,
+   "b": 21,
+   "n": 138,
+   "zh": {
+    "t": "大胆预测第三版的爆发一边:读收缩后的公布数字(已退役)",
+    "d": "回测 138 次中 21,共识预计 8.8(多出的区间 +4.3 到 +21.2;2026 年 5 对 2.2)。退役不是因为回测失败,而是因为太胆小:公布数字只保留模型分歧的一部分(本周是 0.55 × 截断在 ±3 分的分歧,系数每周重估),模型部分最多只能把数字推离共识约 1.65 分,所以爆发卡几乎都只能写“+1.5 到 +1.65 分”,挑出来的都是深度冷门(共识中位排名第 52,我们给的概率中位数 7%,中间一半 5% 到 11%)。它在第 14 周写下的名单照样计分,单独存档。",
+    "w": "2024 – 2026 第 13 周 · 事后"
+   },
+   "en": {
+    "t": "Bold takes v3, boom side: reads the shrunk published number (retired)",
+    "d": "Backtest 21 hits in 138 vs 8.8 consensus-expected (excess range +4.3 to +21.2; 2026 5 vs 2.2). Retired not for failing but for being timid: the published number keeps only part of the model's disagreement (this week 0.55 × a gap clipped at ±3 points, refit each week), so the model part can move it only about 1.65 points from the consensus; the boom cards nearly all said “+1.5 to +1.65”, and the picks were deep long shots (median consensus rank 52; our chance a median 7%, middle half 5% to 11%). Its week-14 list is still scored, as an archive.",
+    "w": "2024 – 2026 wk 13 · post hoc"
    }
   },
   {

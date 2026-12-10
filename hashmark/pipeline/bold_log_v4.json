@@ -1,0 +1,348 @@
+{
+ "202614": {
+  "at": "2026-12-10T20:54Z",
+  "boom": [
+   {
+    "cons": 9.9,
+    "crank": 28,
+    "flags": [
+     "cv_up"
+    ],
+    "game": "2026_14_KC_CIN",
+    "gap": 2.77,
+    "id": "00-0038597",
+    "key": 0.1022,
+    "name": "Chase Brown",
+    "opp": "KC",
+    "orank": 18,
+    "ours": 12.7,
+    "p": 0.231,
+    "pc": 0.128,
+    "pos": "RB",
+    "pplay": 0.99,
+    "pub": 11.0,
+    "raw": 12.7,
+    "status": null,
+    "team": "CIN",
+    "why": [
+     [
+      "eff",
+      4.5,
+      3.5
+     ]
+    ]
+   },
+   {
+    "cons": 9.7,
+    "crank": 30,
+    "flags": [
+     "ro"
+    ],
+    "game": "2026_14_LA_SF",
+    "gap": 2.54,
+    "id": "00-0037840",
+    "key": 0.0861,
+    "name": "Kyren Williams",
+    "opp": "SF",
+    "orank": 19,
+    "ours": 12.2,
+    "p": 0.207,
+    "pc": 0.121,
+    "pos": "RB",
+    "pplay": 0.92,
+    "pub": 10.5,
+    "raw": 12.2,
+    "status": "Questionable",
+    "team": "LA",
+    "why": [
+     [
+      "tg",
+      4.5,
+      3.0
+     ],
+     [
+      "gl",
+      0.15
+     ]
+    ]
+   },
+   {
+    "cons": 8.1,
+    "crank": 42,
+    "flags": [],
+    "game": "2026_14_PIT_JAX",
+    "gap": 3.86,
+    "id": "00-0034960",
+    "key": 0.0766,
+    "name": "Jakobi Meyers",
+    "opp": "PIT",
+    "orank": 23,
+    "ours": 12.0,
+    "p": 0.138,
+    "pc": 0.061,
+    "pos": "WR",
+    "pplay": 1.0,
+    "pub": 9.8,
+    "raw": 12.0,
+    "status": null,
+    "team": "JAX",
+    "why": [
+     [
+      "tg",
+      6.5,
+      4.5
+     ]
+    ]
+   }
+  ],
+  "bust": [
+   {
+    "cons": 10.4,
+    "crank": 9,
+    "flags": [
+     "ro"
+    ],
+    "game": "2026_14_BUF_GB",
+    "gap": -2.2,
+    "id": "00-0038996",
+    "key": 2.2,
+    "name": "Tucker Kraft",
+    "opp": "BUF",
+    "orank": 12,
+    "ours": 8.2,
+    "p": 0.549,
+    "pc": 0.439,
+    "pos": "TE",
+    "pplay": 1.0,
+    "pub": 8.2,
+    "raw": 9.1,
+    "status": null,
+    "team": "GB",
+    "why": [
+     [
+      "fl",
+      "def_cov",
+      -1.5
+     ],
+     [
+      "tg",
+      4.8,
+      6.5
+     ]
+    ]
+   },
+   {
+    "cons": 12.2,
+    "crank": 4,
+    "flags": [],
+    "game": "2026_14_NYG_SEA",
+    "gap": -2.19,
+    "id": "00-0037838",
+    "key": 2.19,
+    "name": "Isaiah Likely",
+    "opp": "SEA",
+    "orank": 8,
+    "ours": 10.0,
+    "p": 0.459,
+    "pc": 0.35,
+    "pos": "TE",
+    "pplay": 0.99,
+    "pub": 10.0,
+    "raw": 10.6,
+    "status": null,
+    "team": "NYG",
+    "why": [
+     [
+      "fl",
+      "def_cov",
+      -1.3
+     ],
+     [
+      "tg",
+      6.0,
+      7.3
+     ]
+    ]
+   },
+   {
+    "cons": 21.9,
+    "crank": 1,
+    "flags": [
+     "cv_dn"
+    ],
+    "game": "2026_14_NYG_SEA",
+    "gap": -1.65,
+    "id": "00-0038543",
+    "key": 1.65,
+    "name": "Jaxon Smith-Njigba",
+    "opp": "NYG",
+    "orank": 2,
+    "ours": 20.3,
+    "p": 0.185,
+    "pc": 0.118,
+    "pos": "WR",
+    "pplay": 1.0,
+    "pub": 20.3,
+    "raw": 17.5,
+    "status": null,
+    "team": "SEA",
+    "why": [
+     [
+      "tg",
+      8.2,
+      9.7
+     ]
+    ]
+   }
+  ],
+  "cons_at": "2026-12-09T05:46Z",
+  "gap": {
+   "boom": [
+    {
+     "id": "00-0034960",
+     "name": "Jakobi Meyers",
+     "p": 0.138,
+     "pc": 0.061,
+     "pos": "WR",
+     "team": "JAX",
+     "w": 1.0
+    },
+    {
+     "id": "00-0038797",
+     "name": "Emanuel Wilson",
+     "p": 0.104,
+     "pc": 0.044,
+     "pos": "RB",
+     "team": "SEA",
+     "w": 1.0
+    },
+    {
+     "id": "00-0034975",
+     "name": "Justice Hill",
+     "p": 0.09,
+     "pc": 0.039,
+     "pos": "RB",
+     "team": "BAL",
+     "w": 1.0
+    }
+   ],
+   "bust": [
+    {
+     "id": "00-0037838",
+     "name": "Isaiah Likely",
+     "p": 0.459,
+     "pc": 0.35,
+     "pos": "TE",
+     "team": "NYG",
+     "w": 1.0
+    },
+    {
+     "id": "00-0038996",
+     "name": "Tucker Kraft",
+     "p": 0.549,
+     "pc": 0.439,
+     "pos": "TE",
+     "team": "GB",
+     "w": 1.0
+    },
+    {
+     "id": "00-0031408",
+     "name": "Mike Evans",
+     "p": 0.393,
+     "pc": 0.353,
+     "pos": "WR",
+     "team": "SF",
+     "w": 0.3333
+    },
+    {
+     "id": "00-0038543",
+     "name": "Jaxon Smith-Njigba",
+     "p": 0.185,
+     "pc": 0.118,
+     "pos": "WR",
+     "team": "SEA",
+     "w": 0.3333
+    },
+    {
+     "id": "00-0039915",
+     "name": "Ladd McConkey",
+     "p": 0.437,
+     "pc": 0.411,
+     "pos": "WR",
+     "team": "LAC",
+     "w": 0.3333
+    }
+   ]
+  },
+  "next": {
+   "boom": [
+    {
+     "gap": 2.08,
+     "id": "00-0033110",
+     "key": 0.0573,
+     "name": "Tyler Higbee",
+     "p": 0.168,
+     "pc": 0.11,
+     "pos": "TE",
+     "team": "LA"
+    },
+    {
+     "gap": 2.13,
+     "id": "00-0036244",
+     "key": 0.0458,
+     "name": "Colby Parkinson",
+     "p": 0.133,
+     "pc": 0.087,
+     "pos": "TE",
+     "team": "LA"
+    },
+    {
+     "gap": 2.15,
+     "id": "00-0039793",
+     "key": 0.0435,
+     "name": "AJ Barner",
+     "p": 0.126,
+     "pc": 0.082,
+     "pos": "TE",
+     "team": "SEA"
+    }
+   ],
+   "bust": [
+    {
+     "gap": -1.65,
+     "id": "00-0039915",
+     "key": 1.65,
+     "name": "Ladd McConkey",
+     "p": 0.437,
+     "pc": 0.411,
+     "pos": "WR",
+     "team": "LAC"
+    },
+    {
+     "gap": -1.65,
+     "id": "00-0031408",
+     "key": 1.65,
+     "name": "Mike Evans",
+     "p": 0.393,
+     "pc": 0.353,
+     "pos": "WR",
+     "team": "SF"
+    },
+    {
+     "gap": -1.63,
+     "id": "00-0038935",
+     "key": 1.63,
+     "name": "Brenton Strange",
+     "p": 0.587,
+     "pc": 0.505,
+     "pos": "TE",
+     "team": "JAX"
+    }
+   ]
+  },
+  "skipped": {
+   "boom": [],
+   "bust": []
+  }
+ }
+}

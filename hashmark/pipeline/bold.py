@@ -1,25 +1,35 @@
-"""Bold takes: each week, the players where our own number disagrees most with the expert consensus.
+"""Bold calls: each week, the players most likely to BREAK OUT although the expert consensus does not start them,
+and the starters most likely to FLOP, by where our numbers disagree with the consensus.
 
-Two lists, three names each at most, picked by one frozen rule (ROOM v3).  Nothing here moves the published projection.
+Two lists, three names each at most, picked by one frozen rule (ROOM v4).  Nothing here moves the published projection.
 
   start tier   consensus positional rank <= 24 WR / 24 RB / 12 TE (rank among the rows that have a consensus that week)
-  BOOM         pool: WR / RB / TE outside the start tier, consensus >= 3 points, not Out / Doubtful.
+  BREAKOUT     pool: WR / RB / TE outside the start tier, consensus >= 3 points, not Out / Doubtful.
                event: finishes top 12 WR / RB or top 6 TE in PPR that week.
-  BUST         pool: WR / RB / TE inside the start tier, not Out / Doubtful.
-               event: finishes outside the top 36 WR / RB or top 18 TE.  A player with no stat line scores 0: a bust.
-  own number   fin_own = published number minus the expert-ranking layer (e_adj), i.e. our model plus our own layers.
-  p_cons       consensus-implied chance of the event: per position, an L2 logistic (lambda 10) on [z, z^2] with
-  p_ours       z = standardised consensus (p_cons) or own number (p_ours); fitted on that side's pool rows of earlier
-               weeks only.  Same recipe, so the two chances differ only in which projection they read.
-  take         signed own gap (boom fin_own - c, bust c - fin_own) >= 1.0 point AND p_ours > p_cons;
-               top 3 per side and week by signed gap (0.01), tie-break raw-model gap, consensus, player id.
+               view: fp_ppr, the RAW structural model.  The published number moves only 0.55 x clip(model - consensus,
+               +-3) away from the consensus, so it never disagrees by more than ~1.7 points; v3 ranked breakouts on it
+               and its picks were deep players with 3-9% chances.
+               call: lift = p_raw - p_cons > 0 and p_raw >= FLOOR; top 3 by lift (0.0001), tie-break p_raw, consensus,
+               player id.  Chance shown as ours: p_raw.
+  FLOP         pool: WR / RB / TE inside the start tier, not Out / Doubtful.
+               event: finishes outside the top 36 WR / RB or top 18 TE.  A player with no stat line scores 0: a flop.
+               view: fin_own, the published number minus the expert-ranking layer (model blend + factor lab + tactics).
+               call (unchanged from v3): c - fin_own >= G_MIN and p_pub > p_cons; top 3 by that gap (0.01), tie-break
+               raw-model gap, consensus, player id.  Chance shown as ours: p_pub.
+  chances      per position, an L2 logistic (lambda 10) on [x, x^2] fitted on that side's pool rows of earlier weeks
+               only; x = consensus (p_cons), raw model (p_raw) or published own number (p_pub).
 
-How it was chosen, honestly: four research tracks (role changes, fat tails, fragile volume, pricing errors) and a
-game-total lead were each designed on 2024-25 and run once on 2026 weeks 1-13 by an independent verifier; none
-passed.  The pre-registered room rule (v1, ranked by p_ours - p_cons) failed too.  v2 and this v3 were chosen after
-seeing those results, so the back-test overstates what to expect.  The only clean test is the forward record,
-which starts at FROZEN: takes are logged in bold_log.json at their first build of the week (never rewritten), and
-scored from the log after the games.
+Why the two sides read different numbers (2024 - 2026 wk 13; picks against players with the same consensus +-1 point
+the same week): the raw model's breakout picks beat their consensus by about 2.6 points more than comparable players
+(2026 alone: 1.9) and p_raw was calibrated on them (28.4 expected, 27 hits), while its flop picks had no signal (0.0).
+The published number's flop picks fell about 1.9 points further short than comparable players (2026 alone: 2.6).
+
+How it was chosen, honestly: v1 (pre-registered) failed; v2 and v3 were chosen after seeing results.  v3's breakout side
+was retired before its first week was played, because its picks had no realistic path to a breakout week.  The v4
+breakout rule and its floor were chosen from about 20 variants on the same data, so its back-test overstates what to
+expect; on 2026 weeks 1-13 alone it hit 3 of 38 against 3.9 consensus-expected.  The only clean test is the forward
+record from FROZEN: calls are logged in bold_log_v4.json at their first build of the week (never rewritten) and scored
+from the log after the games.  v3's one logged week (bold_log.json, 2026 week 14) is kept and scored as an archive.
 """
 from __future__ import annotations
 
@@ -40,11 +50,14 @@ TIER = {"WR": 24, "RB": 24, "TE": 12}
 BOOM_TOP = {"WR": 12, "RB": 12, "TE": 6}
 BUST_OUT = {"WR": 36, "RB": 36, "TE": 18}
 C_FLOOR, LAM, MIN_N, MIN_EV, K, G_MIN = 3.0, 10.0, 150, 15, 3, 1.0
+FLOOR = 0.12                                     # a breakout call needs a 12% raw-model chance or more (chosen after looking)
+VERSION = "v4"
 NBOOT, SEED = 4000, 20261210
 FROZEN = 202614                                   # forward record starts here; the rule does not change during 2026
 WINDOWS = {"dev": (202401, 202518), "pre": (202601, FROZEN - 1), "all": (202401, FROZEN - 1)}
 EXCL = ("Out", "Doubtful")
-LOG = Path(__file__).parent / "bold_log.json"
+LOG = Path(__file__).parent / "bold_log_v4.json"
+LOG_V3 = Path(__file__).parent / "bold_log.json"   # v3, retired: one logged week (2026 wk 14), kept and scored as an archive
 R = CA.R
 
 
@@ -129,6 +142,9 @@ def _build(frame, truth, role_per, live_tw):
     f["fin_own"] = f.fin_ppr - f.e0
     f["gap"] = f.fin_ppr - f.c_ppr
     f["gap_own"] = f.fin_own - f.c_ppr
+    f["rgap"] = f.fp_ppr - f.c_ppr
+    f["mrank"] = f.groupby(["tw", "pos"]).fp_ppr.rank(ascending=False, method="min")    # raw model's positional rank that week
+    f["orank"] = f.groupby(["tw", "pos"]).fin_own.rank(ascending=False, method="min")   # published own number's rank
     ok = ~f.report_status.isin(EXCL)
     tier = f.pos.map(TIER)
     b = f[ok & (f.crank > tier) & (f.c_ppr >= C_FLOOR)].copy()
@@ -164,18 +180,22 @@ def _prob_week(tr, te, xcol):
     return out
 
 
-def _walk(E, live_tw):
-    """Every chance attached to week t is fitted on rows of weeks < t with a known outcome; the live week never trains."""
+def _walk(E, live_tw, side="bust"):
+    """Every chance attached to week t is fitted on rows of weeks < t with a known outcome; the live week never trains.
+    p_ours is the chance shown as ours: the raw model's (p_raw) for breakout calls, the published own number's (p_pub)
+    for flop calls."""
     E = E.copy()
-    E["p_cons"], E["p_ours"] = np.nan, np.nan
+    E["p_cons"], E["p_pub"], E["p_raw"] = np.nan, np.nan, np.nan
     for t in sorted(E.tw.unique()):
         tr = E[(E.tw < t) & E.y.notna() & (E.tw < live_tw)]
         if len(tr) < MIN_N:
             continue
         te = E[E.tw == t]
         E.loc[te.index, "p_cons"] = _prob_week(tr, te, "c_ppr")
-        E.loc[te.index, "p_ours"] = _prob_week(tr, te, "fin_own")
-    full = E.groupby("tw")[["p_cons", "p_ours"]].apply(lambda d: bool(d.notna().all().all()))
+        E.loc[te.index, "p_pub"] = _prob_week(tr, te, "fin_own")
+        E.loc[te.index, "p_raw"] = _prob_week(tr, te, "fp_ppr")
+    E["p_ours"] = E.p_raw if side == "boom" else E.p_pub
+    full = E.groupby("tw")[["p_cons", "p_pub", "p_raw"]].apply(lambda d: bool(d.notna().all().all()))
     E["scored"] = E.tw.map(full).fillna(False).astype(bool)
     return E
 
@@ -186,22 +206,35 @@ def _signed(E, side):
     return E.assign(sg=(s * E.gap_own).round(2), sraw=s * (E.fp_ppr - E.c_ppr))
 
 
-def _takes(E, side, k=K):
-    x = _signed(E[E.scored], side)
+def _ranked(E, side):
+    """Eligible rows in call order; key = the ranking value.  Breakout: the raw model raises the chance of a breakout
+    week above the consensus-implied one (lift > 0) and gives it at least FLOOR; by lift, p_raw, consensus, player id.
+    Flop (as v3): our own number is >= G_MIN below the consensus and our chance beats the consensus-implied one; by that
+    gap, raw gap, consensus, player id."""
+    if side == "boom":
+        x = E.assign(key=(E.p_raw - E.p_cons).round(4))
+        x = x[(x.key > 0) & (x.p_raw >= FLOOR)]
+        return x.sort_values(["tw", "key", "p_raw", "c_ppr", "player_id"], ascending=[True, False, False, False, True])
+    x = _signed(E, side)
+    x = x.assign(key=x.sg)
     x = x[(x.sg >= G_MIN) & (x.p_ours > x.p_cons)]
-    x = x.sort_values(["tw", "sg", "sraw", "c_ppr", "player_id"], ascending=[True, False, False, False, True])
-    return x.groupby("tw", sort=False).head(k).copy()
+    return x.sort_values(["tw", "sg", "sraw", "c_ppr", "player_id"], ascending=[True, False, False, False, True])
+
+
+def _takes(E, side, k=K):
+    return _ranked(E[E.scored], side).groupby("tw", sort=False).head(k).copy()
 
 
 def _gap_baseline(E, side, kw):
-    """Simple rule (c): same pool, same number of picks per week, ranked by the PUBLISHED gap; ties at the cut share the slots."""
+    """Simple rule: same pool, same number of picks per week, ranked by the gap alone (the raw model's for breakout, the
+    published number's for flop, as each side reads); ties at the cut share the slots."""
     rows = []
     for w, k in kw.items():
         g = E[E.tw == w]
-        g = g[g.gap > 0] if side == "boom" else g[g.gap < 0]
+        g = g[g.rgap > 0] if side == "boom" else g[g.gap < 0]
         if k <= 0 or not len(g):
             continue
-        key = (-g.gap if side == "boom" else g.gap).round(6)
+        key = (-g.rgap if side == "boom" else g.gap).round(6)
         m = min(int(k), len(g))
         cut = np.sort(key.to_numpy())[m - 1]
         strict, tie = g[key < cut], g[key == cut]
@@ -242,7 +275,8 @@ def _rec(T, G, weeks):
            "by_pos": {p: [int(len(g)), int(g.y.sum()), R(g.p_cons.sum(), 2)] for p, g in T.groupby("pos")} if len(T) else {}}
     if "gh" in W:
         out["gap"] = {"hits": R(W.gh.sum(), 2), "exp": R(W.gc.sum(), 2)}
-        out["vs_gap"] = _boot(W, "h", "gh")
+        W["x"], W["gx"] = W.h - W.ec, W.gh - W.gc                # hits above each list's own consensus expectation
+        out["vs_gap"] = _boot(W, "x", "gx")
     if len(T):
         ex = (W.h - W.ec).sort_values(ascending=False)
         out["wo_best3"] = R(ex.iloc[3:].sum(), 2)
@@ -263,7 +297,8 @@ def _pool(S):
     wk = pd.DataFrame({"tw": S.tw.to_numpy(), "d": l(po) - l(pc)}).groupby("tw").d.sum()
     i = np.random.default_rng(SEED).integers(0, len(wk), (NBOOT, len(wk)))
     g = wk.to_numpy()[i].sum(1)
-    return {"rows": int(len(S)), "events": int(y.sum()), "rate": R(y.mean()), "auc_cons": R(CA._auc(y, pc)), "auc_ours": R(CA._auc(y, po)),
+    return {"rows": int(len(S)), "events": int(y.sum()), "rate": R(y.mean()), "auc_cons": R(CA._auc(y, pc)), "auc_ours": R(CA._auc(y, po)), "auc_raw": R(CA._auc(y, S.p_raw.to_numpy(float))),
+            "auc_pub": R(CA._auc(y, S.p_pub.to_numpy(float))),
             "ll": R(wk.sum(), 2), "ll_lo": R(np.percentile(g, 2.5), 2), "ll_hi": R(np.percentile(g, 97.5), 2)}
 
 
@@ -334,8 +369,8 @@ def _prev_qb(E, frame, tgm):
 
 # ------------------------------------------------------------------ why, in tokens the site translates
 def _why(r, side):
-    """1-2 drivers.  The own gap splits exactly into our structural model (bw * clip(fp_ppr - c_ppr, +-bc)) plus the
-    factor-lab layer (fl_adj) and the tactics layer (tac_adj).  Driver 1 is the part pushing hardest in the take's
+    """1-2 drivers.  Breakout calls read the raw model alone (no layers).  For flop calls the own gap splits exactly into
+    our structural model (bw * clip(fp_ppr - c_ppr, +-bc)) plus the factor-lab layer (fl_adj) and the tactics layer (tac_adj).  Driver 1 is the part pushing hardest in the take's
     direction (the model part is named by its biggest piece against the consensus' own stat line: targets, carries,
     touchdowns or efficiency).  Driver 2 is the next part if it carries >= 25% of the gap, else one pre-game fact.
     Explanations of where our number comes from, not proven causes."""
@@ -368,16 +403,16 @@ def _why(r, side):
         c = (r.fl_note or {}).get("c") if isinstance(r.fl_note, dict) else None
         return sorted(c.items(), key=lambda z: -sg * z[1])[0][0] if c else None
 
-    comps = [("core", core), ("fl", _num(r.fl_adj)), ("tac", _num(r.tac_adj))]
+    comps = [("core", core), ("fl", _num(r.fl_adj)), ("tac", _num(r.tac_adj))] if side == "bust" else [("core", raw)]
     comps = [c for c in sorted(comps, key=lambda z: -sg * z[1]) if sg * c[1] > 0.05]
-    gap = _num(r.gap_own)
+    gap = _num(r.gap_own) if side == "bust" else raw
     out = []
     for nm, v in comps[:2]:
         if out and sg * v < 0.25 * abs(gap):
             break
         out.append(core_tok() if nm == "core" else (["fl", fl_top(), R(v, 1)] if nm == "fl" else ["tac", R(v, 1)]))
     if not out:
-        out.append(["num", R(r.fin_own, 1), R(r.c_ppr, 1)])
+        out.append(["num", R(r.fin_own if side == "bust" else r.fp_ppr, 1), R(r.c_ppr, 1)])
     if len(out) < 2:
         sr = _num(r.snaps_s) / _num(r.T_pl_s) if _num(r.T_pl_s) > 0 else None      # raw decayed ratios; snp_s / snp_l are shrunk
         lr = _num(r.snaps_l) / _num(r.T_pl_l) if _num(r.T_pl_l) > 0 else None
@@ -411,8 +446,9 @@ def _why(r, side):
 
 def _row(r, side, flags=None):
     return {"id": r.player_id, "name": r.full_name, "pos": r.pos, "team": r.team, "opp": r.opp, "game": r.game_id,
-            "cons": R(r.c_ppr, 1), "ours": R(r.fin_own, 1), "pub": R(r.fin_ppr, 1), "raw": R(r.fp_ppr, 1), "gap": R(r.gap_own, 2),
-            "crank": int(r.crank), "p": R(r.p_ours), "pc": R(r.p_cons), "status": None if pd.isna(r.report_status) else r.report_status,
+            "cons": R(r.c_ppr, 1), "ours": R(r.fp_ppr if side == "boom" else r.fin_own, 1), "pub": R(r.fin_ppr, 1), "raw": R(r.fp_ppr, 1),
+            "gap": R(r.rgap if side == "boom" else r.gap_own, 2), "key": R(getattr(r, "key", float("nan")), 4),
+            "crank": int(r.crank), "orank": int(r.mrank if side == "boom" else r.orank), "p": R(r.p_ours), "pc": R(r.p_cons), "status": None if pd.isna(r.report_status) else r.report_status,
             "pplay": R(r.p_play, 2), "flags": [c for c in (flags or []) if bool(getattr(r, c, False))], "why": _why(r, side)}
 
 
@@ -483,11 +519,11 @@ def _score(rows, side, season, week, truth_pts, arrs, tws, ws):
 
 
 def _gap_picks(L, side, k):
-    """The simple rule on the same pool for the forward test: k picks by the published gap; ties at the cut share the slots."""
-    g = L[L.gap > 0] if side == "boom" else L[L.gap < 0]
+    """The simple rule on the same pool for the forward test: k picks by the gap alone (as _gap_baseline); ties share the slots."""
+    g = L[L.rgap > 0] if side == "boom" else L[L.gap < 0]
     if k <= 0 or not len(g):
         return []
-    key = (-g.gap if side == "boom" else g.gap).round(6)
+    key = (-g.rgap if side == "boom" else g.gap).round(6)
     m = min(int(k), len(g))
     cut = np.sort(key.to_numpy())[m - 1]
     strict, tie = g[key < cut], g[key == cut]
@@ -514,8 +550,30 @@ def _summary(W, with_gap):
            "clean": {"n": int(len(C)), "hits": int(C.hit.sum()), "exp": R(C.pc.sum(), 2)}}
     if with_gap and all(w.get("gap") is not None for w in W):
         Wf["gh"] = pd.Series({w["tw"]: w["gap"]["hits"] for w in W}).reindex(idx).fillna(0.0)
-        out["gap"] = {"hits": R(Wf.gh.sum(), 2), "exp": R(sum(w["gap"]["exp"] for w in W), 2)}
-        out["vs_gap"] = _boot(Wf, "h", "gh")
+        Wf["gc"] = pd.Series({w["tw"]: w["gap"]["exp"] for w in W}).reindex(idx).fillna(0.0)
+        out["gap"] = {"hits": R(Wf.gh.sum(), 2), "exp": R(Wf.gc.sum(), 2)}
+        Wf["x"], Wf["gx"] = Wf.h - Wf.e, Wf.gh - Wf.gc           # hits above each list's own consensus expectation
+        out["vs_gap"] = _boot(Wf, "x", "gx")
+    return out
+
+
+def _v3_archive(truth_pts, arrs, tws, ws):
+    """v3's logged weeks (its breakout side retired before its first week was played), scored the same way; read only."""
+    try:
+        d = json.loads(LOG_V3.read_text()) if LOG_V3.exists() else {}
+    except (OSError, ValueError):
+        return None
+    out = []
+    for key in sorted(d):
+        ent, tw = d[key], int(key)
+        s_, w_ = divmod(tw, 100)
+        row = {"tw": tw, "at": ent.get("at")}
+        for side in ("boom", "bust"):
+            rows = [{k: t.get(k) for k in ("id", "name", "pos", "team", "p", "pc", "cons", "ours", "gap")} for t in ent.get(side, [])]
+            sc = _score(rows, side, s_, w_, truth_pts, arrs, tws, ws)
+            row[side] = sc if sc is not None else rows
+            row[side + "_pending"] = sc is None
+        out.append(row)
     return out
 
 
@@ -545,12 +603,17 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
     thin = [p for p in POS if cnt.get(p, 0) < 2 * TIER[p]]           # a failed or partial consensus pull: never freeze a list from it
     started = (lambda g: (kick.get(g) or "0") <= nows) if kick is not None else (lambda g: False)   # noqa: E731
     cur_rows = frame[(frame.season == cs) & (frame.week == week)].drop_duplicates("player_id").set_index("player_id")
-    info = {"rule": {"tier": TIER, "boom_top": BOOM_TOP, "bust_out": BUST_OUT, "c_floor": C_FLOOR, "k": K, "gap": G_MIN, "lam": LAM},
+    pts = {}
+    for side, cut in (("boom", BOOM_TOP), ("bust", BUST_OUT)):     # median PPR points of that finish, 2024 to last week
+        pts[side] = {p: R(float(np.median([a[-k] for (s_, w_, q), a in arrs.items()
+                                            if q == p and s_ >= 2024 and s_ * 100 + w_ < live_tw and len(a) >= k])), 1) for p, k in cut.items()}
+    info = {"rule": {"version": VERSION, "tier": TIER, "boom_top": BOOM_TOP, "bust_out": BUST_OUT, "c_floor": C_FLOOR, "k": K, "gap": G_MIN,
+                     "lam": LAM, "floor": FLOOR, "view": {"boom": "raw", "bust": "own"}, "pts": pts},
             "frozen": FROZEN, "week": int(week), "season": int(cs), "now": nows, "cons_at": cons_at, "cons_now": cons_at,
             "layers_missing": [c for c in (*LAYERS, "fl_note") if c not in frame], "pool_n": {p: int(cnt.get(p, 0)) for p in POS}}
     marks, new_entry, new_next, new_gap, new_skip, Tsave = {}, {}, {}, {}, {}, {}
     for side in ("boom", "bust"):
-        E = _walk(E0[side], live_tw)
+        E = _walk(E0[side], live_tw, side)
         E = E.merge(_prev_qb(E, frame, tgm), on=["tw", "team"], how="left").set_axis(E.index)
         done = E[E.scored & E.y.notna() & (E.tw < live_tw)]
         T = _takes(done, side)
@@ -577,11 +640,14 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
         TL = pd.concat([TL, _flags(TL, per, role_per)], axis=1) if len(TL) else TL
         fl_cols = [c for c in ("cv_dn", "cv_up", "rk3", "call", "ro") if c in TL]
         now_rows = [_row(r, side, fl_cols) for r in TL.itertuples()]
-        Ls = _signed(L, side)
-        nxt = Ls[(Ls.sg > 0) & (Ls.p_ours > Ls.p_cons) & ~Ls.player_id.isin(TL.player_id if len(TL) else [])]
-        nxt = nxt.sort_values(["sg", "sraw", "c_ppr", "player_id"], ascending=[False, False, False, True]).head(3)
-        nxt = [{"id": r.player_id, "name": r.full_name, "pos": r.pos, "team": r.team, "gap": R(r.gap_own, 2), "p": R(r.p_ours), "pc": R(r.p_cons)}
-               for r in nxt.itertuples()]
+        if side == "boom":
+            nxt = _ranked(L, side)
+        else:                                                  # v3's list showed every positive gap in line, not only >= G_MIN
+            Ls = _signed(L, side).assign(key=lambda d: d.sg)
+            nxt = Ls[(Ls.sg > 0) & (Ls.p_ours > Ls.p_cons)].sort_values(["sg", "sraw", "c_ppr", "player_id"], ascending=[False, False, False, True])
+        nxt = nxt[~nxt.player_id.isin(TL.player_id if len(TL) else [])].head(3)
+        nxt = [{"id": r.player_id, "name": r.full_name, "pos": r.pos, "team": r.team, "gap": R(r.rgap if side == "boom" else r.gap_own, 2),
+                "key": R(r.key, 4), "p": R(r.p_ours), "pc": R(r.p_cons)} for r in nxt.itertuples()]
         if at_start:
             ent = log[key]
             logged = [dict(t) for t in ent.get(side, [])]
@@ -611,7 +677,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
             side_out["late"] = bool(now_rows) and not keep
             side_out["logged_at"], side_out["skipped"], side_out["now_differs"], side_out["next"] = None, new_skip[side], [], nxt
         for t in side_out["live"]:
-            marks[t["id"]] = {"s": side, "p": t["p"], "c": t["pc"], "cons": t["cons"], "ours": t["ours"]}
+            marks[t["id"]] = {"s": side, "p": t["p"], "c": t["pc"], "cons": t["cons"], "ours": t["ours"], "rec": t.get("rec", 1)}
         # ---- forward record: logged weeks only; weeks without a log entry are re-run on final data and kept apart
         fw = []
         for tw in sorted(int(w) for w in E.tw.unique() if FROZEN <= w < live_tw):
@@ -682,6 +748,7 @@ def study(frame, truth, cs, week, role_per, per, tables, kick=None, now=None, co
         if a and b:
             both[wn] = {"n": a["n"] + b["n"], "hits": a["hits"] + b["hits"], "exp": R(a["exp"] + b["exp"], 2)}
     info["both"] = both
+    info["v3"] = _v3_archive(truth_pts, arrs, tws, ws)
     # ---- write the record, or say why not
     if at_start:
         ent = log[key]

@@ -141,6 +141,38 @@ identical row by row. It is **measured and shown, but it does not move any numbe
   (none 5.336, hard t > 0 5.329, hard t > 1.645 5.326, Bonferroni 5.326, 1 − 1/t² 5.325, present erf 5.322).
 * **NFL.com.** Every v1/v2 endpoint of `api.fantasy.nfl.com` answers 301 to a news page: the feed is retired.
 
+## Our calls: lists that differ from the consensus on purpose
+
+`pipeline/calls.py` and `pipeline/roles.py` build the "Our calls" page (`#calls`). They answer "will this player land
+far from the consensus?", not "what is his mean?", and **none of them moves the published number**: every attempt to
+push a list into the number made MAE worse (lab notebook). Each list carries its own walk-forward record, and the
+page quotes the independent re-checks, not the first-pass numbers. Thresholds are frozen from 2026 week 14
+(`CALL_FROZEN`); from then on a called player who does not play counts as a miss.
+
+* **Conviction list** (10 a side): expected miss of the consensus ÷ the usual error at the position, startable players
+  only. 750 calls hit 59.9% against 51.0% for a matched baseline (same position × consensus band × season), +8.9
+  points (+5.2 to +12.3). But 2024–2025 were also used for tuning; in 2026 alone the edge is +3.7 (−3.6 to +10.4):
+  above 47.0% vs 46.5%, below 62.2% vs 55.4%, and simply taking the largest raw gaps hit 56.4% against 54.7%.
+* **Breakout radar.** The CALL rule (model ≥ consensus + 3, consensus 4–8) hit 13 of 81 = 16% (Wilson 9.6–25.5%)
+  against 5.7 implied by the consensus and 7.3 by the published number; it was picked from about 100 comparisons, so
+  after correction it is not significant (about 0.13–0.19 and 0.46). The probability shortlist is labelled
+  consensus-level: its top 10 hits 10.8% against 10.3% for the consensus sort and 11.6% for the published number.
+* **Specialist scoring roles.** Designated non-QB push sneakers (sneaked this season, ≥ 40% of recent team sneaks):
+  7 rushing TDs in 75 games against 1.21 priced by the consensus (5 in 74 against 1.15 without the game that
+  prompted the study). Backup-QB sneakers (Winston, NYG 2026) are listed separately because no projection gives
+  them anything. Sneak detection matches FTN charting at precision 0.977 / recall 0.955 (non-QB alone 0.80 / 0.82).
+* **Star receiver dud risk.** 19.5% of star games end under half the consensus; 55% of the shortfall is efficiency,
+  34% target share, 10% team volume. Walk-forward AUC 0.574, but the nested re-check (selection inside each fold)
+  gives 0.553 (0.505–0.609): pre-game information explains about 2% of bust risk. The deep-threat × 0.9 shade was
+  rejected (p 0.40 after selection).
+* **Case files and review.** Barner (2 sneak TDs: P(2+) was 0.6%), Smith-Njigba (13 team targets against 28.3
+  expected) and Wallace (on the CALL list, but 33rd of 221 by probability) are written up with what each list said
+  before kickoff; the biggest surprises of the last week are listed with the side the model took.
+
+The research behind the page (four tracks, four adversarial re-checks, one critic) found one mispricing that holds
+up: the consensus prices tight-end and fullback sneak touchdowns at about zero. It is real but small (about one
+touchdown in 13 games) and does not improve MAE, which is why it is a list and not a number.
+
 ## Known limits
 
 - Single-week fantasy scoring is mostly noise; the edge over naive averages is 3–6 % of MAE.
@@ -154,6 +186,12 @@ identical row by row. It is **measured and shown, but it does not move any numbe
   `raw.githubusercontent.com` (player-id table and the expert ranking) and `lm-api-reads.fantasy.espn.com` (ESPN
   projections, about 30 MB per run); each source is skipped when unreachable.
 - ESPN statuses are midweek designations; the backtest was trained on official Friday reports.
+- Historical starting QBs are the actual starters (nflverse fills them in after the game); the live week uses the
+  expected starter. Removing the 7.6% of team-weeks with a surprise change lowers the blend's edge over the
+  consensus from 0.048 to 0.043, so the leak flatters the back-test a little without creating the edge. Not yet fixed.
+- The live "Our calls" lists use a midweek consensus and midweek injury tags; their records use pre-kickoff values,
+  in which a late inactive's consensus has already dropped to about 0. Forward hit rates will run below the records
+  unless the lists are refreshed after the Friday report.
 - No coverage-scheme (man/zone) data for the current season.
 
 ## Pictures
@@ -263,9 +301,14 @@ play counts for free, so the real room for improvement is below the 1.13-point g
 ### Lab notebook
 
 `pipeline/experiments.json` is a dated, hand-kept record of every experiment of the last round, shown on the
-model page with its before/after metric: 1 adopted (expert ranking), 2 guards (leak, thin page), 17 rejected
+model page with its before/after metric (34 entries: 1 adopted, 2 guards, 25 rejected, 4 on watch, 1 known issue,
+1 blocked). The round before the extreme-case study: 1 adopted (expert ranking), 2 guards (leak, thin page), 17 rejected
 (kickoff-time actives, a player's own running residual, a "volatile player" label, linear recalibration, other
 centres for the most-likely score, per-position spread, confidence recalibration, the everything-at-once stack,
 three weights by disagreement source, the expert ranking as a lab factor, expert disagreement as a volatility
 signal, ESPN as a third outside opinion, two other readings of ESPN, ESPN inside the anchor, a three-way convex
-blend, other dial shapes, a source-level dial) and 1 blocked (the NFL.com projection feed has been retired).
+blend, other dial shapes, a source-level dial) and 1 blocked (the NFL.com projection feed has been retired). The extreme-case
+study added: rejected — the sneaker rushing-TD lift, a wider or asymmetric clip, the breakout ranker as our pick,
+lifting breakout candidates, shading stars by risk, the deep-threat shade, a median shift, adjustments for players
+back from injury or new starting QBs; on watch — the backup-QB sneaker flag, the context-weighted blend (best of 17
+variants, p ≈ 0.18 corrected), a Questionable level shift, the CALL rule; known issue — the starting-QB look-ahead.

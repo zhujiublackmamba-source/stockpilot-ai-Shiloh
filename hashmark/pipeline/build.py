@@ -255,6 +255,7 @@ def main():
 
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
     bench, tac_layer, flab, crowd, espn = None, None, None, None, None
+    calls_out, calls_map = None, {}
     try:
         cons = CN.load(cs, week, offline=a.offline)
         j = CN.attach(e.proj, cons)
@@ -321,6 +322,19 @@ def main():
         except Exception as ex:
             flab = None
             print("      factor lab skipped:", repr(ex), flush=True)
+        try:                                                  # our own calls: lists measured against the consensus; none moves the number
+            import roles as RO
+            import calls as CA
+            jj = j.reset_index(drop=True)
+            rinfo, rper = RO.study(jj, e.truth, cs, week)
+            cinfo, cper = CA.study(jj, e.truth, cs, week, rper)
+            calls_out = {"roles": rinfo, **cinfo}
+            calls_map = CA.player_map(cper, rper, cs, week)
+            print("      calls:", {"conv": (calls_out["conv"]["record"]["all"] or {}).get("hit"), "brk_call": calls_out["brk"]["call"],
+                                   "sneak": calls_out["roles"]["record"]["sneak"], "marked": len(calls_map)}, flush=True)
+        except Exception as ex:
+            calls_out, calls_map = None, {}
+            print("      calls skipped:", repr(ex), flush=True)
         bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
         bench["blend"] = binfo
         bench["crowd"] = crowd
@@ -501,7 +515,7 @@ def main():
             "tac": None if not has_t else {"adj": R(p.tac_adj), "raw": R(p.tac_raw),
                                             "f": {k: R(p["tf_" + k], 4) for k in TKEYS}, "c": {k: R(p["tc_" + k]) for k in TKEYS}},
             "avg": None if sa is None else {"g": int(sa.g), "ppr": R(sa.ppr, 1), "half": R(sa.half, 1), "std": R(sa["std"], 1)},
-            "log": lg, "d": d_std, "r": d_rec,
+            "log": lg, "d": d_std, "r": d_rec, "calls": calls_map.get(pid),
         })
 
     K = e.kick[(e.kick.season == cs) & (e.kick.week == week)]
@@ -618,6 +632,7 @@ def main():
         if (Path(__file__).parent / "experiments.json").exists() else None,
         "report": report,
         "lab": flab,
+        "calls": calls_out,
         "tac": tac,
         "weather": {"lab": lab, "coef": e.wx},
         "model": {"params": e.P.__dict__, "team_models": models, "tilt": {str(k): v for k, v in e.betas.items()},

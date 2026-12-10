@@ -11,7 +11,7 @@
     get(k, d) { try { const v = localStorage.getItem('hm.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('hm.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
-  const PAGES = ['board', 'matchups', 'defenses', 'lineup', 'model'];
+  const PAGES = ['board', 'calls', 'matchups', 'defenses', 'lineup', 'model'];
   const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DST'];
   const S = {
     lang: store.get('lang', 'zh'), fmt: store.get('fmt', 'ppr'), page: 'board',
@@ -529,7 +529,7 @@
     app.innerHTML = `
       ${pageHero(t('boardT', m.week), t('boardP', m.sims.toLocaleString()) + stats, spot)}
       ${m.injury_stale ? `<div class="banner"><b>${t('stale')}</b><span>${t('staleB', m.injury_report_week, m.week)}</span></div>` : m.injury_source === 'espn' ? `<div class="banner"><b>${t('stale')}</b><span>${t('espnB', (m.injury_as_of || '').replace('T', ' ').replace('Z', ''))}</span></div>` : ''}
-      ${B && !S.q && !S.game ? `<section class="card"><h3>${t('callsT')}<small>${t('callsS')}</small></h3>${callsBlock(H.players.filter((p) => S.pos === 'ALL' || S.pos === 'FLEX' ? ['QB', 'RB', 'WR', 'TE'].includes(p.pos) : p.pos === S.pos))}</section>` : ''}
+      ${B && !S.q && !S.game ? `<section class="card"><h3>${t('callsT')}<small>${t(H.calls ? 'callsS2' : 'callsS')}</small></h3>${callsBlock(H.players.filter((p) => S.pos === 'ALL' || S.pos === 'FLEX' ? ['QB', 'RB', 'WR', 'TE'].includes(p.pos) : p.pos === S.pos))}</section>` : ''}
       <div class="slate" id="slate" data-keep="slate">${H.games.map((g) => gameTile(g, S.game === g.id)).join('')}</div>
       <section class="card">
         <div class="bar">
@@ -755,10 +755,19 @@
     return items[0][1] > 0.3 ? t('drvLead', t('drv_' + items[0][0])) : '';
   }
   function callsBlock(pool, n = 4) {
-    const c = pool.filter((p) => rawGap(p) != null && Math.max(p.raw[S.fmt], p.cons[S.fmt]) >= 6 && p.cons[S.fmt] > 0.5 && p.p_play >= 0.8);
-    const up = c.slice().sort((a, b) => rawGap(b) - rawGap(a)).filter((p) => rawGap(p) >= 1).slice(0, n), dn = c.slice().sort((a, b) => rawGap(a) - rawGap(b)).filter((p) => rawGap(p) <= -1).slice(0, n);
+    const cvm = !!H.calls, cv = (p) => p.calls && p.calls.cv;
+    let up, dn;
+    if (cvm) {                                  /* conviction order: the same list as the Our calls page */
+      const c = pool.filter(cv);
+      up = c.filter((p) => cv(p).side > 0).sort((a, b) => cv(b).s - cv(a).s).slice(0, n); dn = c.filter((p) => cv(p).side < 0).sort((a, b) => cv(a).s - cv(b).s).slice(0, n);
+    } else {
+      const c = pool.filter((p) => rawGap(p) != null && Math.max(p.raw[S.fmt], p.cons[S.fmt]) >= 6 && p.cons[S.fmt] > 0.5 && p.p_play >= 0.8);
+      up = c.slice().sort((a, b) => rawGap(b) - rawGap(a)).filter((p) => rawGap(p) >= 1).slice(0, n); dn = c.slice().sort((a, b) => rawGap(a) - rawGap(b)).filter((p) => rawGap(p) <= -1).slice(0, n);
+    }
     if (!up.length && !dn.length) return '';
-    const row = (p) => `<button type="button" class="call" data-pid="${p.id}">${avatar(p, 44)}<span class="cn"><b>${esc(p.name)}</b><span class="dim">${p.pos} · ${p.team} ${p.home ? 'vs' : '@'} ${p.opp} · ${t('callRow', f1(p.raw[S.fmt]), f1(p.cons[S.fmt]))}</span><span class="dim">${driver(p, rawGap(p))}</span></span>${edgeChip(p)}<span class="cf">${f1(proj(p))}</span></button>`;
+    const chip = (p) => (cvm ? `<span class="edge ${cv(p).side > 0 ? 'up' : 'dn'}" data-tip="${esc(t('cvChipTip', sg(cv(p).s, 2), cv(p).r, cv(p).n, f1(cv(p).p), f1(p.cons ? p.cons.ppr : null)))}">${sg(cv(p).s, 2)}</span>` : edgeChip(p));
+    const sub = (p) => (cvm ? t('cvRow2', f1(cv(p).p), f1(p.cons ? p.cons.ppr : null)) : t('callRow', f1(p.raw[S.fmt]), f1(p.cons[S.fmt])));
+    const row = (p) => `<button type="button" class="call" data-pid="${p.id}">${avatar(p, 44)}<span class="cn"><b>${esc(p.name)}</b><span class="dim">${p.pos} · ${p.team} ${p.home ? 'vs' : '@'} ${p.opp} · ${sub(p)}</span><span class="dim">${driver(p, cvm ? cv(p).side : rawGap(p))}</span></span>${chip(p)}<span class="cf">${f1(proj(p))}</span></button>`;
     const col = (lab, cls, arr) => `<div class="callcol"><div class="callh ${cls}">${lab}</div>${arr.map(row).join('') || `<div class="pad dim">–</div>`}</div>`;
     return `<div class="calls">${col('▲ ' + t('callUp'), 'up', up)}${col('▼ ' + t('callDn'), 'dn', dn)}</div>`;
   }
@@ -1148,7 +1157,7 @@
   function notebookBlock() {
     const N = H.notebook; if (!N || !N.items) return '';
     const lg = S.lang === 'zh' ? 'zh' : 'en', cnt = (v) => N.items.filter((x) => x.v === v).length;
-    const fm = (m, v) => (v == null ? '–' : m === '±3' ? pct(v, 1) : m === 'Brier' ? v.toFixed(4) : m === 'IC' ? v.toFixed(3) : m === 't' ? sg(v, 2) : m === 'ΔMAE' ? v.toFixed(4) : v.toFixed(3));
+    const fm = (m, v) => (v == null ? '–' : m === '±3' || m === 'P@10' ? pct(v, 1) : m === '15+' ? (+v).toFixed(1) : m === 'Brier' ? v.toFixed(4) : m === 'IC' ? v.toFixed(3) : m === 't' ? sg(v, 2) : m === 'ΔMAE' ? v.toFixed(4) : v.toFixed(3));
     const rows = N.items.map((x) => { const y = x[lg] || x.en; return `<tr class="static"><td><span class="tag nb ${x.v}">${t('nb_' + x.v)}</span></td><td class="nbt"><b>${esc(y.t)}</b><p>${esc(y.d)}</p></td>
       <td class="n">${x.m ? `<span class="dim">${x.m}</span><br>${x.a == null ? '' : fm(x.m, x.a) + ' → '}<b>${fm(x.m, x.b)}</b>` : '<span class="dim">–</span>'}</td><td class="n dim">${x.n == null ? '–' : x.n.toLocaleString()}</td></tr>`; }).join('');
     return `<section class="card lab"><h3>${t('nbT')}<small>${t('nbS', N.date, N.window, N.items.length, cnt('adopted'), cnt('rejected'))}</small></h3>
@@ -1467,7 +1476,7 @@
           <div class="qrow">${[['q10', 'p10'], ['q25', 'p25'], ['q50', 'p50'], ['q75', 'p75'], ['q90', 'p90']].map(([q, l]) => `<div><b>${f1(quant(p, q))}</b><span>${t(l)}</span></div>`).join('')}</div></div>
         ${verdictStrip(p)}${likelyCard(p)}
         ${(() => { const sc = scout(p, g, dr); const ts = tacScout(p, g); sc.splice(Math.max(sc.length - 3, 0), 0, ...ts); return sc.length ? `<section class="card"><h3>${t('scT')}<small>${t('scS')}</small></h3><div class="notes">${sc.map((x) => `<div class="nt ${x.tone}"><i>${x.tone === 'p' ? '+' : x.tone === 'm' ? '−' : '·'}</i><span>${x.txt}</span></div>`).join('')}</div></section>` : ''; })()}
-        ${compareCard(p)}
+        ${compareCard(p)}${callsCard(p)}
         <section class="card"><h3>${t('dist')}<small>${t('distS', H.meta.sims.toLocaleString(), p.d.length)}</small></h3><div class="pad">${histogram(act, pr, dnpShare)}</div></section>
         ${oddsCard(p, dr)}
         <section class="card"><h3>${t('statline')}</h3><table class="mini">${statT}</table></section>
@@ -1551,7 +1560,7 @@
         ${TAC ? tacticCard(g, 0) + tacticCard(g, 1) : ''}
         <div class="two">${unitCard(g, 0)}${unitCard(g, 1)}</div>
         <div class="two">${noteCard(0)}${noteCard(1)}</div>
-        ${B ? (() => { const cb = callsBlock(H.players.filter((p) => p.game === g.id && ['QB', 'RB', 'WR', 'TE'].includes(p.pos)), 3); return cb ? `<section class="card"><h3>${t('muCalls')}<small>${t('callsS')}</small></h3>${cb}</section>` : ''; })() : ''}
+        ${B ? (() => { const cb = callsBlock(H.players.filter((p) => p.game === g.id && ['QB', 'RB', 'WR', 'TE'].includes(p.pos)), 3); return cb ? `<section class="card"><h3>${t('muCalls')}<small>${t(H.calls ? 'callsS2' : 'callsS')}</small></h3>${cb}</section>` : ''; })() : ''}
         <section class="card"><h3>${t('topPlays')}</h3><div class="tablebox"><table class="grid roomy"><tbody>${tops.map((p, i) => `<tr data-pid="${p.id}"><td class="rk">${i + 1}</td><td class="who">${who(p, p.team)}</td><td class="proj n"><b>${f1(proj(p))}</b></td><td>${ruler(p, 40)}</td><td class="dim hide-s">${lineOf(p)}</td></tr>`).join('')}</tbody></table></div></section>
       </div></div>`;
   }
@@ -1722,6 +1731,337 @@
       </div>`;
   }
 
+  /* ================================================================== our calls
+     Lists that differ from the consensus on purpose, each with its own out-of-sample record. None of them moves the published number. */
+  Object.assign(L.zh, {
+    calls: '独立判断',
+    cpT: '第 {0} 周 <mark>独立判断</mark>',
+    cpP: '外部专家每周的预测大同小异。这一页只放我们和他们<b>不一样</b>的地方:四张榜单,每张都附自己的样本外战绩({0},共 {1} 周;每一周只用当时已经知道的数据)。没有证据的地方照实写“没有”。这些榜单都不改动公布的预测数字:它们回答的是“这个人会不会大幅偏离共识”,而不是“他的平均分是多少”。同一个名字出现在几张榜上不算互相印证:信心榜、点名和爆发候选大多来自同一个信号(模型高于共识),而这个信号已经在公布的数字里了。本周名单用的是周中的伤病标签和共识,历史战绩用的是开球前的最终数字,所以前向战绩把没出场的人算作没命中。全部按 PPR 计分。',
+    cpNone: '这一次数据更新没有生成独立判断(流水线的这一步失败了,不影响预测本身)。',
+    cpK1: '信心榜命中率 · 对照组 {0}', cpK2: '“点名”打出 15+ · 共识预计 {0} · 公布数字预计 {1}', cpK3: '推挤手冲球达阵 / 场次 · 共识预计 {0}', cpK4: '明星接球手“哑火”基准率',
+    cpF1: '信心榜:有信号,但还不是独门本事', cpF1p: '每周两边各 10 个判断。{0} 个里命中 {1}(区间 {2}–{3}),对照组(同位置、同共识分档、同赛季)只有 {4};按判断方向平均多拿 {5} 分。但在唯一没参与调参的 {6} 赛季,优势只剩 {7} 个百分点(区间 {8} 到 {9},包含 0),看高一边与对照持平;同一年直接挑分歧最大的人命中 {10},信心榜 {11}。所以它是一份带理由的排序,不改数字。',
+    cpF2: '极端的“哑火”大多是骰子', cpF2p: '明星接球手有 {0} 的场次拿不到共识一半的分数。拆开看:{1} 来自每个目标的效率,{2} 来自目标份额,只有 {3} 来自全队传球量。独立复核后,赛前信息只能解释约 2% 的哑火风险(AUC 0.553),所以只排序、不扣分。',
+    cpF3: '专家确实低估的:推挤手', cpF3p: '非 QB 的指定推挤手(本赛季推挤过的)在 {0} 场里冲球达阵 {1} 次,共识只预计 {2} 次(p = {3});去掉引出这个问题的那一场,仍是 {4} 次对 {5} 次(p = {6},未校正;看过约 20 种切法,校正后约 {7})。但只有 {8} 的场次至少 1 次,单场 2 次约 1%;把它加进平均分反而更差(MAE {9} → {10})。所以单独列出,不改数字。',
+    cpF4: '爆发:圈得出范围,点不出人', cpF4p: '共识 ≤ 8 分的球员每周约 {0} 人,只有 {1} 打出 15+。“点名”规则 {2} 次命中 {3} 次({4},区间 {5}–{6}),共识预计 {7} 次,公布的数字预计 {8} 次。这条规则是在很多种比较里挑出来的,校正后不显著,所以从 {9}起冻结、单独记账。到底是谁,任何排序都不比共识强。',
+    clOurs: '我们', clCons: '共识',
+    cvT: '信心榜', cvS: '信心 = 我们预计的偏离 ÷ 该位置正常的误差幅度 · 只看可首发的 {0} 人 · 每边 10 人',
+    cvUp: '比共识高', cvDn: '比共识低', cvH1: '共识 → 我们', cvH2: '信心', cvH3: '为什么(我们 对 共识)', cvSide: '{0} 年命中 {1} · 对照 {2}',
+    cvNote: '“我们”是共识加上预计的偏离,不是公布的数字;公布的数字仍是第 8 层的融合。理由里的数字是“我们的预测 对 共识的预测”,粗体是这一项折合的分数。标题旁是这一边在 {0} 年的命中率和对照组(同位置、同共识分档、同赛季、同方向的可首发球员)。名单规则从 {1}起冻结。',
+    cvRecT: '信心榜的战绩', cvRecS: '{0} 个判断 · {1} 周里 {2} 周按判断方向是正收益', cvRH: '命中 · 基准 · 次数',
+    cvRecNote: '三个赛季合计,判断比对照组多命中 {0} 个百分点(区间 {1} 到 {2})。但 2024–2025 也被用来调参;只看 {3} 年,多出 {4}(区间 {5} 到 {6},不显著):看高 {7} 对对照 {8},看低 {9} 对 {10}。同一年直接挑分歧最大的人命中 {11},信心榜 {12}:打分公式本身没有带来可测的增益。{3} 年 QB 看高 {13}(n {14})。“基准”是同方向随机球员的命中率(看低本来就更容易对:得分分布右偏)。冻结后的前向战绩:{15}。',
+    cvFwd0: '还没有结果', cvFwd: '{0} 个判断命中 {1}', wkOne: '{0} 年第 {1} 周',
+    cvLastT: '第 {0} 周的信心榜 · 结果', cvLastS: '命中 {0}/{1} · 赛前写下,不改',
+    why_tgt: '目标 {0} 对 {1}', why_car: '冲球 {0} 对 {1}', why_rectd: '接球达阵 {0} 对 {1}', why_rushtd: '冲球达阵 {0} 对 {1}', why_ypt: '每目标 {0} 码 对 {1}', why_ypc: '每次冲球 {0} 码 对 {1}',
+    why_passyd: '传球 {0} 码 对 {1}', why_passtd: '传球达阵 {0} 对 {1}', why_tsh: '近期目标份额 {0}(长期 {1})', why_snap: '近期上场 {0}(长期 {1})', why_csh: '近期冲球份额 {0}(长期 {1})',
+    why_vac: '队友缺阵空出 {0} 目标份额', why_squeeze: '队友回归,份额被挤 {0}', why_vacc: '队友缺阵空出 {0} 冲球份额', why_tilt: '对位 {0}', why_gl: '门线冲球(长期){0}', why_ez: '端区目标(长期){0}', why_q: '出战成疑', why_new: '职业生涯不足 8 场',
+    bkT: '爆发雷达', bkS: '共识 ≤ 8 分的 {0} 人里,谁最可能打出 15+',
+    bkH1: 'P(15+)', bkH2: '共识隐含', bkH3: '倍数', bkH4: '线索',
+    bkCall: '点名', bkCallTip: '模型比共识高 {0} 分以上,且共识在 {1}–{2} 分之间。\n历史:{3} 次里 {4} 次打出 15+;共识预计 {5} 次,公布的数字预计 {6} 次。规则已冻结,前向检验中。',
+    bkCallH: '点名 · 我们自己的判断(规则已冻结,前向检验中)· 历史 {1}/{0} = {2},公布的数字预计 {3}', bkShortH: '候选名单 · 与共识同一水平的排序(校准后约 {0} 会打出 15+)',
+    bkLow: '球队隐含分 < 18', bkMiss: '上一场缺阵', bkPp: '出战 {0}', bkTsh: '目标份额 {0}', bkSnap: '上场 {0}(4 场 {1})', bkVac: '空出 {0}',
+    bkNote: '“共识隐含”是只用共识分数(和位置)估计的 15+ 概率;“倍数” = 我们 ÷ 共识隐含。候选名单是概率前 15 名和倍数前 5 名:它的命中率和直接按共识或公布的数字排序一样,不算我们的独家判断。橙色标签是反向或风险信号。',
+    bkRecT: '爆发雷达的战绩', bkRecS: '基准率 {0} 人次 · 规则和排序为样本外 {1} 周',
+    bkR1: '基准:{0} 人次里 {1} 次打出 15+({2},每周约 {3} 人)。共识 0–2 分的人几乎不会({4}),7–8 分的人约 {5}。',
+    bkR2: '<b>“点名”规则</b>(模型比共识高 {0} 分以上、共识 {1}–{2} 分):{3} 次命中 {4} 次 = {5}(95% 区间 {6}–{7})。共识预计 {8} 次({9}),公布的数字预计 {10} 次({11})。按周重抽样的单侧 p:对共识 {12},对公布的数字 {13}。但这条规则是在约 100 种比较里挑出来的,校正后对共识约 0.13–0.19、对公布的数字约 0.46:还不能算证实。规则从 {14}起冻结,之后单独记账:{15}。分季:{16}。',
+    bkR3: '反向信号 · 球队隐含分低于 18:{0} 次只有 {1} 次,共识预计 {2} 次(p = {3});但公布的数字预计 {4} 次(p = {5}):它已经被算进去了。',
+    bkR5: '没有用的:排序本身。每周前 10 名命中 {0};按共识排序 {1},按公布的数字排序 {2};AUC {3} / {4} / {5}。目标份额、空中码数、红区机会在原始数据里都很强,但专家已经算进去了。把公布的数字往模型方向推也更差(见实验记录)。',
+    bkFwd0: '还没有结果', bkFwd: '{0} 次里 {1} 次(共识预计 {2})',
+    bkLastT: '第 {0} 周的爆发雷达 · 结果', bkLastS: '{0} 人里 {1} 人打出 15+ · 点名的 {2} 人中 {3} 人',
+    roT: '特殊得分角色', roS: '推挤手、会推挤的首发 QB、门线跑卫 · 本周冲球达阵期望(假设他出战)',
+    roSneak: '指定推挤手(非 QB · 本赛季推挤过)', roBqb: '替补 QB 推挤手 · 不在任何预测里(他不首发,所以投影和共识都给 0)', roNoProj: '不首发', roQb: '会推挤的首发 QB', roGl: '门线跑卫 · 球队 1 码线冲球份额 ≥ 30%',
+    roH1: '冲球达阵 · 我们', roH2: '模型', roH3: '共识', roH4: '推挤份额', roH5: '1 码线份额', roH6: '出战',
+    roRecT: '这些角色的战绩', roRecS: '{0} · 实际冲球达阵 对 各方预计',
+    roR: '{0}:{1} 场里实际 <b>{2}</b> 次({6} 场至少 1 次)· 我们预计 {3} · 模型 {4} · 共识 {5}',
+    roEx: '去掉引出这个问题的那一场(第 13 周 Barner):{0} 场 {1} 次 · 我们预计 {2}(p = {3})· 模型 {4}(p = {5})· 共识 {6}(p = {7},未校正)。专家确实低估;我们的模型是否比专家更准,证据还不够。',
+    roRs: '推挤手', roRq: '推挤 QB', roRg: '门线跑卫', roRb: '替补 QB 推挤手',
+    roBqbNote: '替补 QB 推挤手的样本几乎只有一个人:{0}。规则(本赛季以替补身份推挤 ≥ 2 次、占球队同期推挤 ≥ 40%)是看过他之后写的,所以只作提醒,不算验证过的规律;没出场的比赛按 0 计。',
+    roFact: '从 1 码线:QB 推挤的达阵率 {0}(n {1}),非 QB 推挤 {2}(n {3}),其他冲球 {4}(n {5})。2022 年以来识别出 {6} 次推挤(QB {7} 次,非 QB {8} 次);识别规则与 FTN 人工标注对照,精确率 {9}、召回率 {10};只看非 QB 推挤是 {11} / {12}。',
+    roPers: '角色有多稳:一名非 QB 球员拿下球队最近 5 次推挤中的 k 次,下一次还是他的概率是 {0}。',
+    roNote: '为什么不加进数字:把差额加到这 {0} 场的公布分数上,MAE {1} → {2}、偏差 {3} → {4}。这些 TE 的其余部分本来就被高估,而 6 分一次的达阵大多数周不会发生。',
+    rkT: '明星接球手的“哑火”风险', rkS: '目标份额 ≥ 22%、共识 ≥ 13 · 拿不到共识一半分数的概率 · 基准 {0}',
+    rkH1: '风险', rkH2: '历史分位', rkH3: '平均目标深度', rkH4: '备注',
+    rkAway: '上次出场是第 {0} 周', rkPp: '出战 {0}',
+    rkNote: '风险分数(逐周样本外)AUC {0}、Brier 技能 {1}%(区间 {2} 到 {3})。但特征是看过数据后挑的;独立复核把挑选也放进每一折里重做,只剩 AUC 0.553(0.505–0.609)、技能 +1.3%(区间包含 0):赛前信息大约只能解释 2% 的哑火风险。按它扣分没有降低误差;“深区型接球手打九折”是从 140 条规则里挑出来的,校正后 p ≈ 0.40,已否决。所以它只排序、不改数字。一场比赛里全队传球量崩到一半以下,在 {4} 个明星场次里只有 {5} 次。',
+    rkLastT: '第 {0} 周的明星 · 结果', rkLastS: '{0} 人里 {1} 人哑火(基准 {2})', rkParts: '缺口:传球量 / 份额 / 效率', rkTg: '目标 {0}(共识 {1})', rkTeam: '全队 {0}(预期 {1})',
+    csT: '案例档案 · 第 {0} 周', csS: '赛前每张榜单怎么说 · 实际发生了什么 · 为什么',
+    cs_sneak: '{0}:只接 1 次球,却 2 次 tush-push 达阵', cs_smother: '{0}:为什么只接了几个球', cs_breakout: '{0}:没人关注的 10 个目标',
+    csLine: '共识 {0} · 公布 {1} · 实际 <b>{2}</b>',
+    csSneak: '赛前:他拿下球队近期推挤的 {0}(按近期加权约 {6} 次),冲球达阵期望 <b>{1}</b>(模型 {2},共识 {3});至少 1 次 {4},2 次以上 {5}。那一场他推挤 {7} 次,达阵 {8} 次。',
+    csSneakV: '结论:角色看得出来,我们也比共识更早看见;但单场 2 次以上的概率赛前只有 {4},没有人能提前押中。他只拿到 {0} 个目标(共识 {1}),因为全队只传了 {2} 次(预期 {3})。',
+    csSmother: '赛前:哑火风险 {0},在当周 {1} 名明星里从高到低排第 {6}(基准 {7});信心榜把他列在看低第 {2}(共 {3} 人)。目标共识 {4},实际 {5}。',
+    csSmotherV: '结论:全队只出手 {0} 个目标(预期 {1}),这一场海鹰几乎不传球。他的缺口里,全队传球量 {2}、目标份额 {3}、效率 {4} 分。量的崩塌赛前看不出来:在明星场次里一年只有几次。',
+    csBreak: '赛前:在“点名”名单上(当周 {0} 人之一);P(15+) {1},共识隐含 {2};在 {3} 人里按概率排第 {4}。信心榜看高第 {5}(职业生涯只有 {6} 场,信心被打折)。',
+    csBreakV: '结论:规则圈中了他,但没人能把他单独挑出来:同一周还有 {0} 个人概率比他高。目标共识 {1},我们的模型 {2},实际 {3}。',
+    csHist: '最近几周:目标 / 全队目标 / 上场', csNo: '–',
+    rvT: '第 {0} 周最大的意外', rvS: '实际与共识差得最多的球员 · 我们赛前站在哪边',
+    rvH1: '我们(模型)', rvH2: '意外', rvH3: '赛前榜单', rvRight: '模型方向对', rvWrong: '模型方向错', rvFlat: '模型与共识相同',
+    rvCv: '信心榜{0}第 {1}', rvUpS: '看高', rvDnS: '看低', rvCall: '爆发点名', rvStar: '哑火风险 {0}', rvSneak: '推挤手 P(≥1) {0}', rvTeam: '全队目标 {0}(预期 {1})',
+    rvNote: '这一周模型与共识方向不同的 {0} 名球员里,模型站对了 {1}。大多数意外两边都没看到:它们来自比赛里才发生的事(伤退、替补登场、全队几乎不传球)。',
+    cardT: '独立判断', cardCv: '信心榜{0}第 {1}/{2}', cardBk: 'P(15+) {0}(共识隐含 {1})', cardRk: '哑火风险 {0}(明星 {1}/{2})', cardRo: '冲球达阵期望 {0} · P(≥1) {1}', rl_sneak: '推挤手', rl_qb: '推挤 QB', rl_gl: '门线跑卫', rl_bqb: '替补 QB 推挤手', wkSpan: '{0} 第 {1} 周 – {2} 第 {3} 周',
+    cvChipTip: '信心 {0}(这一边第 {1}/{2})\n我们 {3} · 共识 {4}(PPR)', cvRow2: '我们 {0} · 共识 {1}',
+    callsS2: '按“信心”排序:预计偏离 ÷ 该位置正常的误差幅度,只看可首发的球员。完整榜单、理由和历史战绩见“独立判断”页',
+    nb_watch: '观察中', nb_known: '已知问题',
+  });
+  Object.assign(L.en, {
+    calls: 'Our calls',
+    cpT: 'Week {0} <mark>our calls</mark>',
+    cpP: 'Outside experts publish nearly the same projections every week. This page holds only the places where we <b>differ</b> from them: four lists, each with its own out-of-sample record ({0}, {1} weeks; every week uses only what was known at the time). Where there is no evidence, it says so. None of these lists moves the published number: they answer “will this player land far from the consensus?”, not “what is his average?”. A name on several lists is not corroboration: the conviction list, the CALLs and the breakout shortlist mostly come from one signal (the model above the consensus), and that signal is already in the published number. This week’s lists use midweek injury tags and consensus while the record uses final pre-kickoff numbers, so the forward record counts a player who sits as a miss. All PPR.',
+    cpNone: 'This refresh produced no calls (that pipeline step failed; the projections themselves are unaffected).',
+    cpK1: 'conviction hit rate · matched baseline {0}', cpK2: 'CALL picks scoring 15+ · consensus implies {0} · published number {1}', cpK3: 'push-sneaker rush TDs / games · consensus expected {0}', cpK4: 'star receiver bust base rate',
+    cpF1: 'Conviction: a real signal, not yet a unique one', cpF1p: 'Ten calls a side each week. {1} of {0} hit (interval {2}–{3}), against {4} for a matched baseline (same position, consensus band and season); on average {5} points in the called direction. But in {6}, the only season not used for tuning, the edge shrinks to {7} points (interval {8} to {9}, which includes 0), and the above side is level with its baseline; the same year, simply taking the largest gaps hit {10} against {11} for the conviction list. So it is an ordered list with reasons, and it does not move the number.',
+    cpF2: 'Extreme duds are mostly dice', cpF2p: 'Star receivers score under half their consensus in {0} of games. Split up: {1} comes from efficiency per target, {2} from target share and only {3} from team passing volume. After an independent check, pre-game information explains only about 2% of dud risk (AUC 0.553), so the score ranks and does not shade.',
+    cpF3: 'Where the experts do miss: push sneakers', cpF3p: 'Designated non-QB sneakers (who have sneaked this season) scored {1} rushing TDs in {0} games; the consensus expected {2} (p = {3}). Without the game that prompted the question it is still {4} against {5} (p = {6}, uncorrected; about 20 cuts were examined, so about {7} after correction). But only {8} of games have even one, two in a game is about 1%, and adding it to the average makes it worse (MAE {9} → {10}). So it is listed on its own and does not move the number.',
+    cpF4: 'Breakouts: the range, not the man', cpF4p: 'About {0} players a week are projected at 8 or fewer; only {1} of them score 15+. The CALL rule hit {3} of {2} ({4}, interval {5}–{6}); the consensus implies {7}, the published number {8}. The rule was picked from many comparisons and is not significant after correction, so it is frozen from {9} and tracked separately. Which player, no ranking does better than the consensus.',
+    clOurs: 'Ours', clCons: 'Cons.',
+    cvT: 'Conviction list', cvS: 'conviction = expected miss of the consensus ÷ the usual error at the position · startable players only ({0}) · 10 a side',
+    cvUp: 'above consensus', cvDn: 'below consensus', cvH1: 'Cons. → ours', cvH2: 'Conviction', cvH3: 'Why (ours vs consensus)', cvSide: '{0}: {1} · baseline {2}',
+    cvNote: '“Ours” is the consensus plus the expected miss, not the published number; the published number is still the layer-8 blend. Reason numbers read “our projection vs the consensus projection”; bold is that item in points. Next to each heading: that side’s {0} hit rate and its matched baseline (startable players of the same position, consensus band and season, same side). The list’s rules are frozen from {1}.',
+    cvRecT: 'Conviction record', cvRecS: '{0} calls · positive in the called direction in {2} of {1} weeks', cvRH: 'hit · base · n',
+    cvRecNote: 'Pooled over three seasons, the calls beat their matched baseline by {0} points (interval {1} to {2}). But 2024–2025 were also used for tuning; in {3} alone the edge is {4} points (interval {5} to {6}, not significant): above {7} vs baseline {8}, below {9} vs {10}. The same year, taking the largest gaps hit {11} against {12} for the conviction list: the scoring formula itself adds nothing measurable. QB above calls in {3}: {13} (n {14}). “Base” is the hit rate of a random player on the same side (below is easier: scores are right-skewed). Forward record since the freeze: {15}.',
+    cvFwd0: 'no results yet', cvFwd: '{1} of {0} hit', wkOne: '{0} wk {1}',
+    cvLastT: 'Week {0} conviction list · results', cvLastS: '{0}/{1} hit · written before kickoff, not edited',
+    why_tgt: 'targets {0} vs {1}', why_car: 'carries {0} vs {1}', why_rectd: 'rec TD {0} vs {1}', why_rushtd: 'rush TD {0} vs {1}', why_ypt: '{0} yds/target vs {1}', why_ypc: '{0} yds/carry vs {1}',
+    why_passyd: '{0} pass yds vs {1}', why_passtd: 'pass TD {0} vs {1}', why_tsh: 'recent target share {0} (long {1})', why_snap: 'recent snaps {0} (long {1})', why_csh: 'recent carry share {0} (long {1})',
+    why_vac: 'absences free {0} target share', why_squeeze: 'teammate back, share squeezed {0}', why_vacc: 'absences free {0} carry share', why_tilt: 'matchup {0}', why_gl: 'goal-line carries (long) {0}', why_ez: 'end-zone targets (long) {0}', why_q: 'questionable', why_new: 'under 8 career games',
+    bkT: 'Breakout radar', bkS: 'among the {0} players projected at 8 or fewer, who is most likely to score 15+',
+    bkH1: 'P(15+)', bkH2: 'Cons.-implied', bkH3: 'Lift', bkH4: 'Signals',
+    bkCall: 'CALL', bkCallTip: 'Model at least {0} above the consensus, consensus between {1} and {2}.\nRecord: {4} of {3} scored 15+; the consensus implies {5}, the published number {6}. The rule is frozen and tracked forward.',
+    bkCallH: 'CALL · our own call (rule frozen, tracked forward) · record {1} of {0} = {2}; the published number implies {3}', bkShortH: 'Shortlist · a ranking no better than the consensus (calibrated: about {0} score 15+)',
+    bkLow: 'implied total < 18', bkMiss: 'missed team’s last game', bkPp: 'plays {0}', bkTsh: 'target share {0}', bkSnap: 'snaps {0} (4 gms {1})', bkVac: 'frees {0}',
+    bkNote: '“Cons.-implied” is the 15+ probability from the consensus number (and position) alone; “lift” = ours ÷ cons.-implied. The shortlist is the top 15 by probability plus the top 5 by lift: it hits as often as sorting by the consensus or the published number, so it is not a call of our own. Orange tags are fade or risk signals.',
+    bkRecT: 'Breakout record', bkRecS: 'base rate on {0} player-weeks · rules and ranking out of sample over {1} weeks',
+    bkR1: 'Base rate: {1} of {0} player-weeks scored 15+ ({2}, about {3} a week). Players projected 0–2 almost never do ({4}); those at 7–8 about {5}.',
+    bkR2: '<b>CALL rule</b> (model at least {0} above the consensus, consensus {1}–{2}): {4} of {3} hit = {5} (95% interval {6}–{7}). The consensus implies {8} ({9}); the published number {10} ({11}). One-sided week-bootstrap p: {12} against the consensus, {13} against the published number. But the rule was picked from about 100 comparisons; corrected, that is about 0.13–0.19 and 0.46: not yet proven. The rule is frozen from {14} and tracked separately: {15}. By season: {16}.',
+    bkR3: 'Fade · team implied total under 18: {1} of {0}; the consensus implies {2} (p = {3}), but the published number implies {4} (p = {5}): it is already priced in.',
+    bkR5: 'What does not work: the ranking itself. The weekly top 10 hits {0}; sorting by the consensus {1}, by the published number {2}; AUC {3} / {4} / {5}. Target share, air yards and red-zone looks are strong raw signals, but the experts already price them. Moving the published number toward the model is worse too (see the lab notebook).',
+    bkFwd0: 'no results yet', bkFwd: '{1} of {0} (consensus expected {2})',
+    bkLastT: 'Week {0} breakout radar · results', bkLastS: '{1} of {0} scored 15+ · CALLs {3} of {2}',
+    roT: 'Specialist scoring roles', roS: 'push sneakers, sneaking starting QBs, goal-line backs · expected rushing TDs this week, if he plays',
+    roSneak: 'Designated sneakers (non-QB · sneaked this season)', roBqb: 'Backup-QB sneakers · in no projection (he does not start, so the projections and the consensus give him 0)', roNoProj: 'backup', roQb: 'Starting QBs who sneak', roGl: 'Goal-line backs · team carry share from the 1 ≥ 30%',
+    roH1: 'Rush TD · ours', roH2: 'Model', roH3: 'Cons.', roH4: 'Sneak share', roH5: 'Share at the 1', roH6: 'Plays',
+    roRecT: 'Record of these roles', roRecS: '{0} · actual rushing TDs vs each side’s expectation',
+    roR: '{0}: <b>{2}</b> in {1} games ({6} games with at least one) · ours {3} · model {4} · consensus {5}',
+    roEx: 'Without the game that prompted the question (Barner, week 13): {1} in {0} games · ours {2} (p = {3}) · model {4} (p = {5}) · consensus {6} (p = {7}, uncorrected). The experts do under-price it; whether our model beats them is not yet established.',
+    roRs: 'Sneakers', roRq: 'Sneaking QBs', roRg: 'Goal-line backs', roRb: 'Backup-QB sneakers',
+    roBqbNote: 'The backup-QB sneaker sample is essentially one man: {0}. The rule (at least 2 sneaks as a backup this season, at least 40% of the team’s sneaks in those games) was written after seeing him, so it is a flag, not a validated pattern; games without a stat line count as 0.',
+    roFact: 'From the 1: QB sneaks score {0} of the time (n {1}), non-QB sneaks {2} (n {3}), other runs {4} (n {5}). {6} sneaks identified since 2022 (QB {7}, non-QB {8}); against FTN hand charting the rule has precision {9} and recall {10}; non-QB sneaks alone {11} / {12}.',
+    roPers: 'How sticky the role is: a non-QB who took k of his team’s last 5 sneaks takes the next one with probability {0}.',
+    roNote: 'Why it does not move the number: adding the difference to the published number for these {0} games moved MAE {1} → {2} and bias {3} → {4}. The rest of these tight ends’ lines were already too high, and a 6-point touchdown does not happen in most weeks.',
+    rkT: 'Star receiver dud risk', rkS: 'target share ≥ 22%, consensus ≥ 13 · chance of scoring under half the consensus · base {0}',
+    rkH1: 'Risk', rkH2: 'Percentile', rkH3: 'aDOT', rkH4: 'Notes',
+    rkAway: 'last played wk {0}', rkPp: 'plays {0}',
+    rkNote: 'Risk score (week-by-week out of sample) AUC {0}, Brier skill {1}% (interval {2} to {3}). But its features were chosen after looking; an independent check that redoes the selection inside every fold leaves AUC 0.553 (0.505–0.609) and skill +1.3% (interval includes 0): pre-game information explains about 2% of dud risk. Shading by it did not reduce error; “deep threats × 0.9” was picked from 140 rules and has p ≈ 0.40 after correction, so it is rejected. It ranks and does not move the number. Team passing volume collapsing below half happened {5} times in {4} star games.',
+    rkLastT: 'Week {0} stars · results', rkLastS: '{1} of {0} were duds (base {2})', rkParts: 'shortfall: volume / share / efficiency', rkTg: 'targets {0} (cons. {1})', rkTeam: 'team {0} (exp. {1})',
+    csT: 'Case files · week {0}', csS: 'what each list said before kickoff · what happened · why',
+    cs_sneak: '{0}: one catch, two tush-push touchdowns', cs_smother: '{0}: why so few catches', cs_breakout: '{0}: ten targets nobody saw coming',
+    csLine: 'consensus {0} · published {1} · actual <b>{2}</b>',
+    csSneak: 'Before kickoff: he had taken {0} of his team’s recent sneaks (about {6} on a recency-weighted count); expected rushing TDs <b>{1}</b> (model {2}, consensus {3}); at least one {4}, two or more {5}. In the game he ran {7} sneaks and scored on {8}.',
+    csSneakV: 'Verdict: the role was visible, and we saw it before the consensus did; but the chance of two or more was only {4} before kickoff, which nobody can call in advance. He drew {0} targets (consensus {1}) because the team threw only {2} times (expected {3}).',
+    csSmother: 'Before kickoff: dud risk {0}, ranked {6} of the {1} stars that week from riskiest down (base {7}); the conviction list had him {2} of {3} on the below side. Targets: consensus {4}, actual {5}.',
+    csSmotherV: 'Verdict: the team threw only {0} targets (expected {1}); Seattle barely passed. Of his shortfall, team volume was {2}, target share {3} and efficiency {4} points. A volume collapse is not visible before kickoff: it happens a few times a year among stars.',
+    csBreak: 'Before kickoff: on the CALL list (one of {0} that week); P(15+) {1}, consensus-implied {2}; ranked {4} of {3} by probability. Conviction list {5} on the above side (only {6} career games, so conviction was discounted).',
+    csBreakV: 'Verdict: the rule caught him, but nobody could single him out: {0} players had a higher probability that week. Targets: consensus {1}, our model {2}, actual {3}.',
+    csHist: 'Recent weeks: targets / team targets / snaps', csNo: '–',
+    rvT: 'Week {0}’s biggest surprises', rvS: 'largest misses of the consensus · where we stood before kickoff',
+    rvH1: 'Ours (model)', rvH2: 'Surprise', rvH3: 'Our lists said', rvRight: 'model on the right side', rvWrong: 'model on the wrong side', rvFlat: 'model = consensus',
+    rvCv: 'conviction {0} #{1}', rvUpS: 'above', rvDnS: 'below', rvCall: 'breakout CALL', rvStar: 'dud risk {0}', rvSneak: 'sneaker P(≥1) {0}', rvTeam: 'team targets {0} (exp. {1})',
+    rvNote: 'Of the {0} players where the model and the consensus disagreed on direction this week, the model was on the right side for {1}. Most surprises were seen by neither side: they come from things that happen during the game (injuries, a backup coming in, a team that barely passes).',
+    cardT: 'Our calls', cardCv: 'conviction {0} {1}/{2}', cardBk: 'P(15+) {0} (cons.-implied {1})', cardRk: 'dud risk {0} (star {1}/{2})', cardRo: 'expected rush TD {0} · P(≥1) {1}', rl_sneak: 'push sneaker', rl_qb: 'sneaking QB', rl_gl: 'goal-line back', rl_bqb: 'backup-QB sneaker', wkSpan: '{0} wk {1} – {2} wk {3}',
+    cvChipTip: 'conviction {0} ({1} of {2} on this side)\nours {3} · consensus {4} (PPR)', cvRow2: 'ours {0} · consensus {1}',
+    callsS2: 'Ordered by conviction: expected miss of the consensus ÷ the usual error at the position, startable players only. Full lists, reasons and record on the Our calls page',
+    nb_watch: 'on watch', nb_known: 'known issue',
+  });
+  const CA = H.calls || null;
+  const pseudo = (r) => PBY.get(r.id) || { id: r.id, name: r.name, pos: r.pos, team: r.team, opp: r.opp, home: 1 };
+  const trOf = (r) => (PBY.has(r.id) ? `<tr data-pid="${r.id}">` : '<tr class="static">');
+  const whoR = (r) => { const p = PBY.get(r.id); return who(pseudo(r), p ? `${p.team} ${p.home ? 'vs' : '@'} ${p.opp}` : `${r.team} · ${r.opp}`); };
+  const mark = (ok) => (ok == null ? '<span class="dim">–</span>' : `<span class="mk ${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</span>`);
+  const wkOf = (tw) => tw % 100;
+  const winStr = (w) => t('wkSpan', Math.floor(w[0] / 100), w[0] % 100, Math.floor(w[1] / 100), w[1] % 100);
+  const wkStr = (tw) => t('wkOne', Math.floor(tw / 100), tw % 100);
+  const stT = (st) => esc(t({ Questionable: 'q', Doubtful: 'd', Out: 'o' }[st] || '') || st);
+  const ppt = (v) => (v == null || !isFinite(v) ? '–' : sg(v * 100, 1));
+  const fpv = (p) => (p == null || !isFinite(p) ? '–' : p < 0.1 ? (+p).toPrecision(2) : (+p).toFixed(2));
+  function rsn(w) {
+    const k = w[0], v = w.slice(1);
+    let s;
+    if (['tgt', 'car', 'rectd', 'rushtd', 'ypt', 'ypc', 'passyd', 'passtd'].includes(k)) {
+      const d = ['rectd', 'rushtd', 'passtd'].includes(k) ? 2 : k === 'passyd' ? 0 : 1;
+      s = t('why_' + k, (+v[0]).toFixed(d), (+v[1]).toFixed(d)) + (v[2] != null ? ` <b>${sg(v[2])}</b>` : '');
+    } else if (k === 'tsh' || k === 'snap' || k === 'csh') s = t('why_' + k, pct(v[0]), pct(v[1]));
+    else if (k === 'vac' || k === 'vacc') s = t('why_' + k, pct(v[0])) + (v[1] && v[1].length ? ` · ${v[1].map(esc).join(', ')}` : '');
+    else if (k === 'squeeze' || k === 'tilt') s = t('why_' + k, sgp(v[0]));
+    else if (k === 'gl' || k === 'ez') s = t('why_' + k, f1(v[0]));
+    else s = t('why_' + k);
+    return `<span class="rs${k === 'q' || k === 'new' || k === 'squeeze' ? ' warn' : ''}">${s}</span>`;
+  }
+  function convBlock() {
+    const C = CA.conv, live = C.live || [];
+    const row = (r) => `${trOf(r)}<td class="rk">${r.rank}</td><td class="who">${whoR(r)}</td>
+      <td class="n">${f1(r.cons)} <span class="dim">→</span> <b>${f1(r.ours)}</b></td>
+      <td class="n"><b class="${r.side > 0 ? 'up' : 'dn'}">${sg(r.conv, 2)}</b></td>
+      <td class="rsc">${(r.why || []).map(rsn).join('') || '<span class="dim">–</span>'}</td></tr>`;
+    const tbl = (lab, cls, arr) => `<div class="callh ${cls}">${lab}</div><div class="tablebox"><table class="grid cvt"><thead><tr><th>#</th><th>${t('player')}</th><th class="n">${t('cvH1')}</th><th class="n">${t('cvH2')}</th><th>${t('cvH3')}</th></tr></thead>
+      <tbody>${arr.map(row).join('') || '<tr class="static"><td colspan="5" class="dim">–</td></tr>'}</tbody></table></div>`;
+    const CL = (C.record || {}).clean || {}, sd = (x) => (x && x.n ? ` <span class="dim sm">· ${t('cvSide', CL.season, pct(x.hit, 1), pct(x.null, 1))}</span>` : '');
+    return `<section class="card"><h3>${t('cvT')}<small>${t('cvS', C.elig)}</small></h3>${tbl('▲ ' + t('cvUp') + sd(CL.above), 'up', live.filter((r) => r.side > 0))}${tbl('▼ ' + t('cvDn') + sd(CL.below), 'dn', live.filter((r) => r.side < 0))}
+      <div class="pad note">${t('cvNote', CL.season, wkStr(C.record.frozen))}</div></section>`;
+  }
+  function convRec() {
+    const R = CA.conv.record, A = R.all;
+    const cell = (x) => (x && x.n ? `<td class="n"><b class="${x.hit > x.base + 0.02 ? 'up' : 'dim'}">${pct(x.hit, 1)}</b> <span class="dim">· ${pct(x.base, 1)} · ${x.n}</span></td>` : '<td class="n dim">–</td>');
+    const bp = (k, v, side) => R['by_' + k].find((x) => x[k] === v && x.side === side);
+    const ys = [...new Set(R.by_season.map((x) => x.season))], M = R.matched.all, CL = R.clean;
+    const rows = [`<tr class="static"><td><b>${t('all')}</b></td>${cell({ ...R.above, base: R.base.above })}${cell({ ...R.below, base: R.base.below })}</tr>`]
+      .concat(['QB', 'RB', 'WR', 'TE'].map((p) => `<tr class="static"><td>${posChip(p)}</td>${cell(bp('pos', p, 1))}${cell(bp('pos', p, -1))}</tr>`))
+      .concat(ys.map((y) => `<tr class="static"><td>${y}</td>${cell(bp('season', y, 1))}${cell(bp('season', y, -1))}</tr>`)).join('');
+    return `<section class="card"><h3>${t('cvRecT')}<small>${t('cvRecS', A.n, R.weeks, R.weeks_pos)}</small></h3>
+      <div class="tablebox"><table class="grid"><thead><tr><th></th><th class="n">▲ ${t('cvRH')}</th><th class="n">▼ ${t('cvRH')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="pad note">${t('cvRecNote', ppt(M.ex), ppt(M.lo), ppt(M.hi), CL.season, ppt(CL.all.ex), ppt(CL.all.lo), ppt(CL.all.hi), pct(CL.above.hit, 1), pct(CL.above.null, 1), pct(CL.below.hit, 1), pct(CL.below.null, 1),
+        pct(CL.gap.hit, 1), pct(CL.all.hit, 1), CL.qb_above ? pct(CL.qb_above.hit, 1) : '–', CL.qb_above ? CL.qb_above.n : 0, R.fwd ? t('cvFwd', R.fwd.n, pct(R.fwd.hit, 1)) : t('cvFwd0'))}</div></section>`;
+  }
+  function convLast() {
+    const C = CA.conv, rows = (C.last || []).filter((r) => r.act != null);
+    if (!rows.length) return '';
+    const ok = (r) => (r.act - r.cons) * r.side > 0;
+    const row = (r) => `${trOf(r)}<td class="rk"><b class="${r.side > 0 ? 'up' : 'dn'}">${r.side > 0 ? '▲' : '▼'}</b>${r.rank}</td><td class="who">${whoR(r)}</td><td class="n">${f1(r.cons)}</td><td class="n">${f1(r.ours)}</td><td class="n"><b>${f1(r.act)}</b></td><td class="n">${mark(ok(r))}</td></tr>`;
+    return `<section class="card"><h3>${t('cvLastT', wkOf(C.last_week))}<small>${t('cvLastS', rows.filter(ok).length, rows.length)}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th></th><th>${t('player')}</th><th class="n">${t('clCons')}</th><th class="n">${t('clOurs')}</th><th class="n">${t('actual')}</th><th class="n"></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div></section>`;
+  }
+  const bkTip = (K) => esc(t('bkCallTip', K.rule.gap, K.rule.lo, K.rule.hi, K.call.n, K.call.hits, f1(K.call.exp), f1(K.call.exp_pub)));
+  function brkBlock() {
+    const K = CA.brk, live = K.live || [];
+    const sig = (r) => [r.call ? `<span class="tag live" data-tip="${bkTip(K)}">${t('bkCall')}</span>` : '', r.status ? `<span class="rs warn">${stT(r.status)}</span>` : '',
+      r.pplay != null && r.pplay < 0.9 ? `<span class="rs warn">${t('bkPp', pct(r.pplay))}</span>` : '', r.miss ? `<span class="rs warn">${t('bkMiss')}</span>` : '', r.low ? `<span class="rs warn">${t('bkLow')}</span>` : '',
+      r.tsh != null ? `<span class="rs">${t('bkTsh', pct(r.tsh, 1))}</span>` : '', r.snp1 != null ? `<span class="rs">${t('bkSnap', pct(r.snp1), pct(r.snp4))}</span>` : '', r.vac >= 0.15 ? `<span class="rs">${t('bkVac', pct(r.vac))}</span>` : ''].join('');
+    const row = (r) => `${trOf(r)}<td class="rk">${r.rank}</td><td class="who">${whoR(r)}</td><td class="n">${f1(r.cons)}</td><td class="n"><b>${pct(r.p15c, 1)}</b></td><td class="n dim">${pct(r.pc, 1)}</td>
+      <td class="n ${r.lift >= 1.2 ? 'up' : r.lift <= 0.85 ? 'dn' : 'dim'}">×${f2(r.lift)}</td><td class="rsc">${sig(r)}</td></tr>`;
+    const tbl = (lab, cls, arr) => `<div class="callh ${cls}">${lab}</div><div class="tablebox"><table class="grid cvt"><thead><tr><th>#</th><th>${t('player')}</th><th class="n">${t('clCons')}</th><th class="n">${t('bkH1')}</th><th class="n">${t('bkH2')}</th><th class="n">${t('bkH3')}</th><th>${t('bkH4')}</th></tr></thead>
+      <tbody>${arr.map(row).join('') || '<tr class="static"><td colspan="7" class="dim">–</td></tr>'}</tbody></table></div>`;
+    const calls = live.filter((r) => r.call), short = live.filter((r) => !r.call).sort((a, b) => a.rank - b.rank);
+    return `<section class="card"><h3>${t('bkT')}<small>${t('bkS', K.elig)}</small></h3>${tbl(t('bkCallH', K.call.n, K.call.hits, pct(K.call.rate, 1), pct(K.call.implied_pub, 1)), 'up', calls)}${tbl(t('bkShortH', short.length ? pct(short[0].p15c) : '–'), '', short)}
+      <div class="pad note">${t('bkNote')}</div></section>`;
+  }
+  function brkRec() {
+    const K = CA.brk, b = K.base, bd = K.bands || [], c = K.call, o = K.oos, fi = K.fade_implied;
+    const lo = bd.length ? bd[1] : null, hi = bd.length ? bd[bd.length - 1] : null;
+    return `<section class="card"><h3>${t('bkRecT')}<small>${t('bkRecS', b.n.toLocaleString(), o.weeks)}</small></h3><div class="pad prose" style="font-size:13.5px">
+      <p>${t('bkR1', b.n.toLocaleString(), b.hits, pct(b.rate, 1), f1(b.per_week), lo ? pct(lo.rate, 1) : '–', hi ? pct(hi.rate, 1) : '–')}</p>
+      <p>${t('bkR2', K.rule.gap, K.rule.lo, K.rule.hi, c.n, c.hits, pct(c.rate, 1), pct(c.lo, 1), pct(c.hi, 1), f1(c.exp), pct(c.implied, 1), f1(c.exp_pub), pct(c.implied_pub, 1), fpv(c.p), fpv(c.p_pub), wkStr(K.frozen),
+        K.call_fwd ? t('bkFwd', K.call_fwd.n, K.call_fwd.hits, f1(K.call_fwd.exp)) : t('bkFwd0'), Object.entries(c.by_season || {}).map(([y, x]) => `${y} ${x.hits}/${x.n} (${f1(x.exp)})`).join(' · '))}</p>
+      ${fi ? `<p>${t('bkR3', fi.n, fi.hits, f1(fi.exp), fpv(fi.p), f1(fi.exp_pub), fpv(fi.p_pub))}</p>` : ''}
+      <p>${t('bkR5', pct(o.top10.ours.prec, 1), pct(o.top10.cons.prec, 1), pct(o.top10.pub.prec, 1), o.auc.ours.toFixed(3), o.auc.cons.toFixed(3), o.auc.pub.toFixed(3))}</p></div></section>`;
+  }
+  function brkLast() {
+    const K = CA.brk, rows = (K.last || []).filter((r) => r.act != null);
+    if (!rows.length) return '';
+    const hit = (r) => r.act >= K.rule.pts, calls = rows.filter((r) => r.call);
+    const row = (r) => `${trOf(r)}<td class="rk">${r.rank}</td><td class="who">${whoR(r)}</td><td class="n">${f1(r.cons)}</td><td class="n">${pct(r.p15c, 1)}${r.call ? ` <span class="tag live" data-tip="${bkTip(K)}">${t('bkCall')}</span>` : ''}</td><td class="n"><b>${f1(r.act)}</b></td><td class="n">${hit(r) ? mark(true) : '<span class="dim">·</span>'}</td></tr>`;
+    return `<section class="card"><h3>${t('bkLastT', wkOf(K.last_week))}<small>${t('bkLastS', rows.length, rows.filter(hit).length, calls.length, calls.filter(hit).length)}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>#</th><th>${t('player')}</th><th class="n">${t('clCons')}</th><th class="n">${t('bkH1')}</th><th class="n">${t('actual')}</th><th class="n">15+</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div></section>`;
+  }
+  function roleBlock() {
+    const RO = CA.roles, lv = RO.live || [];
+    const row = (r, k) => `${trOf(r)}<td class="who">${whoR(r)}</td><td class="n"><b>${f2(r.ours)}</b></td><td class="n dim">${f2(r.model)}</td><td class="n dim">${f2(r.cons)}</td><td class="n">${pct(r.p1, 1)}</td><td class="n">${pct(r.p2, 1)}</td><td class="n">${pct(r[k])}</td><td class="n${r.pp != null && r.pp < 0.9 ? ' dn' : ' dim'}">${r.role === 'bqb' ? t('roNoProj') : pct(r.pp)}</td></tr>`;
+    const tbl = (lab, arr, k, kl) => (arr.length ? `<div class="callh">${lab}</div><div class="tablebox"><table class="grid"><thead><tr><th>${t('player')}</th><th class="n">${t('roH1')}</th><th class="n">${t('roH2')}</th><th class="n">${t('roH3')}</th><th class="n">P(≥1)</th><th class="n">P(≥2)</th><th class="n">${t(kl)}</th><th class="n">${t('roH6')}</th></tr></thead><tbody>${arr.map((r) => row(r, k)).join('')}</tbody></table></div>` : '');
+    return `<section class="card"><h3>${t('roT')}<small>${t('roS')}</small></h3>
+      ${tbl(t('roSneak'), lv.filter((r) => r.role === 'sneak'), 'sn_sh', 'roH4')}${tbl(t('roBqb'), lv.filter((r) => r.role === 'bqb'), 'sn_sh', 'roH4')}${tbl(t('roQb'), lv.filter((r) => r.role === 'qb'), 'sn_sh', 'roH4')}${tbl(t('roGl'), lv.filter((r) => r.role === 'gl' && r.pos === 'RB').sort((a, b) => b.ours - a.ours).slice(0, 12), 'sh1', 'roH5')}</section>`;
+  }
+  function roleRec() {
+    const RO = CA.roles, R = RO.record, c = RO.census, f = c.from1, pn = c.persist.nonqb;
+    const win = winStr(RO.window || [0, 0]);
+    const line = (lab, x) => `<p>${t('roR', lab, x.n, x.td, f1(x.exp.ours), f1(x.exp.model), f1(x.exp.cons), x.td_games ?? '–')}</p>`;
+    const lf = R.sneak.lift || {}, ex = R.sneak.ex, nq = c.rule_nq || {};
+    return `<section class="card"><h3>${t('roRecT')}<small>${t('roRecS', win)}</small></h3><div class="pad prose" style="font-size:13.5px">
+      ${line(t('roRs'), R.sneak)}${ex && ex.n ? `<p class="dim">${t('roEx', ex.n, ex.td, f1(ex.exp.ours), fpv(ex.p.ours), f1(ex.exp.model), fpv(ex.p.model), f1(ex.exp.cons), fpv(ex.p.cons))}</p>` : ''}${R.bqb && R.bqb.n ? line(t('roRb'), R.bqb) + `<p class="dim">${t('roBqbNote', esc([...new Set((R.bqb.names || []).filter((x) => x.td > 0).map((x) => `${x.name} ${x.season} (${x.sneaks} / ${x.td} TD)`))].join(', ') || '–'))}</p>` : ''}${line(t('roRq'), R.qb)}${line(t('roRg'), R.gl_rb)}
+      <p>${t('roFact', pct(f.qb_sneak.td, 1), f.qb_sneak.n, pct(f.other_sneak.td, 1), f.other_sneak.n, pct(f.run.td, 1), f.run.n, c.n.toLocaleString(), c.qb.toLocaleString(), c.other, c.rule.precision.toFixed(3), c.rule.recall.toFixed(3), f2(nq.precision), f2(nq.recall))}</p>
+      <p>${t('roPers', pn.map((x) => `k=${x.k} → ${pct(x.p)}`).join(' · '))}</p>
+      ${lf.n ? `<p class="dim">${t('roNote', lf.n, lf.mae_before.toFixed(3), lf.mae_after.toFixed(3), sg(lf.bias_before, 2), sg(lf.bias_after, 2))}</p>` : ''}</div></section>`;
+  }
+  function starBlock() {
+    const ST = CA.star, live = ST.live || [];
+    const row = (r) => `${trOf(r)}<td class="who">${whoR(r)}</td><td class="n">${f1(r.cons)}</td><td class="n"><b class="${r.p >= ST.base.bust * 1.25 ? 'dn' : r.p <= ST.base.bust * 0.75 ? 'up' : ''}">${pct(r.p, 1)}</b></td><td class="n dim">${pct(r.pct)}</td><td class="n">${f1(r.adot)}</td>
+      <td class="rsc">${r.status ? `<span class="rs warn">${stT(r.status)}</span>` : ''}${r.pplay != null && r.pplay < 0.95 ? `<span class="rs warn">${t('rkPp', pct(r.pplay))}</span>` : ''}${r.away && r.lastw ? `<span class="rs warn">${t('rkAway', r.lastw)}</span>` : ''}</td></tr>`;
+    return `<section class="card"><h3>${t('rkT')}<small>${t('rkS', pct(ST.base.bust, 1))}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>${t('player')}</th><th class="n">${t('clCons')}</th><th class="n">${t('rkH1')}</th><th class="n">${t('rkH2')}</th><th class="n">${t('rkH3')}</th><th>${t('rkH4')}</th></tr></thead><tbody>${live.map(row).join('')}</tbody></table></div>
+      <div class="pad note">${t('rkNote', ST.score.auc.toFixed(3), f1(ST.score.skill), f1(ST.score.skill_ci[0]), f1(ST.score.skill_ci[1]), ST.base.n, ST.base.vol_half.n)}</div></section>`;
+  }
+  function starLast() {
+    const ST = CA.star, rows = (ST.last || []).filter((r) => r.act != null);
+    if (!rows.length) return '';
+    const parts = (r) => (r.parts ? `<span class="dim" data-tip="${esc(t('rkParts'))}">${r.parts.slice(0, 3).map((x) => sg(x)).join(' / ')}</span>` : '');
+    const row = (r) => `${trOf(r)}<td class="who">${whoR(r)}</td><td class="n">${pct(r.p, 1)}</td><td class="n">${f1(r.cons)}</td><td class="n"><b>${f1(r.act)}</b></td><td class="n">${r.bust ? mark(false) : '<span class="dim">·</span>'}</td>
+      <td class="rsc">${r.tg ? `<span class="rs">${t('rkTg', f0(r.tg[0]), f1(r.tg[1]))}</span>` : ''}${r.T ? `<span class="rs${r.T[0] <= 0.6 * r.T[1] ? ' warn' : ''}">${t('rkTeam', f0(r.T[0]), f1(r.T[1]))}</span>` : ''}${parts(r)}</td></tr>`;
+    return `<section class="card"><h3>${t('rkLastT', wkOf(ST.last_week))}<small>${t('rkLastS', rows.length, rows.filter((r) => r.bust).length, pct(ST.base.bust, 1))}</small></h3><div class="tablebox"><table class="grid"><thead><tr><th>${t('player')}</th><th class="n">${t('rkH1')}</th><th class="n">${t('clCons')}</th><th class="n">${t('actual')}</th><th class="n"></th><th>${t('rkParts')}</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div></section>`;
+  }
+  function casesBlock() {
+    const cs = CA.cases || [];
+    if (!cs.length) return '';
+    const one = (c) => {
+      const lines = [];
+      if (c.kind === 'sneak' && c.role) {
+        lines.push(t('csSneak', pct(c.role.share), f2(c.role.x), f2(c.td.model), f2(c.td.cons), pct(c.role.p1, 1), pct(c.role.p2, 1), f1(c.role.ev), c.role.n, c.role.td));
+        lines.push(`<b>${t('csSneakV', f0(c.tgt.act), f1(c.tgt.cons), f0(c.team_tgt.act), f1(c.team_tgt.exp), pct(c.role.p2, 1))}</b>`);
+      } else if (c.kind === 'smother' && c.star) {
+        lines.push(t('csSmother', pct(c.star.p, 1), c.star.n, c.conv.rank ?? '–', c.conv.n, f1(c.tgt.cons), f0(c.tgt.act), c.star.rank, pct(c.star.base, 1)));
+        lines.push(`<b>${t('csSmotherV', f0(c.team_tgt.act), f1(c.team_tgt.exp), sg(c.star.parts[0]), sg(c.star.parts[1]), sg(c.star.parts[2]))}</b>`);
+      } else if (c.kind === 'breakout' && c.brk) {
+        lines.push(t('csBreak', c.brk.calls, pct(c.brk.p15, 1), pct(c.brk.pc, 1), c.brk.n, c.brk.rank, c.conv.rank ?? '–', c.conv.games ?? '–'));
+        lines.push(`<b>${t('csBreakV', c.brk.rank - 1, f1(c.tgt.cons), f1(c.tgt.model), f0(c.tgt.act))}</b>`);
+      }
+      const hist = (c.hist || []).map((h) => `<td class="n">${h[0]}</td>`).join(''), hv = (i, fm) => (c.hist || []).map((h) => `<td class="n">${fm(h[i])}</td>`).join('');
+      return `<div class="case"><div class="whoin">${avatar(pseudo(c), 52)}<div><h4>${t('cs_' + c.kind, esc(c.name))}</h4><div class="sub">${posChip(c.pos)}<span>${c.team} · ${c.opp}</span></div></div></div>
+        <div class="csl">${t('csLine', f1(c.cons), f1(c.pub), f1(c.act))}</div>${lines.map((x) => `<p>${x}</p>`).join('')}
+        ${hist ? `<div class="note">${t('csHist')}</div><div class="tablebox"><table class="mini"><tr><th>${t('wk')}</th>${hist}</tr><tr><td>${t('tgt')}</td>${hv(1, f0)}</tr><tr><td>${S.lang === 'zh' ? '全队' : 'Team'}</td>${hv(2, f0)}</tr><tr><td>${t('snap')}</td>${hv(3, (x) => pct(x))}</tr></table></div>` : ''}</div>`;
+    };
+    return `<section class="card"><h3>${t('csT', cs[0].week)}<small>${t('csS')}</small></h3><div class="cases">${cs.map(one).join('')}</div></section>`;
+  }
+  function reviewBlock() {
+    const V = CA.review;
+    if (!V || !V.rows || !V.rows.length) return '';
+    const said = (r) => {
+      const o = [];
+      if (r.crk) o.push(t('rvCv', r.crk > 0 ? t('rvUpS') : t('rvDnS'), Math.abs(r.crk)));
+      if (r.call) o.push(t('rvCall'));
+      if (r.star && r.pb != null) o.push(t('rvStar', pct(r.pb, 1)));
+      if (r.sneak) o.push(t('rvSneak', pct(r.sneak.p1, 1)));
+      if (r.T && r.T[0] != null && r.T[1] && r.T[0] <= 0.6 * r.T[1]) o.push(t('rvTeam', f0(r.T[0]), f1(r.T[1])));
+      return o.map((x) => `<span class="rs">${x}</span>`).join('');
+    };
+    const side = (r) => (r.side === 0 ? `<span class="dim" data-tip="${esc(t('rvFlat'))}">=</span>` : mark(r.side * r.surp > 0));
+    const row = (r) => `${trOf(r)}<td class="who">${whoR(r)}</td><td class="n">${f1(r.cons)}</td><td class="n">${f1(r.raw)} ${side(r)}</td><td class="n"><b>${f1(r.act)}</b></td><td class="n ${r.surp > 0 ? 'up' : 'dn'}"><b>${sg(r.surp)}</b></td><td class="rsc">${said(r)}</td></tr>`;
+    return `<section class="card"><h3>${t('rvT', V.week)}<small>${t('rvS')}</small></h3><div class="tablebox"><table class="grid cvt"><thead><tr><th>${t('player')}</th><th class="n">${t('clCons')}</th><th class="n">${t('rvH1')}</th><th class="n">${t('actual')}</th><th class="n">${t('rvH2')}</th><th>${t('rvH3')}</th></tr></thead><tbody>${V.rows.map(row).join('')}</tbody></table></div>
+      <div class="pad note">${t('rvNote', V.side.n, pct(V.side.right, 1))}</div></section>`;
+  }
+  function callsCard(p) {
+    const c = p.calls;
+    if (!c) return '';
+    const o = [];
+    if (c.cv) o.push(`<span class="rs ${c.cv.side > 0 ? 'upc' : 'dnc'}">${t('cardCv', c.cv.side > 0 ? '▲' : '▼', c.cv.r, c.cv.n)} · ${t('clOurs')} ${f1(c.cv.p)}</span>`);
+    if (c.bk && (c.bk.r <= 20 || c.bk.call)) o.push(`<span class="rs">${t('cardBk', pct(c.bk.p, 1), pct(c.bk.c, 1))}</span>${c.bk.call ? `<span class="tag live">${t('bkCall')}</span>` : ''}`);
+    if (c.rk) o.push(`<span class="rs">${t('cardRk', pct(c.rk.p, 1), c.rk.r, c.rk.n)}</span>`);
+    if (c.ro) o.push(`<span class="rs">${t('rl_' + c.ro.t)} · ${t('cardRo', f2(c.ro.x), pct(c.ro.p1, 1))}</span>`);
+    return o.length ? `<section class="card"><h3>${t('cardT')}<small><a href="#calls">${t('calls')} →</a></small></h3><div class="pad rsc">${o.join('')}</div></section>` : '';
+  }
+  function renderCalls() {
+    const m = H.meta;
+    if (!CA || !CA.conv || !CA.brk || !CA.star || !CA.roles) { app.innerHTML = pageHero(t('cpT', m.week), t('cpNone')); return; }
+    const C = CA.conv.record, K = CA.brk, RS = CA.roles.record.sneak, ST = CA.star, w = C.window;
+    const win = winStr(w);
+    const M = C.matched.all, CL = C.clean, ex = RS.ex || { exp: {}, p: {} };
+    const stats = `<div class="pstats"><span><b>${pct(C.all.hit, 1)}</b>${t('cpK1', pct(M.null, 1))}</span><span><b>${K.call.hits}/${K.call.n}</b>${t('cpK2', f1(K.call.exp), f1(K.call.exp_pub))}</span><span><b>${RS.td}/${RS.n}</b>${t('cpK3', f2(RS.exp.cons))}</span><span><b>${pct(ST.base.bust, 1)}</b>${t('cpK4')}</span></div>`;
+    const fn = (h, p) => `<div class="fnd"><h4>${h}</h4><p>${p}</p></div>`;
+    const lf = RS.lift || {};
+    const finds = `<section class="card"><div class="fnds f4">
+      ${fn(t('cpF1'), t('cpF1p', C.all.n, pct(C.all.hit, 1), pct(C.all.lo, 1), pct(C.all.hi, 1), pct(M.null, 1), sg(C.all.signed, 2), CL.season, ppt(CL.all.ex), ppt(CL.all.lo), ppt(CL.all.hi), pct(CL.gap.hit, 1), pct(CL.all.hit, 1)))}
+      ${fn(t('cpF2'), t('cpF2p', pct(ST.base.bust, 1), pct(ST.parts.eff), pct(ST.parts.share), pct(ST.parts.vol)))}
+      ${fn(t('cpF3'), t('cpF3p', RS.n, RS.td, f2(RS.exp.cons), fpv(RS.p.cons), ex.td ?? '–', f2(ex.exp.cons), fpv(ex.p.cons), ex.p.cons != null ? fpv(Math.min(1, 20 * ex.p.cons)) : '–', pct(RS.any), f2(lf.mae_before), f2(lf.mae_after)))}
+      ${fn(t('cpF4'), t('cpF4p', Math.round(K.base.elig_pw), pct(K.base.rate, 1), K.call.n, K.call.hits, pct(K.call.rate, 1), pct(K.call.lo, 1), pct(K.call.hi, 1), f1(K.call.exp), f1(K.call.exp_pub), wkStr(K.frozen)))}</div></section>`;
+    app.innerHTML = `${pageHero(t('cpT', m.week), t('cpP', win, C.weeks) + stats)}
+      <div class="stack">${finds}${convBlock()}<div class="g2">${convRec()}${convLast()}</div>
+        ${brkBlock()}<div class="g2">${brkRec()}${brkLast()}</div>
+        ${casesBlock()}${reviewBlock()}
+        ${roleBlock()}${roleRec()}
+        <div class="g2">${starBlock()}${starLast()}</div></div>`;
+  }
+
   /* ------------------------------------------------------------------ shell */
   function chrome() {
     document.documentElement.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
@@ -1735,7 +2075,7 @@
     const id = keepFocus && document.activeElement ? document.activeElement.id : null, pos = id && document.activeElement.selectionStart;
     const kept = $$('[data-keep]').map((e) => [e.dataset.keep, e.scrollLeft]), sy = window.scrollY;
     chrome();
-    ({ board: renderBoard, matchups: renderMatchups, defenses: renderDefenses, lineup: renderLineup, model: renderModel }[S.page])();
+    ({ board: renderBoard, calls: renderCalls, matchups: renderMatchups, defenses: renderDefenses, lineup: renderLineup, model: renderModel }[S.page])();
     if (S.sel) renderSheet();
     kept.forEach(([k, v]) => { const e = $(`[data-keep="${k}"]`); if (e) e.scrollLeft = v; });
     if (window.scrollY !== sy) window.scrollTo(0, sy);

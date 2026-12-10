@@ -660,3 +660,28 @@ table.nbk td.nbt p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color
 .cwn.on { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 7%, transparent); }
 @media (max-width: 980px) { .rpts.r3 { grid-template-columns: 1fr; } .rpts.r3 .rpt { border-right: 0; } }
 @media (max-width: 560px) { table.nbk td.nbt { min-width: 220px; } }
+/* ---- our calls page ---- */
+.rsc { white-space: normal !important; line-height: 1.9; }
+.rs { display: inline-block; margin: 0 6px 0 0; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; line-height: 1.6; color: var(--ink-2); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); white-space: nowrap; }
+.rs b { color: var(--ink); font-weight: 700; }
+.rs.warn { color: var(--warn); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+.rs.upc { color: var(--good); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent); }
+.rs.dnc { color: var(--bad); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 45%, transparent); }
+.rs[data-tip] { cursor: help; }
+table.cvt td.rsc { min-width: 260px; }
+.sm { font-size: 11px; font-weight: 500; }
+.mk { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 800; }
+.mk.ok { color: #fff; background: var(--good); }
+.mk.no { color: #fff; background: var(--bad); }
+.cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.case { padding: 16px 20px 18px; border-right: 1px solid var(--line-2); display: grid; gap: 8px; align-content: start; }
+.case:last-child { border-right: 0; }
+.case h4 { margin: 0; font: 800 16px/1.3 var(--display); }
+.case p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--ink-2); }
+.case p b { color: var(--ink); font-weight: 600; }
+.case .csl { font-size: 13px; font-variant-numeric: tabular-nums; }
+.case table.mini td, .case table.mini th { padding: 4px 6px; font-size: 12px; }
+.tag.nb.watch { border-color: var(--warn); color: var(--warn); border-style: dashed; }
+.tag.nb.known { border-color: var(--bad); color: var(--bad); border-style: dashed; }
+@media (max-width: 980px) { .cases { grid-template-columns: 1fr; } .case { border-right: 0; border-bottom: 1px solid var(--line-2); } .case:last-child { border-bottom: 0; } }
+@media (max-width: 560px) { table.cvt td.rsc { min-width: 330px; } }

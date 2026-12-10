@@ -116,6 +116,12 @@ def load(cs: int, week: int, offline: bool = False) -> pd.DataFrame:
     return out
 
 
+def pulled_at(season: int, week: int) -> str | None:
+    """When the consensus for this week was last downloaded (UTC), from the cached file's time."""
+    f = D.CACHE / "slp" / f"raw_{season}_{week}.json"
+    return time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(f.stat().st_mtime)) if f.exists() else None
+
+
 def attach(proj: pd.DataFrame, cons: pd.DataFrame) -> pd.DataFrame:
     """Left-join consensus onto model rows: by id, then by (name, position) for players the id table lacks."""
     c = cons[cons.pos.isin(["QB", "RB", "WR", "TE"])]

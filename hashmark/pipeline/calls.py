@@ -857,10 +857,10 @@ def player_map(per, role_per, cs, week):
     return out
 
 
-def study(frame, truth, cs, week, role_per=None):
+def study(frame, truth, cs, week, role_per=None, tables=None):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        tables = _games(cs)
+        tables = tables if tables is not None else _games(cs)
         conv, conv_per = conviction(frame, truth, cs, week)
         brk, brk_per = breakout(frame, cs, week, tables)
         star, star_per = star_risk(frame, truth, cs, week, tables)

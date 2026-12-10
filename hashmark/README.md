@@ -173,6 +173,34 @@ The research behind the page (four tracks, four adversarial re-checks, one criti
 up: the consensus prices tight-end and fullback sneak touchdowns at about zero. It is real but small (about one
 touchdown in 13 games) and does not improve MAE, which is why it is a list and not a number.
 
+## Bold takes: our biggest disagreements, on trial
+
+`pipeline/bold.py` builds the "Bold takes" page (`#bold`): each week, three players who could **boom** (finish top 12
+WR / RB or top 6 TE in PPR although the consensus has them outside the start tier) and three who could **bust** (finish
+outside the top 36 WR / RB or top 18 TE although the consensus has them inside it; a no-show counts as a bust). It
+moves nothing in the published number.
+
+* **The rule (v3, frozen from 2026 week 14).** Start tier = consensus rank within 24 WR / 24 RB / 12 TE. "Our number"
+  is the published projection minus the expert-ranking layer (our model plus our own layers). Both chances come from
+  one recipe, a per-position L2 logistic (λ 10) on the standardised projection and its square, fitted walk-forward on
+  earlier weeks, reading either the consensus or our number. A take needs a gap of at least 1 point and our chance
+  above the consensus-implied one; the top 3 a side by gap, ties broken by the raw model gap, consensus, player id.
+* **Backtest (chosen after the fact).** Boom 21 hits in 138 takes against 8.8 consensus-expected (95% week-bootstrap
+  range of the excess +4.3 to +21.2; 2026 alone 5 vs 2.2, range includes 0). Bust 35 in 132 against 23.8 (+1.4 to
+  +21.2; 2024–25 alone not significant, no WR edge). Our own chances expected 12.7 and 30.1, and the simple
+  biggest-gap rule hit 14.8 and 31.9. Across every candidate our chances rank no better than the consensus (AUC 0.706
+  vs 0.705 boom, 0.703 vs 0.702 bust). The pre-registered v1 failed; v2 and v3 were picked after looking, so the page
+  labels both sides "unproven" and badges the backtest.
+* **Forward record.** At the first build of each week the takes (with consensus, our number, both chances and the
+  consensus download time) are written to `pipeline/bold_log.json` and never rewritten; players in games that have
+  already kicked off are left out. After the games each logged take is scored from the box score. A week without a
+  log entry is re-run on the final data and marked "re-run", not counted as clean. The "unproven" label comes off a
+  side only after at least 30 forward weeks with p < .05 and not below the simple rule.
+* **What failed** (each designed on 2024–25 and run once on 2026 weeks 1–13 by an independent verifier): role-change
+  booms (5 in 36 vs 5.0), fat-tailed booms (5 in 39 vs 5.4), fragile-volume busts (12 in 39 vs 8.0, all excess on
+  players already listed elsewhere), expected shootouts (28 in 316 vs 26.7). Pricing-error busts (12 in 36 vs 9.8)
+  stay on watch: our published number already expected 11.9. All are in the lab notebook.
+
 ## Known limits
 
 - Single-week fantasy scoring is mostly noise; the edge over naive averages is 3–6 % of MAE.
@@ -193,6 +221,11 @@ touchdown in 13 games) and does not improve MAE, which is why it is a list and n
   in which a late inactive's consensus has already dropped to about 0. Forward hit rates will run below the records
   unless the lists are refreshed after the Friday report.
 - No coverage-scheme (man/zone) data for the current season.
+- Bold takes: the log in `pipeline/bold_log.json` is only a clean forward test if it is committed after the first build
+  of each week; the daily refresh rebuilds in a fresh clone and does not commit, so an uncommitted week is re-logged by
+  every refresh and later scored as "re-run". The live list uses a midweek consensus while the backtest used the last
+  pre-kickoff one (the skew is unmeasured), and the QB look-ahead above also touches the backtest (without QB-change
+  weeks: boom 18 in 121 vs 7.3, bust 28 in 108 vs 20.2).
 
 ## Pictures
 

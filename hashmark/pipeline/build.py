@@ -255,7 +255,7 @@ def main():
 
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
     bench, tac_layer, flab, crowd, espn = None, None, None, None, None
-    calls_out, calls_map = None, {}
+    calls_out, calls_map, bold_out = None, {}, None
     try:
         cons = CN.load(cs, week, offline=a.offline)
         j = CN.attach(e.proj, cons)
@@ -327,13 +327,27 @@ def main():
             import calls as CA
             jj = j.reset_index(drop=True)
             rinfo, rper = RO.study(jj, e.truth, cs, week)
-            cinfo, cper = CA.study(jj, e.truth, cs, week, rper)
+            tables = CA._games(cs)
+            cinfo, cper = CA.study(jj, e.truth, cs, week, rper, tables)
             calls_out = {"roles": rinfo, **cinfo}
             calls_map = CA.player_map(cper, rper, cs, week)
             print("      calls:", {"conv": (calls_out["conv"]["record"]["all"] or {}).get("hit"), "brk_call": calls_out["brk"]["call"],
                                    "sneak": calls_out["roles"]["record"]["sneak"], "marked": len(calls_map)}, flush=True)
+            try:                                              # bold takes: where our own number and the consensus disagree most; moves nothing
+                import bold as BD
+                gw = e.games[(e.games.season == cs) & (e.games.week == week)]
+                kick = {r.game_id: pd.Timestamp(f"{r.gameday} {r.gametime}", tz=ZoneInfo("America/New_York")).tz_convert("UTC").strftime("%Y-%m-%dT%H:%MZ")
+                        for r in gw.itertuples()}
+                bold_out, bmarks = BD.study(jj, e.truth, cs, week, rper, cper, tables, kick=kick, cons_at=CN.pulled_at(cs, week))
+                for pid_, v_ in bmarks.items():
+                    calls_map.setdefault(pid_, {})["bd"] = v_
+                print("      bold:", {sd: ([x["name"] for x in bold_out[sd]["live"]], bold_out[sd]["rec"]["all"]["hits"], bold_out[sd]["rec"]["all"]["exp"])
+                                      for sd in ("boom", "bust")}, "logged", bold_out["boom"]["logged_at"], flush=True)
+            except Exception as ex:
+                bold_out = None
+                print("      bold skipped:", repr(ex), flush=True)
         except Exception as ex:
-            calls_out, calls_map = None, {}
+            calls_out, calls_map, bold_out = None, {}, None
             print("      calls skipped:", repr(ex), flush=True)
         bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
         bench["blend"] = binfo
@@ -633,6 +647,7 @@ def main():
         "report": report,
         "lab": flab,
         "calls": calls_out,
+        "bold": bold_out,
         "tac": tac,
         "weather": {"lab": lab, "coef": e.wx},
         "model": {"params": e.P.__dict__, "team_models": models, "tilt": {str(k): v for k, v in e.betas.items()},

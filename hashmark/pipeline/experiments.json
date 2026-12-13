@@ -1,5 +1,5 @@
 {
- "date": "2026-12-10",
+ "date": "2026-12-13",
  "window": "2024 wk 2 – 2026 wk 13",
  "items": [
   {
@@ -542,6 +542,96 @@
    "en": {
     "t": "Three weights by source of the disagreement",
     "d": "Splitting the gap to the consensus into volume, efficiency and touchdowns with separate weights (0.23 / 0.56 / 0.85): slightly better RMSE (6.895 vs 6.908), slightly worse MAE. Not adopted."
+   }
+  },
+  {
+   "k": "short_rest",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.2992,
+   "b": 5.2995,
+   "n": 2394,
+   "zh": {
+    "t": "短休 / 周四赛 / 冷天:给这类比赛减分",
+    "d": "由 2026 第 14 周周四 MIN 10 @ NE 9 引发:两队都只休 4 天、天冷、只有 1 个进攻达阵(投影约 4.15),18 名技能位我们 MAE 3.2、共识 3.1。检验:短休球员的残差(实际减公布)比其他比赛高 +0.34(t 0.76),共识 +0.42,方向与这场相反;短休时抄截反而偏少(−0.12,t −1.7),进攻达阵 −0.06(t −0.4)。市场层面 2012–26:短休球队的实际得分比隐含分高 +0.36,正常休息 +0.24,没有差别。冷天在 2023–25 没有稳定方向(32–45°F −0.58,32°F 以下 +0.24),2026 只有 6 个冷天队场,无法检验。12 种逐周前推修正在 2026 上全部变差(+0.0003 到 +0.0028);固定下调 3% 等于已否决的“往中位数平移”。功效有限:约 0.9 分以内的真实效应无法排除。",
+    "w": "2026 第 2–13 周 · 逐周前推"
+   },
+   "en": {
+    "t": "Short rest / Thursday / cold games: mark them down",
+    "d": "Prompted by the week-14 Thursday game MIN 10 @ NE 9: both teams on 4 days of rest, a cold night, 1 offensive TD against about 4.15 projected; over 18 skill players our MAE was 3.2 and the consensus 3.1. Tested: on short rest, players' residual (actual minus published) is +0.34 above other games (t 0.76; consensus +0.42), the opposite direction; interceptions are lower on short rest (−0.12, t −1.7) and offensive TDs −0.06 (t −0.4). In the market, 2012-26, short-rest teams beat their implied total by +0.36 against +0.24 on normal rest: no difference. Cold had no stable direction in 2023-25 (32-45°F −0.58, below 32°F +0.24) and 2026 has 6 cold team-games, too few to test. All 12 walk-forward corrections are worse on 2026 (+0.0003 to +0.0028); a fixed 3% cut is the rejected median shift. Limited power: a true effect up to about 0.9 points cannot be ruled out.",
+    "w": "2026 wk 2–13 · walk-forward"
+   }
+  },
+  {
+   "k": "td_implied",
+   "v": "watch",
+   "m": "MAE",
+   "a": 5.2992,
+   "b": 5.2986,
+   "n": 2394,
+   "zh": {
+    "t": "达阵随球队隐含分校准",
+    "d": "真实存在的偏差,但在共识身上:共识的达阵分随球队隐含分变化太“平”,每个隐含分 +0.078 分(t 4.9,2024–25)和 +0.064(t 3.0,2026);隐含分 18 及以下时高估达阵。我们的原始模型基本校准(+0.006 / +0.030),公布的数字经混合继承了大约一半(+0.064,t 2.3 / +0.037,t 0.9)。隐含分 26 及以上的球员,2026 实际平均比公布高 +0.71。13 种逐周前推修正(含中位数回归)能把这部分平均偏差减半,但 2026 的 MAE 只在 −0.0007 到 +0.0056 之间(最好 5.2992 → 5.2986,置信区间约 ±0.008),等于没变。每个隐含分只值约 0.05 分,解释不了 MIN@NE 约 29 分的达阵缺口。观察中,不上线。",
+    "w": "2026 第 2–13 周 · 逐周前推"
+   },
+   "en": {
+    "t": "Touchdowns calibrated on the team implied total",
+    "d": "A real bias, but in the consensus: its TD points are too flat across team implied totals, +0.078 per implied point (t 4.9, 2024-25) and +0.064 (t 3.0, 2026), with TDs over-projected at implied 18 or less. Our raw model is close to calibrated (+0.006 / +0.030); the published number inherits about half through the blend (+0.064, t 2.3 / +0.037, t 0.9). Players at implied 26+ beat the published number by +0.71 on average in 2026. 13 walk-forward corrections (median regression included) halve that mean bias, but 2026 MAE moves only between −0.0007 and +0.0056 (best 5.2992 → 5.2986, interval about ±0.008): no change. At about 0.05 points per implied point it cannot explain the roughly 29-point TD gap of MIN@NE. On watch, not live.",
+    "w": "2026 wk 2–13 · walk-forward"
+   }
+  },
+  {
+   "k": "int_recal",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.962,
+   "b": 5.984,
+   "n": 354,
+   "zh": {
+    "t": "下调四分卫的抄截投影",
+    "d": "我们投影的抄截每个赛季都偏高:每场 0.79 对实际 0.67(2024–25),0.74 对 0.70(2026);但抄截投影几乎没有预测力(与实际的相关 0.16 和 0.00)。逐周前推按联盟比例下调抄截,2026 四分卫 MAE 5.962 → 5.984(t −2.05,按 21 种尝试读作“没有收益”)。原因:四分卫公布值按中位数已经偏高(实际减投影的中位数 −0.79),偏高的抄截原本在抵消传球和冲球码数的高估。连同码数一起修正,换一种历史样本也显著变差,所以展示用的统计行也不改。",
+    "w": "2026 第 2–13 周 · 只算四分卫 · 逐周前推"
+   },
+   "en": {
+    "t": "Lowering the quarterbacks' interception projection",
+    "d": "Our projected INTs run high every season: 0.79 per game against 0.67 actual (2024-25), 0.74 against 0.70 (2026). But INT projections barely predict anything (correlation with actual 0.16 and 0.00). A walk-forward cut by the league ratio moves 2026 QB MAE 5.962 → 5.984 (t −2.05; with 21 tries, read as no gain). Why: published QB numbers are already high at the median (median actual minus projected −0.79), and the high INTs were offsetting over-projected passing and rushing yards. Correcting yards too is significantly worse on another history sample, so the displayed stat line stays as well.",
+    "w": "2026 wk 2–13 · QBs only · walk-forward"
+   }
+  },
+  {
+   "k": "team_game",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.2992,
+   "b": 5.2747,
+   "n": 2394,
+   "zh": {
+    "t": "预测整场比赛的共同误差(两队一起打崩)",
+    "d": "共同误差真实存在:队友之间残差相关 0.060(共识 0.063),占一个球队合计误差方差的 26%;单队合计误差标准差约 21 分,少 25 分以上约每 9 个队场一次。但赛前什么都预测不了它:46 种逐周前推(加验证者 18 种)的样本外 R² 在 −0.05 到 +0.01。2026 最好的一个 −0.0245(t −1.85),在 2024–25 不成立,是 46 选 1 的结果,与偶然一致;唯一稳定的“收益”是整体往中位数平移(已否决)。共识的结构一模一样。另:模拟中对手球员相关 0.002、实际 0.049,但对手两队得分相对隐含分的相关只有 0.02(2012–25,3663 场),所以不加大模拟的比赛级冲击(rho_game);这对两人对比的影响不到差值标准差的 3%。",
+    "w": "2026 第 2–13 周 · 逐周前推"
+   },
+   "en": {
+    "t": "Predicting the shared miss of a whole game (both teams flop together)",
+    "d": "The shared miss is real: teammates' residuals correlate 0.060 (consensus 0.063), 26% of the variance of a team's summed miss; that sum has an SD of about 21 points, and a team falls 25+ short about once in 9 team-games. But nothing before kickoff predicts it: out-of-sample R² of 46 walk-forward variants (plus 18 by the verifier) is −0.05 to +0.01. The best on 2026, −0.0245 (t −1.85), fails in 2024-25 and is the best of 46, consistent with chance; the only steady gain is the rejected median shift. The consensus has the same structure. Also: opponents' players correlate 0.002 in our simulation and 0.049 in reality, but opponents' scores against their implied totals correlate only 0.02 (2012-25, 3,663 games), so the simulation's game-level shock (rho_game) stays; it moves a head-to-head comparison by under 3% of the difference's SD.",
+    "w": "2026 wk 2–13 · walk-forward"
+   }
+  },
+  {
+   "k": "ypc_raw",
+   "v": "rejected",
+   "m": "MAE",
+   "a": 5.2992,
+   "b": 5.2993,
+   "n": 2394,
+   "zh": {
+    "t": "修正原始模型的每次冲球码数",
+    "d": "按冲球次数加权,非四分卫的投影每次冲球码数减实际:2023 +0.09,2024 −0.10,2025 −0.06,2026 +0.08,方向每年在变。6 种逐周前推修正(全部历史 / 半衰期 17 周 / 8 周,各乘 1 和 0.5)全部让 MAE 轻微变差(2026 +0.0001 到 +0.0004,2024–25 −0.0000 到 +0.0014)。",
+    "w": "2026 第 2–13 周 · 逐周前推"
+   },
+   "en": {
+    "t": "Correcting the raw model's yards per carry",
+    "d": "Carry-weighted, non-QB projected yards per carry minus actual: 2023 +0.09, 2024 −0.10, 2025 −0.06, 2026 +0.08; the sign changes from year to year. All 6 walk-forward corrections (all history / 17-week / 8-week half-life, times 1 and 0.5) make MAE slightly worse (2026 +0.0001 to +0.0004, 2024-25 −0.0000 to +0.0014).",
+    "w": "2026 wk 2–13 · walk-forward"
    }
   },
   {

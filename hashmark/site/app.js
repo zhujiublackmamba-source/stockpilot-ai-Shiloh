@@ -35,6 +35,7 @@
       lgBand: '10%–90% 区间', lgCore: '25%–75% 区间', lgMed: '中位数', lgMean: '预测均值',
       envTip: '如果盘口、对手防守、对位、天气都处于中性水平,这名球员的预测会差多少分。',
       vsTip: '{0} 防守对 {1}:对手球员相对自己近期常态 {2} 分/场(样本 {3} 人次),按放分从多到少排联盟第 {4}。',
+      consT: '共识数据', consB: '{0}:本周外部共识的投影明显出错(全队每次接球 {1} 码、每次冲球 {2} 码;存档里任何一队都没超过 14.5 和 6.0),已停用:这支队的“共识”一栏和公布数字的锚点本周改用 ESPN 的投影(ESPN 只给 PPR;半 PPR 和标准计分按我们预计的接球数换算)。',
       stale: '伤病报告', staleB: '最新公开的伤病报告是第 {0} 周。第 {1} 周的正式名单周三至周五陆续公布;带 “?” 的状态沿用上周,出场概率已按历史回归打折。重新运行数据管线即可更新。',
       espnB: '伤病状态来自 ESPN 伤病列表(更新于 {0} UTC),并与共识源交叉核对:一方标记缺阵、另一方仍给出完整预测时,按"出战成疑"处理。这是周中状态,周五官方报告公布后还会变化;重新运行数据管线即可更新。',
       q: '出战成疑', d: '大概率缺阵', o: '缺阵', pPlay: '出场概率 {0}%',
@@ -129,6 +130,7 @@
       lgBand: '10–90% range', lgCore: '25–75% range', lgMed: 'Median', lgMean: 'Projected mean',
       envTip: 'How many points this projection would change if market, opposing defense, matchup tilt and weather were all neutral.',
       vsTip: '{0} defense vs {1}: opposing players finish {2} pts/game against their own recent norm (n={3}), {4} most generous in the league.',
+      consT: 'Consensus feed', consB: '{0}: this week\'s outside consensus is clearly broken ({1} yards per catch and {2} per carry for the team; no team in the archive passed 14.5 and 6.0), so it is not used: this week the team\'s consensus column, and the anchor of its published numbers, is ESPN\'s projection instead (ESPN gives PPR only; half-PPR and standard subtract our projected catches).',
       stale: 'Injury report', staleB: 'The latest published injury report is week {0}. Week {1} designations post Wednesday to Friday; statuses marked "?" are carried over and their play probability is discounted from history. Re-run the pipeline to refresh.',
       espnB: 'Injury statuses come from the ESPN injury list (updated {0} UTC), cross-checked against the consensus feed: when one lists a player out and the other still projects a full game, he is treated as questionable. These are midweek designations and will move when the official Friday report posts; re-run the pipeline to refresh.',
       q: 'Questionable', d: 'Doubtful', o: 'Out', pPlay: 'plays {0}%',
@@ -528,6 +530,7 @@
     }).join('');
     app.innerHTML = `
       ${pageHero(t('boardT', m.week), t('boardP', m.sims.toLocaleString()) + stats, spot)}
+      ${(m.cons_bad || []).length ? `<div class="banner"><b>${t('consT')}</b><span>${m.cons_bad.map((x) => t('consB', x.team, x.ypr == null ? '–' : x.ypr.toFixed(1), x.ypc == null ? '–' : x.ypc.toFixed(1))).join(' ')}</span></div>` : ''}
       ${m.injury_stale ? `<div class="banner"><b>${t('stale')}</b><span>${t('staleB', m.injury_report_week, m.week)}</span></div>` : m.injury_source === 'espn' ? `<div class="banner"><b>${t('stale')}</b><span>${t('espnB', (m.injury_as_of || '').replace('T', ' ').replace('Z', ''))}</span></div>` : ''}
       ${B && !S.q && !S.game ? `<section class="card"><h3>${t('callsT')}<small>${t(H.calls ? 'callsS2' : 'callsS')}</small></h3>${callsBlock(H.players.filter((p) => S.pos === 'ALL' || S.pos === 'FLEX' ? ['QB', 'RB', 'WR', 'TE'].includes(p.pos) : p.pos === S.pos))}</section>` : ''}
       <div class="slate" id="slate" data-keep="slate">${H.games.map((g) => gameTile(g, S.game === g.id)).join('')}</div>

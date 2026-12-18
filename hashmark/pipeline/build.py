@@ -256,10 +256,22 @@ def main():
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
     bench, tac_layer, flab, crowd, espn = None, None, None, None, None
     calls_out, calls_map, bold_out = None, {}, None
+    cons_bad = []
     try:
         cons = CN.load(cs, week, offline=a.offline)
+        cons_bad = [x for x in cons.attrs.get("bad", []) if (x["season"], x["week"]) == (cs, week)]
+        if cons.attrs.get("bad"):
+            print("      consensus dropped as implausible:", cons.attrs["bad"], flush=True)
         j = CN.attach(e.proj, cons)
         assert len(j) == len(e.proj)
+        xs_pre = None
+        if cons_bad:                                          # a broken feed: ESPN's projection stands in as the anchor for that team
+            import crowd as CR
+            xs_pre = CR.espn_load(cs, week, offline=a.offline)
+            j, n_sub = CN.substitute(j, xs_pre, cons_bad)
+            for x in cons_bad:
+                x["espn_rows"] = n_sub.get(x["team"], 0)
+            print("      consensus replaced by ESPN:", n_sub, flush=True)
         j, binfo = CN.blend(j, e.truth, cs, week)
         try:                                                  # second outside opinion: expert consensus ranking -> points
             import crowd as CR
@@ -273,7 +285,7 @@ def main():
             print("      crowd skipped:", repr(ex), flush=True)
         try:                                                  # third outside opinion: ESPN's projection, same step, on watch
             import crowd as CR
-            xs = CR.espn_load(cs, week, offline=a.offline)
+            xs = xs_pre if xs_pre is not None else CR.espn_load(cs, week, offline=a.offline)
             j = CR.espn_attach(j, xs)
             espn = CR.espn_summary(j, cs, week, xs.attrs.get("fresh"))
             jx, xinfo = CR.step(j, cs, week, "es_ppr", "es_ok", "es")
@@ -633,7 +645,7 @@ def main():
                  "injury_stale": bool(last_inj < week),
                  "injury_source": "espn" if (last_inj >= week and __import__("live").injuries_as_of()
                                              and week > e.inj[(e.inj.season == cs) & e.inj.practice_status.notna()].week.max()) else "nflverse",
-                 "injury_as_of": __import__("live").injuries_as_of(), "sims": SIMP.n, "draws": keep,
+                 "injury_as_of": __import__("live").injuries_as_of(), "sims": SIMP.n, "draws": keep, "cons_bad": cons_bad,
                  "weather_sources": pd.Series([w["source"] for w in wxinfo.values()]).value_counts().to_dict(),
                  "headline": {"mae": R(all_row.model_mae, 3), "naive_mae": R(all_row.ewm_mae, 3),
                               "season_mae": R(all_row.season_avg_mae, 3), "r": R(all_row.model_r, 3),

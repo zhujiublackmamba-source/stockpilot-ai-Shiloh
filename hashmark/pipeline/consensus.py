@@ -113,7 +113,32 @@ def load(cs: int, week: int, offline: bool = False) -> pd.DataFrame:
     cur = _week(cs, week, idmap, fresh=not offline)
     out = pd.concat([hist] + ([cur] if cur is not None else []), ignore_index=True)
     out["season"], out["week"] = out.season.astype(int), out.week.astype(int)
+    out, bad = screen(out)
+    out.attrs["bad"] = bad
     return out
+
+
+# A team-week whose skill players' consensus line is physically implausible is a broken feed, not an opinion.  Over every
+# archived team-week (2024 wk 1 - 2026 wk 14) the team's yards per projected catch never passed 14.5 and yards per projected
+# carry never passed 6.0; week 15 of 2026 had one team at 29.5 and 8.3 (and no quarterback line).  Far past both, the
+# team's QB/RB/WR/TE consensus is dropped, so those players fall back to the model as players without a consensus do.
+BAD_YPR, BAD_YPC = 18.0, 7.5
+
+
+def screen(d: pd.DataFrame) -> tuple[pd.DataFrame, list]:
+    sk = d[d.pos.isin(["RB", "WR", "TE"])].groupby(["season", "week", "team"])[["c_rec", "c_recyd", "c_car", "c_rushyd"]].sum()
+    ypr = sk.c_recyd / sk.c_rec.where(sk.c_rec > 3)
+    ypc = sk.c_rushyd / sk.c_car.where(sk.c_car > 3)
+    flag = (ypr > BAD_YPR) | (ypc > BAD_YPC)
+    bad = [{"season": int(y), "week": int(w), "team": str(t), "ypr": round(float(ypr[(y, w, t)]), 1) if pd.notna(ypr[(y, w, t)]) else None,
+            "ypc": round(float(ypc[(y, w, t)]), 1) if pd.notna(ypc[(y, w, t)]) else None} for y, w, t in sk.index[flag.to_numpy()]]
+    if bad:
+        key = set((b["season"], b["week"], b["team"]) for b in bad)
+        m = [(y, w, t) in key for y, w, t in zip(d.season, d.week, d.team)] & d.pos.isin(["QB", "RB", "WR", "TE"]).to_numpy()
+        cc = [c for c in d.columns if c.startswith("c_")]
+        d = d.copy()
+        d.loc[m, cc] = np.nan
+    return d, bad
 
 
 def pulled_at(season: int, week: int) -> str | None:
@@ -250,3 +275,21 @@ def simple_h2h(mine: pd.DataFrame, cons: pd.DataFrame, truth: pd.DataFrame, key:
     T = pd.concat(rows)
     return {"n": int(len(T)), "raw": _m(T.fp, T.a), "cons": _m(T.c, T.a), "final": _m(T.fin, T.a), "w": best_w,
             "offset": round(float(off.iloc[-1]), 3)}
+
+
+def substitute(j: pd.DataFrame, x: pd.DataFrame, bad: list) -> tuple[pd.DataFrame, dict]:
+    """For a team-week whose consensus was dropped, ESPN's PPR projection becomes c_ppr; half-PPR and standard take off
+    half or all of our model's projected catches (ESPN serves only PPR points).  The stat-line columns stay empty."""
+    j = j.copy()
+    pts = x.drop_duplicates(["season", "week", "player_id"]).set_index(["season", "week", "player_id"]).pts
+    n = {}
+    for b in bad:
+        m = (j.season == b["season"]) & (j.week == b["week"]) & (j.team == b["team"]) & j.pos.isin(["QB", "RB", "WR", "TE"]) & j.c_ppr.isna()
+        idx = [(b["season"], b["week"], pid) for pid in j.player_id[m]]
+        v = pd.Series([pts.get(k, np.nan) for k in idx], index=j.index[m], dtype=float)
+        rec = j.loc[m, "rec"].fillna(0.0).clip(lower=0.0)
+        j.loc[m, "c_ppr"] = v.round(2)
+        j.loc[m, "c_half"] = (v - 0.5 * rec).clip(lower=0.0).round(2)
+        j.loc[m, "c_std"] = (v - rec).clip(lower=0.0).round(2)
+        n[b["team"]] = int(v.notna().sum())
+    return j, n

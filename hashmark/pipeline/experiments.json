@@ -1,5 +1,5 @@
 {
- "date": "2026-12-13",
+ "date": "2026-12-18",
  "window": "2024 wk 2 – 2026 wk 13",
  "items": [
   {
@@ -632,6 +632,24 @@
     "t": "Correcting the raw model's yards per carry",
     "d": "Carry-weighted, non-QB projected yards per carry minus actual: 2023 +0.09, 2024 −0.10, 2025 −0.06, 2026 +0.08; the sign changes from year to year. All 6 walk-forward corrections (all history / 17-week / 8-week half-life, times 1 and 0.5) make MAE slightly worse (2026 +0.0001 to +0.0004, 2024-25 −0.0000 to +0.0014).",
     "w": "2026 wk 2–13 · walk-forward"
+   }
+  },
+  {
+   "k": "cons_feed",
+   "v": "guard",
+   "m": null,
+   "a": null,
+   "b": null,
+   "n": null,
+   "zh": {
+    "t": "共识数据坏掉时的保护",
+    "d": "2026 第 15 周,外部共识(Sleeper 接口,数据来自 Rotowire)给 JAX 的投影明显出错:全队接球手合计 519 码、每次接球 29.5 码、每次冲球 8.3 码,而且没有四分卫的投影;Tuten 共识 24.8 分,FantasyPros 13.2、ESPN 15.2。按公布公式(共识 + 0.55 × 截在 ±3 的差),坏共识会把公布数字一起抬高(Tuten 公布了 24.0)。现在每周先检查每支队:每次接球超过 18 码或每次冲球超过 7.5 码,就整队停用共识,改用 ESPN 的投影作锚点(ESPN 的历史误差 5.42,共识 5.39)。存档的 2024 第 1 周到 2026 第 14 周里,没有一支队接近这两条线(最高 14.2 和 5.8;本周其他各队最高 14.5 和 6.0),所以回测数字不变。",
+    "w": "2026 第 15 周起"
+   },
+   "en": {
+    "t": "Guard against a broken consensus feed",
+    "d": "In 2026 week 15 the outside consensus (the Sleeper feed, Rotowire data) was clearly broken for JAX: 519 receiving yards for the team, 29.5 yards per catch, 8.3 per carry, and no quarterback line; Tuten's consensus was 24.8 against 13.2 at FantasyPros and 15.2 at ESPN. Through the published formula (consensus + 0.55 × the gap clipped at ±3) the bad consensus lifted our numbers with it (Tuten was published at 24.0). Each week every team is now checked first: above 18 yards per projected catch or 7.5 per projected carry, the team's consensus is dropped and ESPN's projection becomes the anchor (archived MAE 5.42 for ESPN, 5.39 for the consensus). No team in the archive, 2024 week 1 to 2026 week 14, came near either line (highest 14.2 and 5.8; this week's other teams at most 14.5 and 6.0), so the back-test is unchanged.",
+    "w": "from 2026 wk 15"
    }
   },
   {

@@ -11,7 +11,7 @@
     get(k, d) { try { const v = localStorage.getItem('hm.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('hm.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
-  const PAGES = ['board', 'calls', 'bold', 'matchups', 'defenses', 'lineup', 'model'];
+  const PAGES = ['board', 'weekly', 'calls', 'bold', 'matchups', 'defenses', 'lineup', 'model'];
   const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DST'];
   const S = {
     lang: store.get('lang', 'zh'), fmt: store.get('fmt', 'ppr'), page: 'board',
@@ -19,6 +19,7 @@
     roster: store.get('roster', null), slots: store.get('slots', { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, K: 1, DST: 1 }),
     mode: 'mean', h2h: store.get('h2h', null), mu: null, defSort: { k: 'adj_ypt', d: -1 },
     accSeason: null, calPos: 'WR', trackWeek: null, callWeek: null, trackQ: '', lab: 'ypt', flPos: 'RB', flMode: 'r',
+    wk: null, wkPos: 'ALL', wkSort: 'proj', wkQ: '', wkLim: 40,
   };
 
   /* ------------------------------------------------------------------ i18n */
@@ -2364,6 +2365,154 @@
         ${bdLast()}${bdForward()}
         ${bdRecord()}${notebookBlock('bd_')}${bdMethod()}</div>`;
   }
+  /* ================================================================== weekly scorecard
+     Every week: what we published, what the consensus said, what each player scored.  Rows and per-week numbers come from
+     pipeline/weekly.py; the archived weeks are the numbers the site showed before kickoff, the others a walk-forward re-run. */
+  Object.assign(L.zh, {
+    weekly: '每周对账',
+    wkT: '第 {0} 周 <mark>对账</mark>',
+    wkP: '每周比赛打完,把三样东西放在一起:<b>我们公布的预测</b>、<b>共识预测</b>(外部专家的平均)和<b>实际得分</b>。看谁平均差得更少。全部按 PPR 计分,只算 QB / RB / WR / TE,只算上场了、且至少一方预测 5 分以上的人。',
+    wkK1: '本周平均误差 · 共识 {0}', wkK2: '本周更接近的人 · 我们 / 共识', wkK3: '本季 {0} 个打完的周 · 我们更准的周', wkK4: '本季平均误差 · 共识 {0}',
+    wkLive: '本周还有比赛没打完:只算已经打完的比赛,不计入本季合计。',
+    wkSeasonT: '本季逐周', wkSeasonS: '柱子向上 = 这一周我们平均误差更小 · 点柱子或周数切换',
+    wkTip: '第 {0} 周 · {1} 人\n我们 {2}\n共识 {3}',
+    wkH_w: '周', wkH_n: '人数', wkH_o: '我们误差', wkH_c: '共识误差', wkH_d: '差', wkH_who: '谁更准', wkH_cl: '更接近的人 · 我们 / 共识', wkH_src: '数字来源',
+    wkUs: '我们', wkThem: '共识', wkTie: '平', wkLiveTag: '进行中', wkPend: '未打完', wkThemS: '共识', wkMob: '手机上只显示主要列;横屏或电脑上可以看到每人误差和 80% 区间。',
+    wkSrc1: '赛前发布', wkSrc0: '回测重算', wkSrcMix: '{0} 人赛前发布,其余回测重算',
+    wkSum: '本季打完的 {0} 周里,我们 {1} 周更准、共识 {2} 周更准{3}。按人数加权的平均误差:我们 {4},共识 {5}。',
+    wkSumT: ',{0} 周持平',
+    wkWkT: '第 {0} 周 · 细看', wkWkS: '{0} 人',
+    wkT1: '平均误差', wkT1s: '我们 · 共识 {0}', wkT2: '更接近的人', wkT2s: '我们 {0} · 共识 {1} · 平 {2}', wkT3: '误差 3 分以内', wkT3s: '我们 · 共识 {0}',
+    wkT4: '平均偏差(实际 − 预测)', wkT4s: '我们 · 共识 {0} · 正数 = 实际比预测高', wkT5: '80% 区间命中', wkT5s: '{0} 人 · 理想是 80%', wkT5n: '回测周没有存区间',
+    wkSrcNote1: '这一周的数字是网站在开球前公布的原样,存档于 {0}(每场比赛取开球前最后一次写入存档的构建)。',
+    wkSrcNote0: '这一周没有赛前存档:数字是回测重算的,即同一条流水线只用当周之前已知的数据重新跑一遍。它接近当时网站显示的数字,但不完全相同(后来的伤病消息、最终的共识)。',
+    wkSrcNoteMix: '这一周 {0} 人用开球前的存档(存档于 {1}),其余 {2} 人用回测重算。',
+    wkPosT: '按位置', wkPosS: '平均误差 · 我们 / 共识',
+    wkPH: '位置 · 人数(本周 / 本季)', wkPW: '本周', wkPS: '本季(打完的周)',
+    wkAll: '全部', wkSort: '排序', wkS_proj: '我们的预测', wkS_act: '实际得分', wkS_err: '我们差得最多', wkS_win: '我们赢得最多', wkS_lose: '共识赢得最多',
+    wkC_p: '球员', wkC_o: '我们', wkC_c: '共识', wkC_a: '实际', wkC_eo: '我们差', wkC_ec: '共识差', wkC_who: '更接近', wkC_r: '80% 区间',
+    wkIn: '在区间内', wkAbove: '高于区间', wkBelow: '低于区间', wkMore: '再显示 {0} 人', wkNone: '没有符合条件的人。',
+    wkNoData: '还没有可以对账的周。',
+    wkMT: '怎么读这一页',
+    wkM1: '<b>平均误差</b> = 每个人 |预测 − 实际| 的平均。越小越准。一周里两边相差 0.1 分以内基本是噪声:单周只有一两百人,一两场意外比赛就能左右结果;要看很多周的累积。',
+    wkM2: '<b>两种来源,分开标明。</b>“赛前发布”是网站在开球前实际显示的数字,每次构建把还没开球的比赛写进存档文件(pipeline/proj_archive.json),开球后不再改动;从第 14 周开始有存档。更早的周没有存档,用“回测重算”:同一条流水线只用当时已知的数据重新跑。两者接近但不相同,所以不混在一起说。',
+    wkM3: '<b>谁算进来。</b>上场了、有共识预测、且我们或共识至少一方预测 5 分以上的 QB / RB / WR / TE;“模型与回测”页的基准按收缩前的模型(而不是公布数字)满 5 分选人,会多出一些模型看好、实际低分的人,所以同一周那边的误差两边都低约 0.1;这一页由被比较的两方共同决定谁算进来,更公平。赛前没上网站名单的人(比如赛前才升上来的替补)不算。没出场的人不算:他们在两边都是预测落空,但不是同一种错误。',
+    wkM4: '<b>80% 区间。</b>我们给每个人一个 10% 到 90% 分位的区间;准的话,大约 80% 的人落在里面,10% 高于、10% 低于。只有存档周有这一项。',
+  });
+  Object.assign(L.en, {
+    weekly: 'Weekly check',
+    wkT: 'Week {0} <mark>check</mark>',
+    wkP: 'After every week, three numbers side by side: <b>our published projection</b>, <b>the consensus</b> (the average outside projection) and <b>what the player actually scored</b>. Whoever misses by less on average wins the week. PPR scoring, QB / RB / WR / TE only, players who played and were projected 5+ by either side.',
+    wkK1: 'Mean error this week · consensus {0}', wkK2: 'Closer players this week · us / consensus', wkK3: 'Of {0} finished weeks this season · weeks we were closer', wkK4: 'Season mean error · consensus {0}',
+    wkLive: 'Games still to play this week: only finished games count, and the week is left out of the season totals.',
+    wkSeasonT: 'Season by week', wkSeasonS: 'A bar above the line = we missed by less that week · click a bar or a week to open it',
+    wkTip: 'Week {0} · {1} players\nUs {2}\nConsensus {3}',
+    wkH_w: 'Wk', wkH_n: 'Players', wkH_o: 'Our error', wkH_c: 'Cons. error', wkH_d: 'Gap', wkH_who: 'Closer', wkH_cl: 'Closer players · us / cons.', wkH_src: 'Numbers from',
+    wkUs: 'Us', wkThem: 'Consensus', wkTie: 'Tie', wkLiveTag: 'in progress', wkPend: 'not done', wkThemS: 'Cons.', wkMob: 'On a phone only the main columns show; turn it sideways or use a computer for each miss and the 80% range.',
+    wkSrc1: 'published pre-game', wkSrc0: 're-run', wkSrcMix: '{0} published pre-game, rest re-run',
+    wkSum: 'Of {0} finished weeks this season we were closer in {1}, the consensus in {2}{3}. Mean error weighted by players: us {4}, consensus {5}.',
+    wkSumT: ', {0} tied',
+    wkWkT: 'Week {0} · up close', wkWkS: '{0} players',
+    wkT1: 'Mean error', wkT1s: 'us · consensus {0}', wkT2: 'Closer players', wkT2s: 'us {0} · consensus {1} · tied {2}', wkT3: 'Within 3 points', wkT3s: 'us · consensus {0}',
+    wkT4: 'Mean bias (actual − projection)', wkT4s: 'us · consensus {0} · positive = scored more than projected', wkT5: 'Inside the 80% range', wkT5s: '{0} players · 80% is right', wkT5n: 're-run weeks kept no range',
+    wkSrcNote1: 'These are the numbers the site showed before kickoff, archived {0} (each game keeps the last archived build before its kickoff).',
+    wkSrcNote0: 'No pre-game archive for this week: the numbers are a re-run, the same pipeline fed only what was known before the week. Close to what the site showed, not identical (later injury news, the final consensus).',
+    wkSrcNoteMix: 'This week {0} players use the pre-game archive ({1}), the other {2} a re-run.',
+    wkPosT: 'By position', wkPosS: 'mean error · us / consensus',
+    wkPH: 'Pos · players (week / season)', wkPW: 'Week', wkPS: 'Season, finished weeks',
+    wkAll: 'All', wkSort: 'Sort', wkS_proj: 'Our projection', wkS_act: 'Actual points', wkS_err: 'Our biggest misses', wkS_win: 'We won by most', wkS_lose: 'Consensus won by most',
+    wkC_p: 'Player', wkC_o: 'Us', wkC_c: 'Cons.', wkC_a: 'Actual', wkC_eo: 'Our miss', wkC_ec: 'Cons. miss', wkC_who: 'Closer', wkC_r: '80% range',
+    wkIn: 'inside', wkAbove: 'above', wkBelow: 'below', wkMore: 'Show {0} more', wkNone: 'No players match.',
+    wkNoData: 'No week to check yet.',
+    wkMT: 'How to read this page',
+    wkM1: '<b>Mean error</b> = the average of |projection − actual| per player. Smaller is better. A gap under 0.1 in one week is mostly noise: a week is one or two hundred players and one wild game can swing it; the running total over many weeks is what counts.',
+    wkM2: '<b>Two sources, kept apart.</b> “Published pre-game” is what the site actually showed before kickoff: every build writes the games not yet started into an archive file (pipeline/proj_archive.json) and a started game is never rewritten; the archive starts in week 14. Earlier weeks have no archive and use a re-run: the same pipeline fed only what was known at the time. The two are close but not the same, so they are labelled.',
+    wkM3: '<b>Who counts.</b> QB / RB / WR / TE who played, had a consensus projection, and were projected 5+ by us or the consensus: the benchmark on the Model page selects on the raw model instead of the published number, which adds some low scorers only the model liked and lowers both sides’ error there by about 0.1; here the two forecasters being compared decide together who counts. Players missing from the site before kickoff (a late call-up, say) do not count. Players who did not play do not count: both sides missed them, but not in the same way.',
+    wkM4: '<b>80% range.</b> Every player gets a 10th-to-90th percentile range; if it is right, about 80% land inside, 10% above and 10% below. Only archived weeks have it.',
+  });
+  const wkAt = (s) => (s ? s.replace('T', ' ').replace('Z', ' UTC') : '–');
+  const wkSrc = (w) => (w.arch >= w.n ? t('wkSrc1') : w.arch ? t('wkSrcMix', w.arch) : t('wkSrc0'));
+  function wkMae(rs) {                                                  /* [ours, consensus, n] over rows */
+    if (!rs.length) return [null, null, 0];
+    let o = 0, c = 0;
+    rs.forEach((r) => { o += Math.abs(r[5] - r[7]); c += Math.abs(r[6] - r[7]); });
+    return [o / rs.length, c / rs.length, rs.length];
+  }
+  function wkBars(weeks, sel) {
+    const Wd = 640, Ht = 170, pl = 34, pr = 8, pt = 12, pb = 26, dv = weeks.map((w) => w.cons - w.ours), mx = Math.max(0.2, ...dv.map(Math.abs)) * 1.15;
+    const bw = (Wd - pl - pr) / weeks.length, y0 = pt + (Ht - pt - pb) / 2, sc = (Ht - pt - pb) / 2 / mx;
+    const bars = weeks.map((w, i) => {
+      const v = dv[i], h = Math.abs(v) * sc, x = pl + i * bw, on = w.w === sel;
+      const tip = esc(t('wkTip', w.w, w.n, w.ours.toFixed(2), w.cons.toFixed(2)) + (w.live ? '\n' + t('wkLiveTag') : ''));
+      return `<g class="wkb${on ? ' on' : ''}${w.live ? ' live' : ''}" data-wk="${w.w}" data-tip="${tip}"><rect class="hit" x="${x.toFixed(1)}" y="${pt}" width="${bw.toFixed(1)}" height="${Ht - pt - pb}" fill="transparent"/>`
+        + `<rect x="${(x + bw * 0.18).toFixed(1)}" y="${(v >= 0 ? y0 - h : y0).toFixed(1)}" width="${Math.max(bw * 0.64, 2).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="3" fill="${v >= 0 ? 'var(--good)' : 'var(--bad)'}"${w.live ? ' fill-opacity=".45"' : ''}/>`
+        + `<text x="${(x + bw / 2).toFixed(1)}" y="${Ht - 8}" text-anchor="middle">${w.w}</text></g>`;
+    }).join('');
+    const tick = [mx / 1.15, 0, -mx / 1.15].map((v) => `<text x="${pl - 5}" y="${(y0 - v * sc + 3).toFixed(1)}" text-anchor="end">${sg(v, 2)}</text>`).join('');
+    return `<svg class="wkbars" viewBox="0 0 ${Wd} ${Ht}" width="100%" role="img" aria-label="${esc(t('wkSeasonT'))}"><line class="gridl" x1="${pl}" x2="${Wd - pr}" y1="${y0}" y2="${y0}" style="stroke:var(--ink);opacity:.5"/>${tick}${bars}</svg>`;
+  }
+  function renderWeekly() {
+    const W = H.weekly;
+    if (!W || !W.weeks || !W.weeks.length) { app.innerHTML = pageHero(t('wkT', H.meta.week), t('wkNoData')); return; }
+    const weeks = W.weeks, last = weeks[weeks.length - 1];
+    const sel = weeks.find((w) => w.w === S.wk) || last, ss = W.season_sum;
+    const done = weeks.filter((x) => !x.live), ties = done.length - ss.won - ss.lost;
+    const R = W.rows.filter((r) => r[0] === sel.w), doneRows = W.rows.filter((r) => done.some((x) => x.w === r[0]));
+    const stats = `<div class="pstats"><span><b>${f2(sel.ours)}</b>${t('wkK1', f2(sel.cons))}</span><span><b>${sel.closer[0]} / ${sel.closer[1]}</b>${t('wkK2')}</span>`
+      + (done.length ? `<span><b>${ss.won} / ${done.length}</b>${t('wkK3', done.length)}</span><span><b>${f2(ss.ours)}</b>${t('wkK4', f2(ss.cons))}</span>` : '') + '</div>';
+    /* season table */
+    const who = (o, c) => (o < c ? `<b class="up">${t('wkUs')}</b>` : c < o ? `<b class="dn">${t('wkThemS')}</b>` : `<span class="dim">${t('wkTie')}</span>`);
+    const sRows = weeks.slice().reverse().map((x) => `<tr data-wk="${x.w}" class="${x.w === sel.w ? 'sel' : ''}"><td class="rk"><button type="button" class="wkbtn" data-wk="${x.w}" aria-pressed="${x.w === sel.w}" aria-label="${esc(t('week', x.w))}">${x.w}</button>${x.live ? ` <span class="tag q">${t('wkLiveTag')}</span>` : ''}</td><td class="n dim hide-s">${x.n}</td>
+      <td class="n${x.ours < x.cons ? ' b' : ''}">${f2(x.ours)}</td><td class="n${x.cons < x.ours ? ' b' : ''}">${f2(x.cons)}</td><td class="n ${x.ours < x.cons ? 'up' : x.cons < x.ours ? 'dn' : ''}">${sg(x.cons - x.ours, 2)}</td>
+      <td>${x.live ? `<span class="dim">${t('wkPend')}</span>` : who(x.ours, x.cons)}</td><td class="n hide-s">${x.closer[0]} / ${x.closer[1]}</td><td class="dim hide-s">${wkSrc(x)}</td></tr>`).join('');
+    const sumLine = done.length ? t('wkSum', done.length, ss.won, ss.lost, ties ? t('wkSumT', ties) : '', f2(ss.ours), f2(ss.cons)) : '';
+    const season = `<section class="card"><h3>${t('wkSeasonT')}<small>${t('wkSeasonS')}</small></h3><div class="pad">${wkBars(weeks, sel.w)}<div class="note">${sumLine}</div></div>
+      <div class="tablebox"><table class="grid wkseason"><thead><tr><th>${t('wkH_w')}</th><th class="n hide-s">${t('wkH_n')}</th><th class="n">${t('wkH_o')}</th><th class="n">${t('wkH_c')}</th><th class="n">${t('wkH_d')}</th><th>${t('wkH_who')}</th><th class="n hide-s">${t('wkH_cl')}</th><th class="hide-s">${t('wkH_src')}</th></tr></thead><tbody>${sRows}</tbody></table></div></section>`;
+    /* the selected week */
+    const hasR = sel.cover_n > 0;
+    const tile = (b, h, s) => `<div class="kpi"><b>${b}</b><span>${h}</span><small>${s}</small></div>`;
+    const tiles = `<div class="kpis wkk">${tile(f2(sel.ours), t('wkT1'), t('wkT1s', f2(sel.cons)))}${tile(`${sel.closer[0]}<i> / ${sel.closer[1]}</i>`, t('wkT2'), t('wkT2s', sel.closer[0], sel.closer[1], sel.closer[2]))}
+      ${tile(pct(sel.in3[0]), t('wkT3'), t('wkT3s', pct(sel.in3[1])))}${tile(sg(sel.bias, 2), t('wkT4'), t('wkT4s', sg(sel.bias_c, 2)))}
+      ${tile(hasR ? pct(sel.cover) : '–', t('wkT5'), hasR ? t('wkT5s', sel.cover_n) : t('wkT5n'))}</div>`;
+    const at = sel.at ? (sel.at[0] === sel.at[1] ? wkAt(sel.at[0]) : `${wkAt(sel.at[0])} – ${wkAt(sel.at[1])}`) : '–';
+    const src = sel.arch >= sel.n ? t('wkSrcNote1', at) : sel.arch ? t('wkSrcNoteMix', sel.arch, at, sel.n - sel.arch) : t('wkSrcNote0');
+    /* by position: this week and the finished weeks */
+    const posRows = ['QB', 'RB', 'WR', 'TE'].map((p) => {
+      const a = wkMae(R.filter((r) => r[2] === p)), b = wkMae(doneRows.filter((r) => r[2] === p));
+      const cell = (m) => (m[2] ? `<td class="n${m[0] < m[1] ? ' up' : ''}"><b>${f2(m[0])}</b></td><td class="n${m[1] < m[0] ? ' dn' : ''}">${f2(m[1])}</td>` : '<td class="n">–</td><td class="n">–</td>');
+      return `<tr><td>${posChip(p)} <small class="dim">${a[2]} / ${b[2]}</small></td>${cell(a)}${cell(b)}</tr>`;
+    }).join('');
+    const posT = `<section class="card"><h3>${t('wkPosT')}<small>${t('wkPosS')}</small></h3><div class="tablebox"><table class="mini wkpos"><thead><tr><th rowspan="2">${t('wkPH')}</th><th colspan="2" class="grp wkcs">${t('wkPW')} · ${sel.w}</th><th colspan="2" class="grp wkcs">${t('wkPS')}</th></tr>
+      <tr><th>${t('wkUs')}</th><th>${t('wkThem')}</th><th>${t('wkUs')}</th><th>${t('wkThem')}</th></tr></thead><tbody>${posRows}</tbody></table></div></section>`;
+    /* player table */
+    const q = (S.wkQ || '').toLowerCase().trim();
+    let P = R.filter((r) => (S.wkPos === 'ALL' || r[2] === S.wkPos) && (!q || r[1].toLowerCase().includes(q) || r[3].toLowerCase() === q));
+    const eo = (r) => Math.abs(r[5] - r[7]), ec = (r) => Math.abs(r[6] - r[7]);
+    const key = { proj: (r) => -r[5], act: (r) => -r[7], err: (r) => -eo(r), win: (r) => eo(r) - ec(r), lose: (r) => ec(r) - eo(r) }[S.wkSort] || ((r) => -r[5]);
+    P = P.slice().sort((a, b) => key(a) - key(b) || b[5] - a[5]);
+    const shown = P.slice(0, S.wkLim);
+    const rng = (r) => {
+      if (r[8] == null || r[9] == null) return '<td class="n dim hide-s">–</td>';
+      const k = r[7] > r[9] ? 'wkAbove' : r[7] < r[8] ? 'wkBelow' : 'wkIn', m = k === 'wkIn' ? '✓' : k === 'wkAbove' ? '↑' : '↓';
+      return `<td class="n hide-s"><span class="dim">${f1(r[8])}–${f1(r[9])}</span> <b class="${k === 'wkIn' ? 'up' : 'dn'}" title="${t(k)}" aria-label="${t(k)}">${m}</b></td>`;
+    };
+    const body = shown.map((r) => { const a = eo(r), c = ec(r);
+      return `<tr class="static"><td class="who"><span class="tmc">${badge(r[3], 24)}<b>${esc(r[1])}</b> <span class="dim">${posChip(r[2])} <span class="hide-s">${r[3]} vs ${r[4]}</span></span></span></td>
+        <td class="n"><b>${f1(r[5])}</b></td><td class="n">${f1(r[6])}</td><td class="n"><b>${f1(r[7])}</b></td>
+        <td class="n hide-s${a < c ? ' up b' : ''}">${f1(a)}</td><td class="n hide-s${c < a ? ' dn b' : ''}">${f1(c)}</td><td>${who(a, c)}</td>${hasR ? rng(r) : ''}</tr>`; }).join('');
+    const more = P.length > shown.length ? `<div class="pad" style="text-align:center"><button type="button" class="btn alt" id="wkMore">${t('wkMore', Math.min(40, P.length - shown.length))}</button></div>` : '';
+    const sorts = ['proj', 'act', 'err', 'win', 'lose'].map((k) => `<option value="${k}" ${S.wkSort === k ? 'selected' : ''}>${t('wkS_' + k)}</option>`).join('');
+    const tbl = `<section class="card"><h3>${t('wkWkT', sel.w)}<small>${t('wkWkS', sel.n)}${sel.live ? ' · ' + t('wkLiveTag') : ''}</small></h3>
+      <div class="pad">${tiles}<p class="note wksrc">${src}${sel.live ? ' ' + t('wkLive') : ''}</p><p class="note wksrc wkmob">${t('wkMob')}</p></div>
+      <div class="bar"><div class="chips">${['ALL', 'QB', 'RB', 'WR', 'TE'].map((p) => `<button type="button" data-wkp="${p}" aria-pressed="${S.wkPos === p}">${p === 'ALL' ? t('wkAll') : p}</button>`).join('')}</div>
+        <label class="field"><span>${t('wkSort')}</span><select id="wkSort">${sorts}</select></label>
+        <label class="field" style="flex:1 1 160px"><span>${t('search')}</span><input id="wkQ" type="search" value="${esc(S.wkQ || '')}" autocomplete="off"></label></div>
+      <div class="tablebox"><table class="grid wkp"><thead><tr><th>${t('wkC_p')}</th><th class="n">${t('wkC_o')}</th><th class="n">${t('wkC_c')}</th><th class="n">${t('wkC_a')}</th><th class="n hide-s">${t('wkC_eo')}</th><th class="n hide-s">${t('wkC_ec')}</th><th>${t('wkC_who')}</th>${hasR ? `<th class="n hide-s">${t('wkC_r')}</th>` : ''}</tr></thead>
+        <tbody>${body || `<tr class="static"><td colspan="${hasR ? 8 : 7}" class="dim">${t('wkNone')}</td></tr>`}</tbody></table></div>${more}</section>`;
+    const method = `<section class="card"><h3>${t('wkMT')}</h3><div class="pad prose"><p>${t('wkM1')}</p><p>${t('wkM2')}</p><p>${t('wkM3')}</p><p>${t('wkM4')}</p></div></section>`;
+    app.innerHTML = `${pageHero(t('wkT', sel.w), t('wkP') + stats)}<div class="stack">${season}${tbl}${posT}${method}</div>`;
+  }
+
 
   /* ------------------------------------------------------------------ shell */
   function chrome() {
@@ -2399,7 +2548,7 @@
     const id = keepFocus && document.activeElement ? document.activeElement.id : null, pos = id && document.activeElement.selectionStart;
     const kept = $$('[data-keep]').map((e) => [e.dataset.keep, e.scrollLeft]), sy = window.scrollY;
     chrome();
-    ({ board: renderBoard, calls: renderCalls, bold: renderBold, matchups: renderMatchups, defenses: renderDefenses, lineup: renderLineup, model: renderModel }[S.page])();
+    ({ board: renderBoard, calls: renderCalls, bold: renderBold, weekly: renderWeekly, matchups: renderMatchups, defenses: renderDefenses, lineup: renderLineup, model: renderModel }[S.page])();
     if (S.sel) renderSheet();
     kept.forEach(([k, v]) => { const e = $(`[data-keep="${k}"]`); if (e) e.scrollLeft = v; });
     if (window.scrollY !== sy) window.scrollTo(0, sy);
@@ -2446,7 +2595,7 @@
   document.addEventListener('click', (ev) => {
     const hl = ev.target.closest('#sheet a[href^="#"]');
     if (hl) { dropSheet(); if (hl.getAttribute('href') === location.hash) window.scrollTo(0, 0); return; }   /* the link itself navigates */
-    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-dsort],[data-precip],[data-txs],[data-txr],[data-flp],[data-flm],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive');
+    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-wk],[data-wkp],[data-dsort],[data-precip],[data-txs],[data-txr],[data-flp],[data-flm],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive,#wkMore');
     if (!el) { $$('.sugg ul').forEach((u) => { u.hidden = true; }); return; }
     const d = el.dataset;
     if (el.id === 'langBtn') { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('lang', S.lang); return render(); }
@@ -2466,6 +2615,9 @@
     if (d.lab) { S.lab = d.lab; return render(); }
     if (d.tw) { S.trackWeek = +d.tw; S.trackQ = ''; return render(); }
     if (d.cw) { S.callWeek = +d.cw; return render(); }
+    if (d.wk) { S.wk = +d.wk; S.wkLim = 40; return render(); }
+    if (d.wkp) { S.wkPos = d.wkp; S.wkLim = 40; return render(); }
+    if (el.id === 'wkMore') { S.wkLim += 40; return render(); }
     if (d.dsort) { S.defSort = { k: d.dsort, d: S.defSort.k === d.dsort ? -S.defSort.d : -1 }; return render(); }
     if (d.precip != null) { const g = GBY.get(S.mu); S.wx[g.id] = { ...curWx(g), precip: +d.precip, live: false }; return render(); }
     if (d.txs != null) { const c = { ...(S.tx[d.key] || {}) }; if (d.txs) c.script = d.txs; else delete c.script; if (Object.keys(c).length) S.tx[d.key] = c; else delete S.tx[d.key]; return render(true); }
@@ -2484,6 +2636,7 @@
     const el = ev.target;
     if (el.id === 'q') { S.q = el.value; S.limit = 60; return render(true); }
     if (el.id === 'trackQ') { S.trackQ = el.value; return render(true); }
+    if (el.id === 'wkQ') { S.wkQ = el.value; S.wkLim = 40; return render(true); }
     if (el.id === 'addIn' || el.classList.contains('h2hIn')) return suggest(el);
     if (el.classList.contains('txS')) { S.tx[el.dataset.key] = { ...(S.tx[el.dataset.key] || {}), [el.dataset.k]: +el.value / 100 }; el.closest('label').querySelector('output').textContent = el.value + '%'; return; }
     if (el.id === 'wxTemp' || el.id === 'wxWind') { const g = GBY.get(S.mu), w = { ...curWx(g), live: false }; w[el.id === 'wxTemp' ? 'temp' : 'wind'] = +el.value; S.wx[g.id] = w; el.closest('label').querySelector('output').textContent = el.value; }
@@ -2491,6 +2644,7 @@
   document.addEventListener('change', (ev) => {
     const el = ev.target;
     if (el.id === 'sortSel') { S.sort = el.value; return render(); }
+    if (el.id === 'wkSort') { S.wkSort = el.value; S.wkLim = 40; return render(); }
     if (el.dataset.slot) { S.slots[el.dataset.slot] = clamp(+el.value || 0, 0, 4); store.set('slots', S.slots); return render(true); }
     if (el.id === 'wxTemp' || el.id === 'wxWind' || el.classList.contains('txS')) return render(true);
   });

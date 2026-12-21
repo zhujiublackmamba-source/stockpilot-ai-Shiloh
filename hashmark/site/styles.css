@@ -761,3 +761,36 @@ td.nw { white-space: nowrap; }
 .btc { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 800 19px/1.2 var(--display); letter-spacing: .02em; }
 .bds.boom .btc { color: var(--good); } .bds.bust .btc { color: var(--bad); }
 .btc small { font: 500 12px/1.4 var(--body); letter-spacing: 0; color: var(--ink-2); }
+/* weekly check */
+.wkk { border-radius: 4px; }
+.wkk .kpi { flex: 1 1 150px; }
+.wkk .kpi b i { font-style: normal; color: var(--ink-2); font-size: 20px; }
+.wkk .kpi small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink-2); line-height: 1.4; }
+p.wksrc { margin: 12px 0 0; line-height: 1.6; }
+svg.wkbars g.wkb { cursor: pointer; }
+svg.wkbars g.wkb:hover rect.hit { fill: var(--surface-2); }
+svg.wkbars g.wkb.on rect.hit { fill: var(--surface-2); stroke: var(--ink); stroke-width: 1; }
+svg.wkbars g.wkb.on text { fill: var(--ink); font-weight: 700; }
+table.wkseason tbody tr { cursor: pointer; }
+table.wkseason tr.sel td { background: var(--surface-2); }
+table.wkseason tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--flag); }
+table.grid td.b, table.mini td.b { font-weight: 700; }
+.wkbtn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 32px; padding: 3px 8px; border-radius: 999px; font: 700 12px/1.2 var(--body); cursor: pointer; }
+.wkbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+table.wkpos th.grp { text-align: center; }
+table.wkpos thead tr:first-child th[rowspan] { vertical-align: bottom; }
+@media (max-width: 760px) {
+  .wkk .kpi { flex: 1 1 45%; }
+  table.wkp td.who b { white-space: normal; }
+}
+@media (max-width: 900px) {
+  table.wkp .hide-s, table.wkseason .hide-s, table.wkseason .tag { display: none; }
+  table.wkp td.who .tmc .lg, table.wkp td.who .tmc svg.bdg { display: none; }
+  table.wkp th, table.wkp td, table.wkseason th, table.wkseason td { padding-left: 5px; padding-right: 5px; }
+  table.wkp td.who { white-space: normal; } table.wkp td.who b { white-space: normal; }
+}
+@media (max-width: 400px) { table.wkp th, table.wkp td { padding-left: 4px; padding-right: 4px; } table.wkpos th, table.wkpos td { padding-left: 5px; padding-right: 5px; } }
+.wkmob { display: none; }
+@media (max-width: 900px) { .wkmob { display: block; } }
+@media (max-width: 640px) { table.wkp th, table.wkseason th, table.wkpos th { white-space: normal; vertical-align: bottom; } }
+@media (max-width: 640px) { table.wkpos .hide-s { display: none; } }

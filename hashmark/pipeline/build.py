@@ -254,7 +254,7 @@ def main():
     all_row = sc[sc.pos == "ALL"].iloc[0]
 
     # ---------------- outside benchmark + blend (weights learned from earlier weeks only)
-    bench, tac_layer, flab, crowd, espn = None, None, None, None, None
+    bench, tac_layer, flab, crowd, espn, jw = None, None, None, None, None, None
     calls_out, calls_map, bold_out = None, {}, None
     cons_bad = []
     try:
@@ -362,6 +362,7 @@ def main():
             calls_out, calls_map, bold_out = None, {}, None
             print("      calls skipped:", repr(ex), flush=True)
         bench = CN.scoreboard(j, EV.baselines(e.truth), cs, week)
+        jw = j[["player_id", "season", "week", "game_id", "full_name", "pos", "team", "opp", "fin_ppr", "c_ppr", "fp_ppr", "act", "bw"]].copy()
         bench["blend"] = binfo
         bench["crowd"] = crowd
         bench["espn"] = espn
@@ -614,6 +615,19 @@ def main():
                              "precip_prob": R(w.get("precip_prob", np.nan), 0)},
                       "home_win": win, "sides": side})
 
+    weekly = None
+    try:                                                      # weekly scorecard: archive what the site shows before each kickoff
+        import weekly as WK
+        arch = WK.load()
+        if a.week is None:
+            n_arch = WK.update(arch, cs, week, players, games)
+            WK.save(arch)
+            print(f"      archive: {n_arch} rows written for {cs} wk {week}", flush=True)
+        weekly = WK.card(jw, arch, cs, week) if jw is not None else None
+        if weekly:
+            print("      weekly:", weekly["season_sum"], [(x["w"], x["n"], x["arch"]) for x in weekly["weeks"]][-4:], flush=True)
+    except Exception as ex:
+        print("      weekly skipped:", repr(ex), flush=True)
     track = hist[hist.fp_ppr >= 7][["week", "player_id", "full_name", "pos", "team", "opp", "fp_ppr", "a"]]
     track = [[int(r.week), r.full_name, r.pos, r.team, r.opp, R(r.fp_ppr, 1), R(r.a, 1)] for r in track.itertuples()]
     last_inj = e.inj[e.inj.season == cs].week.max()
@@ -653,6 +667,7 @@ def main():
         "games": games, "players": players, "teams": team_profiles(e, cs, week), "dvp": dvp_table(e, cs),
         "accuracy": {"by_season": acc, "weekly": wk, "kicker": acc_k, "dst": acc_d, "calibration": cal},
         "track": track,
+        "weekly": weekly,
         "bench": bench,
         "notebook": json.loads((Path(__file__).parent / "experiments.json").read_text())
         if (Path(__file__).parent / "experiments.json").exists() else None,

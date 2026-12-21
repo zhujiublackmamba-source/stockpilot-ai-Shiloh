@@ -2396,7 +2396,7 @@
     wkMT: '怎么读这一页',
     wkM1: '<b>平均误差</b> = 每个人 |预测 − 实际| 的平均。越小越准。一周里两边相差 0.1 分以内基本是噪声:单周只有一两百人,一两场意外比赛就能左右结果;要看很多周的累积。',
     wkM2: '<b>两种来源,分开标明。</b>“赛前发布”是网站在开球前实际显示的数字,每次构建把还没开球的比赛写进存档文件(pipeline/proj_archive.json),开球后不再改动;从第 14 周开始有存档。更早的周没有存档,用“回测重算”:同一条流水线只用当时已知的数据重新跑。两者接近但不相同,所以不混在一起说。',
-    wkM3: '<b>谁算进来。</b>上场了、有共识预测、且我们或共识至少一方预测 5 分以上的 QB / RB / WR / TE;“模型与回测”页的基准按收缩前的模型(而不是公布数字)满 5 分选人,会多出一些模型看好、实际低分的人,所以同一周那边的误差两边都低约 0.1;这一页由被比较的两方共同决定谁算进来,更公平。赛前没上网站名单的人(比如赛前才升上来的替补)不算。没出场的人不算:他们在两边都是预测落空,但不是同一种错误。',
+    wkM3: '<b>谁算进来。</b>上场了、有共识预测、且我们或共识至少一方预测 5 分以上的 QB / RB / WR / TE;“模型与回测”页的基准按收缩前的模型(而不是公布数字)满 5 分选人,会多出一些模型看好、实际低分的人,所以同一周那边的误差两边都低约 0.1;这一页由被比较的两方共同决定谁算进来,更公平。存档周里,赛前没上网站名单的人(比如赛前才升上来的替补)不算;回测周没有这个限制。没出场的人不算:他们在两边都是预测落空,但不是同一种错误。',
     wkM4: '<b>80% 区间。</b>我们给每个人一个 10% 到 90% 分位的区间;准的话,大约 80% 的人落在里面,10% 高于、10% 低于。只有存档周有这一项。',
   });
   Object.assign(L.en, {
@@ -2427,15 +2427,16 @@
     wkMT: 'How to read this page',
     wkM1: '<b>Mean error</b> = the average of |projection − actual| per player. Smaller is better. A gap under 0.1 in one week is mostly noise: a week is one or two hundred players and one wild game can swing it; the running total over many weeks is what counts.',
     wkM2: '<b>Two sources, kept apart.</b> “Published pre-game” is what the site actually showed before kickoff: every build writes the games not yet started into an archive file (pipeline/proj_archive.json) and a started game is never rewritten; the archive starts in week 14. Earlier weeks have no archive and use a re-run: the same pipeline fed only what was known at the time. The two are close but not the same, so they are labelled.',
-    wkM3: '<b>Who counts.</b> QB / RB / WR / TE who played, had a consensus projection, and were projected 5+ by us or the consensus: the benchmark on the Model page selects on the raw model instead of the published number, which adds some low scorers only the model liked and lowers both sides’ error there by about 0.1; here the two forecasters being compared decide together who counts. Players missing from the site before kickoff (a late call-up, say) do not count. Players who did not play do not count: both sides missed them, but not in the same way.',
+    wkM3: '<b>Who counts.</b> QB / RB / WR / TE who played, had a consensus projection, and were projected 5+ by us or the consensus: the benchmark on the Model page selects on the raw model instead of the published number, which adds some low scorers only the model liked and lowers both sides’ error there by about 0.1; here the two forecasters being compared decide together who counts. In archived weeks, players missing from the site before kickoff (a late call-up, say) do not count; re-run weeks have no such limit. Players who did not play do not count: both sides missed them, but not in the same way.',
     wkM4: '<b>80% range.</b> Every player gets a 10th-to-90th percentile range; if it is right, about 80% land inside, 10% above and 10% below. Only archived weeks have it.',
   });
+  const wkE = (p, a) => Math.round(Math.abs(p - a) * 1e6) / 1e6;     /* a miss, without float noise: 13.3 - 10.3 is 3 */
   const wkAt = (s) => (s ? s.replace('T', ' ').replace('Z', ' UTC') : '–');
   const wkSrc = (w) => (w.arch >= w.n ? t('wkSrc1') : w.arch ? t('wkSrcMix', w.arch) : t('wkSrc0'));
   function wkMae(rs) {                                                  /* [ours, consensus, n] over rows */
     if (!rs.length) return [null, null, 0];
     let o = 0, c = 0;
-    rs.forEach((r) => { o += Math.abs(r[5] - r[7]); c += Math.abs(r[6] - r[7]); });
+    rs.forEach((r) => { o += wkE(r[5], r[7]); c += wkE(r[6], r[7]); });
     return [o / rs.length, c / rs.length, rs.length];
   }
   function wkBars(weeks, sel) {
@@ -2450,6 +2451,12 @@
     }).join('');
     const tick = [mx / 1.15, 0, -mx / 1.15].map((v) => `<text x="${pl - 5}" y="${(y0 - v * sc + 3).toFixed(1)}" text-anchor="end">${sg(v, 2)}</text>`).join('');
     return `<svg class="wkbars" viewBox="0 0 ${Wd} ${Ht}" width="100%" role="img" aria-label="${esc(t('wkSeasonT'))}"><line class="gridl" x1="${pl}" x2="${Wd - pr}" y1="${y0}" y2="${y0}" style="stroke:var(--ink);opacity:.5"/>${tick}${bars}</svg>`;
+  }
+  function wkFocus(sel, fallback) {                                    /* a keyboard user stays where they were after a re-render */
+    const e = (sel && document.querySelector(sel)) || (fallback && document.querySelector(fallback));
+    if (!e) return;
+    if (!e.matches('button, a, input, select')) e.tabIndex = -1;
+    e.focus({ preventScroll: true });
   }
   function renderWeekly() {
     const W = H.weekly;
@@ -2487,13 +2494,13 @@
     /* player table */
     const q = (S.wkQ || '').toLowerCase().trim();
     let P = R.filter((r) => (S.wkPos === 'ALL' || r[2] === S.wkPos) && (!q || r[1].toLowerCase().includes(q) || r[3].toLowerCase() === q));
-    const eo = (r) => Math.abs(r[5] - r[7]), ec = (r) => Math.abs(r[6] - r[7]);
+    const eo = (r) => wkE(r[5], r[7]), ec = (r) => wkE(r[6], r[7]);
     const key = { proj: (r) => -r[5], act: (r) => -r[7], err: (r) => -eo(r), win: (r) => eo(r) - ec(r), lose: (r) => ec(r) - eo(r) }[S.wkSort] || ((r) => -r[5]);
     P = P.slice().sort((a, b) => key(a) - key(b) || b[5] - a[5]);
     const shown = P.slice(0, S.wkLim);
     const rng = (r) => {
       if (r[8] == null || r[9] == null) return '<td class="n dim hide-s">–</td>';
-      const k = r[7] > r[9] ? 'wkAbove' : r[7] < r[8] ? 'wkBelow' : 'wkIn', m = k === 'wkIn' ? '✓' : k === 'wkAbove' ? '↑' : '↓';
+      const k = r[7] > r[9] + 1e-6 ? 'wkAbove' : r[7] < r[8] - 1e-6 ? 'wkBelow' : 'wkIn', m = k === 'wkIn' ? '✓' : k === 'wkAbove' ? '↑' : '↓';
       return `<td class="n hide-s"><span class="dim">${f1(r[8])}–${f1(r[9])}</span> <b class="${k === 'wkIn' ? 'up' : 'dn'}" title="${t(k)}" aria-label="${t(k)}">${m}</b></td>`;
     };
     const body = shown.map((r) => { const a = eo(r), c = ec(r);
@@ -2615,9 +2622,9 @@
     if (d.lab) { S.lab = d.lab; return render(); }
     if (d.tw) { S.trackWeek = +d.tw; S.trackQ = ''; return render(); }
     if (d.cw) { S.callWeek = +d.cw; return render(); }
-    if (d.wk) { S.wk = +d.wk; S.wkLim = 40; return render(); }
-    if (d.wkp) { S.wkPos = d.wkp; S.wkLim = 40; return render(); }
-    if (el.id === 'wkMore') { S.wkLim += 40; return render(); }
+    if (d.wk) { S.wk = +d.wk; S.wkLim = 40; render(); return wkFocus(el.classList.contains('wkbtn') ? `.wkbtn[data-wk="${d.wk}"]` : null); }
+    if (d.wkp) { S.wkPos = d.wkp; S.wkLim = 40; render(); return wkFocus(`[data-wkp="${d.wkp}"]`); }
+    if (el.id === 'wkMore') { const n = document.querySelectorAll('table.wkp tbody tr').length; S.wkLim += 40; render(); return wkFocus('#wkMore', `table.wkp tbody tr:nth-child(${n + 1}) td.who`); }
     if (d.dsort) { S.defSort = { k: d.dsort, d: S.defSort.k === d.dsort ? -S.defSort.d : -1 }; return render(); }
     if (d.precip != null) { const g = GBY.get(S.mu); S.wx[g.id] = { ...curWx(g), precip: +d.precip, live: false }; return render(); }
     if (d.txs != null) { const c = { ...(S.tx[d.key] || {}) }; if (d.txs) c.script = d.txs; else delete c.script; if (Object.keys(c).length) S.tx[d.key] = c; else delete S.tx[d.key]; return render(true); }

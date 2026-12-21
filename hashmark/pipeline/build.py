@@ -623,7 +623,7 @@ def main():
             n_arch = WK.update(arch, cs, week, players, games)
             WK.save(arch)
             print(f"      archive: {n_arch} rows written for {cs} wk {week}", flush=True)
-        weekly = WK.card(jw, arch, cs, week) if jw is not None else None
+        weekly = WK.card(jw, arch, cs, week, set(unplayed.week.astype(int))) if jw is not None else None
         if weekly:
             print("      weekly:", weekly["season_sum"], [(x["w"], x["n"], x["arch"]) for x in weekly["weeks"]][-4:], flush=True)
     except Exception as ex:

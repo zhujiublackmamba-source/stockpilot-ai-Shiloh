@@ -72,8 +72,12 @@ def update(arch: dict, season: int, week: int, players: list, games: list, now: 
     return n
 
 
-def card(j: pd.DataFrame, arch: dict, cs: int, week: int) -> dict | None:
-    """Per week of the current season: one row per benchmark player, archived values where they exist."""
+def card(j: pd.DataFrame, arch: dict, cs: int, week: int, open_weeks=None) -> dict | None:
+    """Per week of the current season: one row per player, archived values where they exist.
+
+    open_weeks: weeks of the season that still have unplayed games (in progress: shown, left out of the season totals).
+    Statistics use unrounded numbers; errors are rounded to 1e-6 before comparing so a tie is a tie, not float noise."""
+    open_weeks = set(open_weeks or ())
     J = j[(j.season == cs) & (j.week >= 2) & (j.week <= week) & j.pos.isin(["QB", "RB", "WR", "TE"])].copy()
     if not len(J):
         return None
@@ -81,7 +85,7 @@ def card(j: pd.DataFrame, arch: dict, cs: int, week: int) -> dict | None:
     for w, g in J.groupby("week"):
         A = arch.get(f"{cs}-{int(w):02d}", {})
         ag = {v.get("g") for v in A.values() if isinstance(v, dict)}   # games with an archive: only what the site showed counts
-        recs = []
+        recs, ats = [], []
         for r in g.itertuples():
             a = A.get(r.player_id)
             if a is not None and a.get("p") is not None and a.get("c") is not None:
@@ -94,21 +98,22 @@ def card(j: pd.DataFrame, arch: dict, cs: int, week: int) -> dict | None:
                 continue                                      # live week: only rows published before their game count
             if pd.isna(r.act) or not (ours >= 5 or cons >= 5):
                 continue
-            recs.append([int(w), r.full_name, r.pos, r.team, r.opp, _r(ours), _r(cons), _r(r.act), _r(lo), _r(hi), src])
+            recs.append([int(w), r.full_name, r.pos, r.team, r.opp, float(ours), float(cons), float(r.act), lo, hi, src])
+            if src == 1 and a.get("at"):
+                ats.append(a["at"])
         if not recs:
             continue
         d = pd.DataFrame(recs, columns=["w", "n", "pos", "t", "o", "p", "c", "a", "lo", "hi", "s"])
-        eo, ec = (d.p - d.a).abs(), (d.c - d.a).abs()
+        eo, ec = (d.p - d.a).abs().round(6), (d.c - d.a).abs().round(6)
         rng = d.lo.notna() & d.hi.notna()
-        ats = [v["at"] for v in A.values() if isinstance(v, dict) and v.get("at")]
         weeks.append({"w": int(w), "n": int(len(d)), "ours": _r(eo.mean(), 3), "cons": _r(ec.mean(), 3),
                       "closer": [int((eo < ec).sum()), int((ec < eo).sum()), int((eo == ec).sum())],
                       "in3": [_r((eo <= 3).mean(), 3), _r((ec <= 3).mean(), 3)],
                       "bias": _r((d.a - d.p).mean(), 2), "bias_c": _r((d.a - d.c).mean(), 2),
-                      "cover": _r(((d.a >= d.lo) & (d.a <= d.hi))[rng].mean(), 3) if rng.any() else None, "cover_n": int(rng.sum()),
-                      "arch": int((d.s == 1).sum()), "live": bool(w >= week),
+                      "cover": _r(((d.a >= d.lo.astype(float) - 1e-6) & (d.a <= d.hi.astype(float) + 1e-6))[rng].mean(), 3) if rng.any() else None, "cover_n": int(rng.sum()),
+                      "arch": int((d.s == 1).sum()), "live": bool(int(w) in open_weeks),
                       "at": [min(ats), max(ats)] if ats else None})
-        rows += recs
+        rows += [[*x[:5], _r(x[5], 2), _r(x[6], 2), _r(x[7], 2), _r(x[8]), _r(x[9]), x[10]] for x in recs]
     if not weeks:
         return None
     wk = pd.DataFrame(weeks)

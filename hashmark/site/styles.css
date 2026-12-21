@@ -794,3 +794,5 @@ table.wkpos thead tr:first-child th[rowspan] { vertical-align: bottom; }
 @media (max-width: 900px) { .wkmob { display: block; } }
 @media (max-width: 640px) { table.wkp th, table.wkseason th, table.wkpos th { white-space: normal; vertical-align: bottom; } }
 @media (max-width: 640px) { table.wkpos .hide-s { display: none; } }
+table.wkseason tfoot td { border-top: 2px solid var(--line); background: var(--surface-2); font-weight: 600; }
+span.hit { color: var(--good); font-weight: 700; }

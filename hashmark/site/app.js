@@ -19,7 +19,7 @@
     roster: store.get('roster', null), slots: store.get('slots', { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, K: 1, DST: 1 }),
     mode: 'mean', h2h: store.get('h2h', null), mu: null, defSort: { k: 'adj_ypt', d: -1 },
     accSeason: null, calPos: 'WR', trackWeek: null, callWeek: null, trackQ: '', lab: 'ypt', flPos: 'RB', flMode: 'r',
-    wk: null, wkPos: 'ALL', wkSort: 'proj', wkQ: '', wkLim: 40,
+    wk: null, wkPos: 'ALL', wkSort: 'proj', wkQ: '', wkLim: 40, wkHit: store.get('wkHit', 3),
   };
 
   /* ------------------------------------------------------------------ i18n */
@@ -2377,12 +2377,15 @@
     wkSeasonT: '本季逐周', wkSeasonS: '柱子向上 = 这一周我们平均误差更小 · 点柱子或周数切换',
     wkTip: '第 {0} 周 · {1} 人\n我们 {2}\n共识 {3}',
     wkH_w: '周', wkH_n: '人数', wkH_o: '我们误差', wkH_c: '共识误差', wkH_d: '差', wkH_who: '谁更准', wkH_cl: '更接近的人 · 我们 / 共识', wkH_src: '数字来源',
-    wkUs: '我们', wkThem: '共识', wkTie: '平', wkLiveTag: '进行中', wkPend: '未打完', wkThemS: '共识', wkMob: '手机上只显示主要列;横屏或电脑上可以看到每人误差和 80% 区间。',
+    wkUs: '我们', wkThem: '共识', wkTie: '平', wkLiveTag: '进行中', wkPend: '未打完', wkThemS: '共识',
+    wkHitH: '命中率 · 我们 / 共识', wkHitB: '命中 = 预测和实际相差不超过', wkHitU: '{0} 分', wkHitTot: '本季合计(打完的周)', wkTot: '本季',
+    wkK5: '本季命中率(±{0} 分)· 共识 {1}', wkHitTip: '误差不超过 {0} 分算命中',
+    wkHitNote: '命中率:打完的 {0} 周里,我们 {1},共识 {2}(相差 {3},约 {4} 个标准误)。只有一方命中的人:我们 {5} 人,共识 {6} 人。两边的数字大多只差 1 分以内,通常一起命中、一起落空,所以命中率天然接近;我们平均误差上的优势主要来自少犯大错,而不是多命中。', wkMob: '手机上只显示主要列;横屏或电脑上可以看到每人误差和 80% 区间。',
     wkSrc1: '赛前发布', wkSrc0: '回测重算', wkSrcMix: '{0} 人赛前发布,其余回测重算',
     wkSum: '本季打完的 {0} 周里,我们 {1} 周更准、共识 {2} 周更准{3}。按人数加权的平均误差:我们 {4},共识 {5}。',
     wkSumT: ',{0} 周持平',
     wkWkT: '第 {0} 周 · 细看', wkWkS: '{0} 人',
-    wkT1: '平均误差', wkT1s: '我们 · 共识 {0}', wkT2: '更接近的人', wkT2s: '我们 {0} · 共识 {1} · 平 {2}', wkT3: '误差 3 分以内', wkT3s: '我们 · 共识 {0}',
+    wkT1: '平均误差', wkT1s: '我们 · 共识 {0}', wkT2: '更接近的人', wkT2s: '我们 {0} · 共识 {1} · 平 {2}', wkT3: '误差 {0} 分以内', wkT3s: '我们 · 共识 {0}',
     wkT4: '平均偏差(实际 − 预测)', wkT4s: '我们 · 共识 {0} · 正数 = 实际比预测高', wkT5: '80% 区间命中', wkT5s: '{0} 人 · 理想是 80%', wkT5n: '回测周没有存区间',
     wkSrcNote1: '这一周的数字是网站在开球前公布的原样,存档于 {0}(每场比赛取开球前最后一次写入存档的构建)。',
     wkSrcNote0: '这一周没有赛前存档:数字是回测重算的,即同一条流水线只用当周之前已知的数据重新跑一遍。它接近当时网站显示的数字,但不完全相同(后来的伤病消息、最终的共识)。',
@@ -2408,12 +2411,15 @@
     wkSeasonT: 'Season by week', wkSeasonS: 'A bar above the line = we missed by less that week · click a bar or a week to open it',
     wkTip: 'Week {0} · {1} players\nUs {2}\nConsensus {3}',
     wkH_w: 'Wk', wkH_n: 'Players', wkH_o: 'Our error', wkH_c: 'Cons. error', wkH_d: 'Gap', wkH_who: 'Closer', wkH_cl: 'Closer players · us / cons.', wkH_src: 'Numbers from',
-    wkUs: 'Us', wkThem: 'Consensus', wkTie: 'Tie', wkLiveTag: 'in progress', wkPend: 'not done', wkThemS: 'Cons.', wkMob: 'On a phone only the main columns show; turn it sideways or use a computer for each miss and the 80% range.',
+    wkUs: 'Us', wkThem: 'Consensus', wkTie: 'Tie', wkLiveTag: 'in progress', wkPend: 'not done', wkThemS: 'Cons.',
+    wkHitH: 'Hit rate · us / cons.', wkHitB: 'A hit = projection within', wkHitU: '{0} pts', wkHitTot: 'Season (finished weeks)', wkTot: 'Season',
+    wkK5: 'Season hit rate (±{0} pts) · consensus {1}', wkHitTip: 'a miss of {0} points or less is a hit',
+    wkHitNote: 'Hit rate over the {0} finished weeks: us {1}, consensus {2} (a gap of {3}, about {4} standard errors). Players only one side hit: us {5}, consensus {6}. The two numbers are usually within a point of each other, so they mostly hit and miss together and the rates are close by nature; our lower mean error comes mostly from fewer big misses, not from more hits.', wkMob: 'On a phone only the main columns show; turn it sideways or use a computer for each miss and the 80% range.',
     wkSrc1: 'published pre-game', wkSrc0: 're-run', wkSrcMix: '{0} published pre-game, rest re-run',
     wkSum: 'Of {0} finished weeks this season we were closer in {1}, the consensus in {2}{3}. Mean error weighted by players: us {4}, consensus {5}.',
     wkSumT: ', {0} tied',
     wkWkT: 'Week {0} · up close', wkWkS: '{0} players',
-    wkT1: 'Mean error', wkT1s: 'us · consensus {0}', wkT2: 'Closer players', wkT2s: 'us {0} · consensus {1} · tied {2}', wkT3: 'Within 3 points', wkT3s: 'us · consensus {0}',
+    wkT1: 'Mean error', wkT1s: 'us · consensus {0}', wkT2: 'Closer players', wkT2s: 'us {0} · consensus {1} · tied {2}', wkT3: 'Within {0} points', wkT3s: 'us · consensus {0}',
     wkT4: 'Mean bias (actual − projection)', wkT4s: 'us · consensus {0} · positive = scored more than projected', wkT5: 'Inside the 80% range', wkT5s: '{0} players · 80% is right', wkT5n: 're-run weeks kept no range',
     wkSrcNote1: 'These are the numbers the site showed before kickoff, archived {0} (each game keeps the last archived build before its kickoff).',
     wkSrcNote0: 'No pre-game archive for this week: the numbers are a re-run, the same pipeline fed only what was known before the week. Close to what the site showed, not identical (later injury news, the final consensus).',
@@ -2431,6 +2437,11 @@
     wkM4: '<b>80% range.</b> Every player gets a 10th-to-90th percentile range; if it is right, about 80% land inside, 10% above and 10% below. Only archived weeks have it.',
   });
   const wkE = (p, a) => Math.round(Math.abs(p - a) * 1e6) / 1e6;     /* a miss, without float noise: 13.3 - 10.3 is 3 */
+  function wkHits(rs, k) {                                             /* [ours, consensus, n, only ours, only consensus] */
+    let o = 0, c = 0, oo = 0, oc = 0;
+    rs.forEach((r) => { const a = wkE(r[5], r[7]) <= k, b = wkE(r[6], r[7]) <= k; o += a; c += b; oo += a && !b; oc += b && !a; });
+    return rs.length ? [o / rs.length, c / rs.length, rs.length, oo, oc] : [null, null, 0, 0, 0];
+  }
   const wkAt = (s) => (s ? s.replace('T', ' ').replace('Z', ' UTC') : '–');
   const wkSrc = (w) => (w.arch >= w.n ? t('wkSrc1') : w.arch ? t('wkSrcMix', w.arch) : t('wkSrc0'));
   function wkMae(rs) {                                                  /* [ours, consensus, n] over rows */
@@ -2465,21 +2476,31 @@
     const sel = weeks.find((w) => w.w === S.wk) || last, ss = W.season_sum;
     const done = weeks.filter((x) => !x.live), ties = done.length - ss.won - ss.lost;
     const R = W.rows.filter((r) => r[0] === sel.w), doneRows = W.rows.filter((r) => done.some((x) => x.w === r[0]));
+    const K = [3, 5, 7].includes(S.wkHit) ? S.wkHit : 3, HS = wkHits(doneRows, K), HW = wkHits(R, K);
+    const byW = Object.fromEntries(weeks.map((x) => [x.w, wkHits(W.rows.filter((r) => r[0] === x.w), K)]));
+    const hitSe = (() => { if (!HS[2]) return null; const d = doneRows.map((r) => (wkE(r[5], r[7]) <= K) - (wkE(r[6], r[7]) <= K)), m = d.reduce((a, b) => a + b, 0) / d.length;
+      return Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / (d.length - 1) / d.length); })();
+    const hitPair = (h, bold = true) => (h[2] ? `<span class="${bold && h[0] > h[1] ? 'up b' : ''}">${pct(h[0], 1)}</span> / <span class="${bold && h[1] > h[0] ? 'dn b' : ''}">${pct(h[1], 1)}</span>` : '–');
     const stats = `<div class="pstats"><span><b>${f2(sel.ours)}</b>${t('wkK1', f2(sel.cons))}</span><span><b>${sel.closer[0]} / ${sel.closer[1]}</b>${t('wkK2')}</span>`
-      + (done.length ? `<span><b>${ss.won} / ${done.length}</b>${t('wkK3', done.length)}</span><span><b>${f2(ss.ours)}</b>${t('wkK4', f2(ss.cons))}</span>` : '') + '</div>';
+      + (done.length ? `<span><b>${ss.won} / ${done.length}</b>${t('wkK3', done.length)}</span><span><b>${f2(ss.ours)}</b>${t('wkK4', f2(ss.cons))}</span><span><b>${pct(HS[0], 1)}</b>${t('wkK5', K, pct(HS[1], 1))}</span>` : '') + '</div>';
     /* season table */
     const who = (o, c) => (o < c ? `<b class="up">${t('wkUs')}</b>` : c < o ? `<b class="dn">${t('wkThemS')}</b>` : `<span class="dim">${t('wkTie')}</span>`);
     const sRows = weeks.slice().reverse().map((x) => `<tr data-wk="${x.w}" class="${x.w === sel.w ? 'sel' : ''}"><td class="rk"><button type="button" class="wkbtn" data-wk="${x.w}" aria-pressed="${x.w === sel.w}" aria-label="${esc(t('week', x.w))}">${x.w}</button>${x.live ? ` <span class="tag q">${t('wkLiveTag')}</span>` : ''}</td><td class="n dim hide-s">${x.n}</td>
-      <td class="n${x.ours < x.cons ? ' b' : ''}">${f2(x.ours)}</td><td class="n${x.cons < x.ours ? ' b' : ''}">${f2(x.cons)}</td><td class="n ${x.ours < x.cons ? 'up' : x.cons < x.ours ? 'dn' : ''}">${sg(x.cons - x.ours, 2)}</td>
-      <td>${x.live ? `<span class="dim">${t('wkPend')}</span>` : who(x.ours, x.cons)}</td><td class="n hide-s">${x.closer[0]} / ${x.closer[1]}</td><td class="dim hide-s">${wkSrc(x)}</td></tr>`).join('');
+      <td class="n${x.ours < x.cons ? ' b' : ''}">${f2(x.ours)}</td><td class="n${x.cons < x.ours ? ' b' : ''}">${f2(x.cons)}</td><td class="n hide-s ${x.live ? 'dim' : x.ours < x.cons ? 'up' : x.cons < x.ours ? 'dn' : ''}">${sg(x.cons - x.ours, 2)}</td>
+      <td>${x.live ? `<span class="dim">${t('wkPend')}</span>` : who(x.ours, x.cons)}</td><td class="n hide-s">${x.closer[0]} / ${x.closer[1]}</td><td class="n">${hitPair(byW[x.w], !x.live)}</td><td class="dim hide-s">${wkSrc(x)}</td></tr>`).join('');
+    const cl = done.reduce((a, x) => [a[0] + x.closer[0], a[1] + x.closer[1]], [0, 0]);
+    const foot = done.length ? `<tfoot><tr class="static"><td><b>${t('wkTot')}</b></td><td class="n dim hide-s">${doneRows.length}</td><td class="n"><b>${f2(ss.ours)}</b></td><td class="n">${f2(ss.cons)}</td>
+      <td class="n hide-s">${sg(ss.cons - ss.ours, 2)}</td><td>${ss.won} – ${ss.lost}</td><td class="n hide-s">${cl[0]} / ${cl[1]}</td><td class="n">${hitPair(HS)}</td><td class="hide-s"></td></tr></tfoot>` : '';
+    const hitBar = `<div class="bar"><span class="note">${t('wkHitB')}</span><div class="chips">${[3, 5, 7].map((k) => `<button type="button" data-wkh="${k}" aria-pressed="${k === K}">±${t('wkHitU', k)}</button>`).join('')}</div></div>`;
+    const hitNote = HS[2] ? `<div class="pad note">${t('wkHitNote', done.length, pct(HS[0], 1), pct(HS[1], 1), (HS[0] - HS[1] >= 0 ? '+' : '−') + (Math.abs(HS[0] - HS[1]) * 100).toFixed(1) + (S.lang === 'zh' ? ' 个百分点' : ' percentage points'), hitSe ? Math.abs((HS[0] - HS[1]) / hitSe).toFixed(1) : '–', HS[3], HS[4])}</div>` : '';
     const sumLine = done.length ? t('wkSum', done.length, ss.won, ss.lost, ties ? t('wkSumT', ties) : '', f2(ss.ours), f2(ss.cons)) : '';
-    const season = `<section class="card"><h3>${t('wkSeasonT')}<small>${t('wkSeasonS')}</small></h3><div class="pad">${wkBars(weeks, sel.w)}<div class="note">${sumLine}</div></div>
-      <div class="tablebox"><table class="grid wkseason"><thead><tr><th>${t('wkH_w')}</th><th class="n hide-s">${t('wkH_n')}</th><th class="n">${t('wkH_o')}</th><th class="n">${t('wkH_c')}</th><th class="n">${t('wkH_d')}</th><th>${t('wkH_who')}</th><th class="n hide-s">${t('wkH_cl')}</th><th class="hide-s">${t('wkH_src')}</th></tr></thead><tbody>${sRows}</tbody></table></div></section>`;
+    const season = `<section class="card"><h3>${t('wkSeasonT')}<small>${t('wkSeasonS')}</small></h3><div class="pad">${wkBars(weeks, sel.w)}<div class="note">${sumLine}</div></div>${hitBar}
+      <div class="tablebox"><table class="grid wkseason"><thead><tr><th>${t('wkH_w')}</th><th class="n hide-s">${t('wkH_n')}</th><th class="n">${t('wkH_o')}</th><th class="n">${t('wkH_c')}</th><th class="n hide-s">${t('wkH_d')}</th><th>${t('wkH_who')}</th><th class="n hide-s">${t('wkH_cl')}</th><th class="n" data-tip="${esc(t('wkHitTip', K))}">${t('wkHitH')} <span class="dim">±${K}</span></th><th class="hide-s">${t('wkH_src')}</th></tr></thead><tbody>${sRows}</tbody>${foot}</table></div>${hitNote}</section>`;
     /* the selected week */
     const hasR = sel.cover_n > 0;
     const tile = (b, h, s) => `<div class="kpi"><b>${b}</b><span>${h}</span><small>${s}</small></div>`;
     const tiles = `<div class="kpis wkk">${tile(f2(sel.ours), t('wkT1'), t('wkT1s', f2(sel.cons)))}${tile(`${sel.closer[0]}<i> / ${sel.closer[1]}</i>`, t('wkT2'), t('wkT2s', sel.closer[0], sel.closer[1], sel.closer[2]))}
-      ${tile(pct(sel.in3[0]), t('wkT3'), t('wkT3s', pct(sel.in3[1])))}${tile(sg(sel.bias, 2), t('wkT4'), t('wkT4s', sg(sel.bias_c, 2)))}
+      ${tile(pct(HW[0]), t('wkT3', K), t('wkT3s', pct(HW[1])))}${tile(sg(sel.bias, 2), t('wkT4'), t('wkT4s', sg(sel.bias_c, 2)))}
       ${tile(hasR ? pct(sel.cover) : '–', t('wkT5'), hasR ? t('wkT5s', sel.cover_n) : t('wkT5n'))}</div>`;
     const at = sel.at ? (sel.at[0] === sel.at[1] ? wkAt(sel.at[0]) : `${wkAt(sel.at[0])} – ${wkAt(sel.at[1])}`) : '–';
     const src = sel.arch >= sel.n ? t('wkSrcNote1', at) : sel.arch ? t('wkSrcNoteMix', sel.arch, at, sel.n - sel.arch) : t('wkSrcNote0');
@@ -2506,7 +2527,7 @@
     const body = shown.map((r) => { const a = eo(r), c = ec(r);
       return `<tr class="static"><td class="who"><span class="tmc">${badge(r[3], 24)}<b>${esc(r[1])}</b> <span class="dim">${posChip(r[2])} <span class="hide-s">${r[3]} vs ${r[4]}</span></span></span></td>
         <td class="n"><b>${f1(r[5])}</b></td><td class="n">${f1(r[6])}</td><td class="n"><b>${f1(r[7])}</b></td>
-        <td class="n hide-s${a < c ? ' up b' : ''}">${f1(a)}</td><td class="n hide-s${c < a ? ' dn b' : ''}">${f1(c)}</td><td>${who(a, c)}</td>${hasR ? rng(r) : ''}</tr>`; }).join('');
+        <td class="n hide-s${a < c ? ' up b' : ''}">${f1(a)}${a <= K ? ' <span class="hit" title="' + esc(t('wkHitTip', K)) + '">✓</span>' : ''}</td><td class="n hide-s${c < a ? ' dn b' : ''}">${f1(c)}${c <= K ? ' <span class="hit" title="' + esc(t('wkHitTip', K)) + '">✓</span>' : ''}</td><td>${who(a, c)}</td>${hasR ? rng(r) : ''}</tr>`; }).join('');
     const more = P.length > shown.length ? `<div class="pad" style="text-align:center"><button type="button" class="btn alt" id="wkMore">${t('wkMore', Math.min(40, P.length - shown.length))}</button></div>` : '';
     const sorts = ['proj', 'act', 'err', 'win', 'lose'].map((k) => `<option value="${k}" ${S.wkSort === k ? 'selected' : ''}>${t('wkS_' + k)}</option>`).join('');
     const tbl = `<section class="card"><h3>${t('wkWkT', sel.w)}<small>${t('wkWkS', sel.n)}${sel.live ? ' · ' + t('wkLiveTag') : ''}</small></h3>
@@ -2602,7 +2623,7 @@
   document.addEventListener('click', (ev) => {
     const hl = ev.target.closest('#sheet a[href^="#"]');
     if (hl) { dropSheet(); if (hl.getAttribute('href') === location.hash) window.scrollTo(0, 0); return; }   /* the link itself navigates */
-    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-wk],[data-wkp],[data-dsort],[data-precip],[data-txs],[data-txr],[data-flp],[data-flm],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive,#wkMore');
+    const el = ev.target.closest('[data-fmt],[data-pos],[data-game],[data-pid],[data-mode],[data-rm],[data-add],[data-acc],[data-cal],[data-lab],[data-tw],[data-cw],[data-wk],[data-wkp],[data-wkh],[data-dsort],[data-precip],[data-txs],[data-txr],[data-flp],[data-flm],#langBtn,#moreBtn,#sheetX,#scrim,#rosterBtn,#clearBtn,#wxReset,#wxLive,#wkMore');
     if (!el) { $$('.sugg ul').forEach((u) => { u.hidden = true; }); return; }
     const d = el.dataset;
     if (el.id === 'langBtn') { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('lang', S.lang); return render(); }
@@ -2623,6 +2644,7 @@
     if (d.tw) { S.trackWeek = +d.tw; S.trackQ = ''; return render(); }
     if (d.cw) { S.callWeek = +d.cw; return render(); }
     if (d.wk) { S.wk = +d.wk; S.wkLim = 40; render(); return wkFocus(el.classList.contains('wkbtn') ? `.wkbtn[data-wk="${d.wk}"]` : null); }
+    if (d.wkh) { S.wkHit = +d.wkh; store.set('wkHit', S.wkHit); render(); return wkFocus(`[data-wkh="${d.wkh}"]`); }
     if (d.wkp) { S.wkPos = d.wkp; S.wkLim = 40; render(); return wkFocus(`[data-wkp="${d.wkp}"]`); }
     if (el.id === 'wkMore') { const n = document.querySelectorAll('table.wkp tbody tr').length; S.wkLim += 40; render(); return wkFocus('#wkMore', `table.wkp tbody tr:nth-child(${n + 1}) td.who`); }
     if (d.dsort) { S.defSort = { k: d.dsort, d: S.defSort.k === d.dsort ? -S.defSort.d : -1 }; return render(); }
